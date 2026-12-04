@@ -1,5 +1,5 @@
-import { useCallback, useEffect, type ReactNode } from 'react';
-import { Navigate, NavLink, Outlet, useNavigate } from 'react-router';
+import { useCallback, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { useOrders, useOrdersRealtime } from '../data/api';
@@ -31,6 +31,9 @@ export function StaffLayout() {
   const { data: orders } = useOrders();
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const isAdmin = isAdminRole(role);
+  const { pathname } = useLocation();
+  const tabs = isAdmin ? ['/app/nueva', '/app/pedidos', '/app/resumen', '/app/ajustes'] : ['/app/nueva', '/app/pedidos'];
+  const activeIndex = tabs.findIndex((t) => pathname.startsWith(t));
 
   const item = (to: string, icon: ReactNode, label: string, badge = 0) => (
     <NavLink to={to} className={({ isActive }) => 'nav-btn' + (isActive ? ' active' : '')} onClick={() => window.scrollTo({ top: 0 })}>
@@ -48,7 +51,9 @@ export function StaffLayout() {
         navigate('/entrar', { replace: true });
       }}
       nav={
-        <nav className={'bottom-nav ' + (isAdmin ? 'cols-4' : 'cols-2')} aria-label="Menú principal">
+        <nav className={'bottom-nav glass ' + (isAdmin ? 'cols-4' : 'cols-2')} aria-label="Menú principal"
+          data-active={activeIndex} style={{ '--active': Math.max(activeIndex, 0) } as CSSProperties}>
+          <span className="nav-lens" aria-hidden="true" />
           {item('/app/nueva', <Icon.note />, isAdmin ? 'Nueva' : 'Nueva Nota')}
           {item('/app/pedidos', <Icon.list />, 'Pedidos', active)}
           {isAdmin && item('/app/resumen', <Icon.chart />, 'Resumen')}
@@ -56,7 +61,9 @@ export function StaffLayout() {
         </nav>
       }
     >
-      <Outlet />
+      <div key={pathname} className="page page-enter">
+        <Outlet />
+      </div>
     </Shell>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { normalizePhone } from '../lib/phone';
 import { Icon } from '../components/icons';
@@ -69,6 +69,7 @@ const blankDraft = (): Draft => ({
 });
 
 const DRAFT_KEY = 'burbuclean-draft';
+const QUICK_DEFAULTS = ['Lavado por kilo', 'Lavado por kilo – Exprés', 'Docena de planchado - Estándar', 'Cobertor / Edredón matrimonial'];
 
 /** El borrador sobrevive al cambiar de pestaña o recargar (solo en esta pestaña del navegador). */
 function useDraft() {
@@ -109,6 +110,21 @@ export function NewOrderPage() {
   const selected = filtered.find((c) => c.id === d.selectedServiceId) ?? filtered[0];
   const isKg = selected?.unit === 'kg';
   const live = selected ? calculateServiceLine(selected, d.qtyInput) : null;
+  const qtyRef = useRef<HTMLInputElement>(null);
+
+  // Servicios frecuentes: los más pedidos en notas anteriores; si aún no hay historial, los básicos.
+  const quick = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const o of orders ?? []) for (const it of o.items) counts.set(it.name, (counts.get(it.name) ?? 0) + 1);
+    const ranked = [...services].sort((a, b) => (counts.get(b.name) ?? 0) - (counts.get(a.name) ?? 0)).filter((sv) => counts.has(sv.name));
+    const basics = services.filter((sv) => QUICK_DEFAULTS.includes(sv.name));
+    return [...ranked, ...basics].filter((sv, i, arr) => arr.findIndex((x) => x.id === sv.id) === i).slice(0, 4);
+  }, [orders, services]);
+
+  const pickQuick = (id: string) => {
+    setDraft((p) => ({ ...p, selectedServiceId: id, serviceSearch: '', qtyInput: '1' }));
+    window.setTimeout(() => { qtyRef.current?.focus(); qtyRef.current?.select(); }, 50);
+  };
   const tot = computeTotals({
     lineSubtotals: d.items.map((i) => i.subtotal),
     discountKey: d.discountKey,
@@ -239,7 +255,20 @@ export function NewOrderPage() {
           <span>2. Servicios</span>
           <span style={{ color: 'var(--brand-sky)' }}>{services.length} en catálogo</span>
         </div>
-        <input type="text" className="input" value={d.serviceSearch} onChange={(e) => set('serviceSearch', e.target.value)} placeholder="Buscar servicio (ej. exprés, edredón, tenis...)" aria-label="Buscar servicio" />
+        {quick.length > 0 && (
+          <div className="field">
+            <span className="label">Más usados</span>
+            <div className="quick-grid">
+              {quick.map((sv) => (
+                <button key={sv.id} type="button" className={'quick-svc' + (selected?.id === sv.id ? ' active' : '')} aria-pressed={selected?.id === sv.id} onClick={() => pickQuick(sv.id)}>
+                  <b>{sv.name}</b>
+                  <span>{fmtMoney(sv.price)}/{sv.unit}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <input type="text" className="input" value={d.serviceSearch} onChange={(e) => set('serviceSearch', e.target.value)} placeholder="Buscar en todo el catálogo (ej. exprés, edredón, tenis…)" aria-label="Buscar servicio" />
         <div className="field">
           <label className="label" htmlFor="dn-combo">Selecciona un servicio</label>
           <select id="dn-combo" className="select" value={selected?.id ?? ''} disabled={loadingServices} onChange={(e) => setDraft((p) => ({ ...p, selectedServiceId: e.target.value, qtyInput: '1' }))}>
@@ -258,7 +287,7 @@ export function NewOrderPage() {
         <div className="field">
           <label className="label" htmlFor="dn-qty">{isKg ? 'Peso en kilos (acepta decimales, ej. 4.5)' : 'Cantidad'}</label>
           <div className="qty-wrap">
-            <input id="dn-qty" type="number" inputMode="decimal" step={isKg ? '0.1' : '1'} min={isKg ? '0.1' : '1'} value={d.qtyInput} onChange={(e) => set('qtyInput', e.target.value)} placeholder={isKg ? 'Ej. 4.5' : '1'} />
+            <input ref={qtyRef} id="dn-qty" type="number" inputMode="decimal" step={isKg ? '0.1' : '1'} min={isKg ? '0.1' : '1'} value={d.qtyInput} onChange={(e) => set('qtyInput', e.target.value)} placeholder={isKg ? 'Ej. 4.5' : '1'} />
             <div className="qty-unit">{selected?.unit ?? 'pza'}</div>
           </div>
           {isKg && (
@@ -274,7 +303,7 @@ export function NewOrderPage() {
           <span className="tabular" style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand-blue)' }}>{live?.breakdown ?? ''}</span>
           <span className="mono" style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--brand-blue)', flexShrink: 0 }}>{fmtMoney(live?.subtotal)}</span>
         </div>
-        <button type="button" className="btn btn-primary btn-full" disabled={!selected} onClick={addItem}><Icon.plus /> <span>Agregar a la nota</span></button>
+        <button type="button" className="btn btn-primary btn-full" disabled={!selected} onClick={addItem}><Icon.plus /> <span>Agregar a la nota{live && live.subtotal > 0 ? ` · ${fmtMoney(live.subtotal)}` : ''}</span></button>
 
         {d.items.length > 0 && (
           <div className="stack-xs" style={{ paddingTop: 10, borderTop: '1px solid var(--border)' }}>
@@ -363,6 +392,23 @@ export function NewOrderPage() {
           </button>
         </div>
       </div>
+
+      {d.items.length > 0 && (
+        <>
+          <div className="checkout-spacer" aria-hidden="true" />
+          <div className="checkout-bar glass" role="region" aria-label="Total de la nota">
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-2)' }}>
+                {d.items.length === 1 ? '1 concepto' : `${d.items.length} conceptos`}{d.customerName.trim() ? ` · ${d.customerName.trim()}` : ''}
+              </div>
+              <div className="mono" style={{ fontSize: 19, fontWeight: 800, color: 'var(--brand-blue)', lineHeight: 1.15 }}>{fmtMoney(tot.total)}</div>
+            </div>
+            <button type="button" className="btn btn-primary" disabled={createOrder.isPending} onClick={save}>
+              <Icon.check /> <span>{createOrder.isPending ? 'Guardando…' : 'Guardar'}</span>
+            </button>
+          </div>
+        </>
+      )}
 
       <OrderDetailSheet order={savedOrder} settings={s} newlySaved onClose={() => setSavedId(null)} onOpenPng={(o: Order) => setPngOrder(o)} />
       <PngSheet order={pngOrder} settings={s} onClose={() => setPngOrder(null)} />
