@@ -16,6 +16,8 @@ export interface CustomerValue {
 interface Props {
   value: CustomerValue;
   onChange: (next: CustomerValue) => void;
+  label?: string;
+  placeholder?: string;
 }
 
 const MAX_RESULTS = 6;
@@ -25,7 +27,7 @@ const MAX_RESULTS = 6;
  * escribe nombre o teléfono → elige de tu directorio, o registra un cliente nuevo con el botón "Nuevo".
  * El cliente nuevo se guarda solo al crear la orden (trigger en la BD), así que también funciona para empleados.
  */
-export function CustomerPicker({ value, onChange }: Props) {
+export function CustomerPicker({ value, onChange, label = 'Nombre', placeholder }: Props) {
   const { data: customers = [], isLoading } = useCustomers();
   const listId = useId();
   const [registering, setRegistering] = useState<string | null>(null);
@@ -79,7 +81,7 @@ export function CustomerPicker({ value, onChange }: Props) {
   if (selected) {
     return (
       <div className="field">
-        <span className="label">Cliente</span>
+        <span className="label">{label}</span>
         <div className="customer-card">
           <Avatar name={selected.name} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -100,7 +102,7 @@ export function CustomerPicker({ value, onChange }: Props) {
   if (value.phone && value.name.trim()) {
     return (
       <div className="field">
-        <span className="label">Cliente</span>
+        <span className="label">{label}</span>
         <div className="customer-card">
           <Avatar name={value.name} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -122,7 +124,7 @@ export function CustomerPicker({ value, onChange }: Props) {
   return (
     <>
       <div className="field">
-        <label className="label" htmlFor={`${listId}-input`}>Nombre</label>
+        <label className="label" htmlFor={`${listId}-input`}>{label}</label>
         <div className="combo-row">
         <div className="combo">
           <span className="combo-icon" aria-hidden="true"><SearchIcon /></span>
@@ -139,7 +141,7 @@ export function CustomerPicker({ value, onChange }: Props) {
             enterKeyHint="next"
             maxLength={120}
             value={query}
-            placeholder={isLoading ? 'Cargando clientes…' : `Buscar entre ${customers.length} clientes`}
+            placeholder={isLoading ? 'Cargando clientes…' : placeholder ?? `Buscar entre ${customers.length} clientes`}
             onFocus={() => { openList(); setActive(0); }}
             onBlur={closeSoon}
             onKeyDown={onKeyDown}

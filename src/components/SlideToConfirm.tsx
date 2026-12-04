@@ -6,6 +6,8 @@ interface Props {
   busyLabel?: string;
   busy?: boolean;
   disabled?: boolean;
+  /** "ios": estilo "desliza para apagar" del iPhone (vidrio + perilla blanca). */
+  variant?: 'wa' | 'ios';
   /** Se invoca DENTRO del gesto del usuario (necesario para portapapeles y apertura de apps en iOS). */
   onConfirm: () => void;
 }
@@ -16,7 +18,7 @@ const THRESHOLD = 0.88;
  * Control "desliza para confirmar": evita envíos accidentales sin pedir un diálogo extra.
  * Accesible: el control es un botón; con teclado, Enter/Espacio confirma.
  */
-export function SlideToConfirm({ label, busyLabel = 'Enviando…', busy, disabled, onConfirm }: Props) {
+export function SlideToConfirm({ label, busyLabel = 'Enviando…', busy, disabled, variant = 'wa', onConfirm }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; max: number } | null>(null);
   const pendingTouch = useRef(false);
@@ -60,7 +62,7 @@ export function SlideToConfirm({ label, busyLabel = 'Enviando…', busy, disable
   };
 
   return (
-    <div ref={trackRef} className={'slide-track' + (locked ? ' locked' : '') + (busy || done ? ' busy' : '')}>
+    <div ref={trackRef} className={'slide-track' + (variant === 'ios' ? ' slide-ios' : '') + (locked ? ' locked' : '') + (busy || done ? ' busy' : '')}>
       <span className="slide-fill" style={{ width: `calc(${offset}px + 56px)` }} aria-hidden="true" />
       <span className="slide-label" style={{ opacity: busy || done ? 1 : Math.max(0, 1 - progress * 1.6) }}>
         {busy || done ? busyLabel : label}

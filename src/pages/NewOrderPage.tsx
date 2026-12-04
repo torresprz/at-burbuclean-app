@@ -1,22 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { normalizePhone } from '../lib/phone';
 import { Icon } from '../components/icons';
-import { PageHeader, Section } from '../components/Section';
+import { PageHeader } from '../components/Section';
+import { ServicePicker } from '../components/ServicePicker';
+import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
-import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices, useSettings } from '../data/api';
-import {
-  CATEGORIES,
-  DISCOUNTS,
-  PAYMENT_LABEL,
-  SERVICE_TYPE_LABEL,
-  type DiscountKey,
-  type PaymentStatus,
-  type ServiceType,
-  type ServiceUnit,
-} from '../lib/domain';
-import { fmtMoney, todayISO } from '../lib/format';
+import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices } from '../data/api';
+import { type DiscountKey, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
+import { fmtDateLabel, fmtMoney, todayISO } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
 
@@ -36,6 +29,7 @@ interface Draft {
   customerId: string | null;
   serviceType: ServiceType;
   deliveryFee: string;
+  feeOther: boolean;
   deliveryDate: string;
   deliveryTime: string;
   serviceSearch: string;
@@ -55,8 +49,9 @@ const blankDraft = (): Draft => ({
   customerId: null,
   serviceType: 'mostrador',
   deliveryFee: '',
+  feeOther: false,
   deliveryDate: todayISO(1),
-  deliveryTime: '17:00',
+  deliveryTime: '',
   serviceSearch: '',
   selectedServiceId: '',
   qtyInput: '1',
@@ -69,9 +64,23 @@ const blankDraft = (): Draft => ({
 });
 
 const DRAFT_KEY = 'burbuclean-draft';
-/** Descuentos de lealtad ocultos por ahora; el cálculo sigue soportándolos. */
-const SHOW_DISCOUNTS = false;
-const QUICK_DEFAULTS = ['Lavado por kilo', 'Lavado por kilo – Exprés', 'Docena de planchado - Estándar', 'Cobertor / Edredón matrimonial'];
+const FEE_PRESETS = ['15', '20', '30'];
+const PAYMENTS: { value: PaymentStatus; label: string }[] = [
+  { value: 'pagado', label: 'Pagado' },
+  { value: 'anticipo', label: 'Anticipo' },
+  { value: 'pendiente', label: 'Contra entrega' },
+];
+const DELIVERY: { value: ServiceType; label: string }[] = [
+  { value: 'mostrador', label: 'Sucursal' },
+  { value: 'domicilio', label: 'Domicilio' },
+];
+/** Solo dígitos (y un punto decimal si se permite). */
+const onlyNumber = (v: string, decimals: boolean) => {
+  const clean = v.replace(decimals ? /[^\d.]/g : /\D/g, '');
+  if (!decimals) return clean;
+  const [int, ...rest] = clean.split('.');
+  return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int!;
+};
 
 /** El borrador sobrevive al cambiar de pestaña o recargar (solo en esta pestaña del navegador). */
 function useDraft() {
@@ -95,7 +104,6 @@ export function NewOrderPage() {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((prev) => ({ ...prev, [k]: v }));
 
   const { data: services = [], isLoading: loadingServices } = useServices();
-  const { data: settings } = useSettings();
   const { data: s = DEFAULT_PUBLIC_SETTINGS } = usePublicSettings();
   const { data: orders } = useOrders();
   const createOrder = useCreateOrder();
@@ -103,29 +111,11 @@ export function NewOrderPage() {
   const [savedId, setSavedId] = useState<string | null>(null);
   const savedOrder = savedId ? orders?.find((o) => o.id === savedId) ?? null : null;
 
-  const q = d.serviceSearch.trim().toLowerCase();
-  const filtered = useMemo(
-    () => services.filter((c) => !q || c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q)),
-    [services, q],
-  );
-  const selected = filtered.find((c) => c.id === d.selectedServiceId) ?? filtered[0];
+  const selected = services.find((c) => c.id === d.selectedServiceId);
   const isKg = selected?.unit === 'kg';
-  const live = selected ? calculateServiceLine(selected, d.qtyInput) : null;
+  const live = selected && d.qtyInput ? calculateServiceLine(selected, d.qtyInput) : null;
   const qtyRef = useRef<HTMLInputElement>(null);
 
-  // Servicios frecuentes: los más pedidos en notas anteriores; si aún no hay historial, los básicos.
-  const quick = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const o of orders ?? []) for (const it of o.items) counts.set(it.name, (counts.get(it.name) ?? 0) + 1);
-    const ranked = [...services].sort((a, b) => (counts.get(b.name) ?? 0) - (counts.get(a.name) ?? 0)).filter((sv) => counts.has(sv.name));
-    const basics = services.filter((sv) => QUICK_DEFAULTS.includes(sv.name));
-    return [...ranked, ...basics].filter((sv, i, arr) => arr.findIndex((x) => x.id === sv.id) === i).slice(0, 4);
-  }, [orders, services]);
-
-  const pickQuick = (id: string) => {
-    setDraft((p) => ({ ...p, selectedServiceId: id, serviceSearch: '', qtyInput: '1' }));
-    window.setTimeout(() => { qtyRef.current?.focus(); qtyRef.current?.select(); }, 50);
-  };
   const tot = computeTotals({
     lineSubtotals: d.items.map((i) => i.subtotal),
     discountKey: d.discountKey,
@@ -135,24 +125,27 @@ export function NewOrderPage() {
     advancePaid: d.advancePaid,
   });
 
+  const pickService = (id: string) => {
+    setDraft((p) => ({ ...p, selectedServiceId: id, qtyInput: '' }));
+    window.setTimeout(() => qtyRef.current?.focus(), 60);
+  };
+
   const addItem = () => {
-    if (!selected) return;
+    if (!selected) return toast('Elige el tipo de servicio', true);
     const qty = parseFloat(d.qtyInput);
-    if (Number.isNaN(qty) || qty <= 0) {
-      toast('Ingresa una cantidad o peso válido', true);
-      return;
-    }
+    if (Number.isNaN(qty) || qty <= 0) return toast('Escribe la cantidad', true);
     const calc = calculateServiceLine(selected, qty);
     setDraft((prev) => ({
       ...prev,
-      qtyInput: '1',
+      selectedServiceId: '',
+      qtyInput: '',
       items: [...prev.items, { service_id: selected.id, name: selected.name, unit: selected.unit, qty: calc.qty, unit_price: selected.price, subtotal: calc.subtotal, breakdown: calc.breakdown }],
     }));
     toast(`${selected.name} agregado`);
   };
 
   const save = () => {
-    if (!d.customerName.trim()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return toast('Indica el nombre del cliente', true); }
+    if (!d.customerName.trim()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return toast('Escribe el nombre del cliente', true); }
     if (!d.items.length) return toast('Agrega al menos un servicio', true);
     createOrder.mutate(
       {
@@ -180,13 +173,10 @@ export function NewOrderPage() {
     );
   };
 
-  const canCreate = d.items.length > 0 && !createOrder.isPending;
-
   return (
     <>
       <PageHeader
         title="Nueva orden"
-        hint={<>Folio <strong className="mono" style={{ color: 'var(--brand-blue)' }}>#{settings?.next_folio ?? '…'}</strong></>}
         action={
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDraft(blankDraft()); toast('Orden reiniciada'); }}>
             <Icon.refresh /> <span>Reiniciar</span>
@@ -194,97 +184,32 @@ export function NewOrderPage() {
         }
       />
 
-      <Section icon={<Icon.users />} title="Cliente" hint="Busca por nombre o teléfono">
+      <div className="card order-form">
         <CustomerPicker
+          label="Nombre del cliente"
+          placeholder="Nombre o teléfono"
           value={{ name: d.customerName, phone: d.customerPhone, customerId: d.customerId }}
           onChange={(v) => setDraft((prev) => ({ ...prev, customerName: v.name, customerPhone: v.phone, customerId: v.customerId }))}
         />
-      </Section>
 
-      <Section icon={<Icon.calendar />} title="Entrega" hint="Cuándo y cómo recibe su ropa">
-        <div className="seg seg-2" role="group" aria-label="Tipo de entrega">
-          {(['mostrador', 'domicilio'] as ServiceType[]).map((t) => (
-            <button key={t} type="button" className={'seg-btn' + (d.serviceType === t ? ' active' : '')} aria-pressed={d.serviceType === t} onClick={() => set('serviceType', t)}>
-              {SERVICE_TYPE_LABEL[t]}
-            </button>
-          ))}
-        </div>
-        {d.serviceType === 'domicilio' && (
+        <ServicePicker services={services} loading={loadingServices} value={d.selectedServiceId} onChange={pickService} />
+
+        {selected && (
           <div className="field">
-            <label className="label" htmlFor="dn-fee">Costo de envío</label>
-            <div className="input-affix">
-              <span aria-hidden="true">$</span>
-              <input id="dn-fee" type="number" inputMode="decimal" min="0" step="5" className="input mono" value={d.deliveryFee} onChange={(e) => set('deliveryFee', e.target.value)} placeholder="0.00" />
+            <label className="label" htmlFor="dn-qty">Cantidad</label>
+            <div className="qty-wrap">
+              <input ref={qtyRef} id="dn-qty" type="text" inputMode={isKg ? 'decimal' : 'numeric'} pattern={isKg ? '[0-9]*[.]?[0-9]*' : '[0-9]*'}
+                autoComplete="off" value={d.qtyInput} placeholder={isKg ? '4.5' : '1'}
+                onChange={(e) => set('qtyInput', onlyNumber(e.target.value, isKg))}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } }} />
+              <div className="qty-unit">{selected.unit}</div>
             </div>
+            {live?.breakdown && <span className="field-help tabular" aria-live="polite">{live.breakdown}</span>}
           </div>
         )}
-        <div className="field">
-          <span className="label">Fecha de entrega</span>
-          <div className="seg seg-3" role="group" aria-label="Fecha rápida">
-            {[0, 1, 2].map((off) => (
-              <button key={off} type="button" className={'seg-btn' + (d.deliveryDate === todayISO(off) ? ' active' : '')} aria-pressed={d.deliveryDate === todayISO(off)} onClick={() => set('deliveryDate', todayISO(off))}>
-                {off === 0 ? 'Hoy' : off === 1 ? 'Mañana' : 'Pasado mañana'}
-              </button>
-            ))}
-          </div>
-          <div className="grid-2">
-            <input type="date" className="input" aria-label="Fecha de entrega" value={d.deliveryDate} onChange={(e) => set('deliveryDate', e.target.value)} />
-            <input type="time" className="input" aria-label="Hora de entrega" value={d.deliveryTime} onChange={(e) => set('deliveryTime', e.target.value)} />
-          </div>
-        </div>
-      </Section>
 
-      <Section icon={<Icon.basket />} title="Servicios" hint={`${services.length} servicios disponibles`}>
-        {quick.length > 0 && (
-          <div className="field">
-            <span className="label">Más solicitados</span>
-            <div className="quick-grid">
-              {quick.map((sv) => (
-                <button key={sv.id} type="button" className={'quick-svc' + (selected?.id === sv.id ? ' active' : '')} aria-pressed={selected?.id === sv.id} onClick={() => pickQuick(sv.id)}>
-                  <b>{sv.name}</b>
-                  <span>{fmtMoney(sv.price)} / {sv.unit}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="field">
-          <label className="label" htmlFor="dn-combo">Servicio</label>
-          <div className="combo">
-            <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
-            <input type="search" className="input combo-input" value={d.serviceSearch} onChange={(e) => set('serviceSearch', e.target.value)} placeholder="Buscar: exprés, edredón, tenis…" aria-label="Buscar servicio" />
-          </div>
-          <select id="dn-combo" className="select" value={selected?.id ?? ''} disabled={loadingServices} onChange={(e) => setDraft((p) => ({ ...p, selectedServiceId: e.target.value, qtyInput: '1' }))}>
-            {!filtered.length && <option value="">{loadingServices ? 'Cargando servicios…' : 'Sin resultados'}</option>}
-            {CATEGORIES.map((cat) => {
-              const rows = filtered.filter((c) => c.category === cat);
-              if (!rows.length) return null;
-              return (
-                <optgroup key={cat} label={cat}>
-                  {rows.map((r) => <option key={r.id} value={r.id}>{r.name} — {fmtMoney(r.price)}/{r.unit}</option>)}
-                </optgroup>
-              );
-            })}
-          </select>
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="dn-qty">{isKg ? 'Peso (kg)' : 'Cantidad'}</label>
-          <div className="qty-wrap">
-            <input ref={qtyRef} id="dn-qty" type="number" inputMode="decimal" step={isKg ? '0.1' : '1'} min={isKg ? '0.1' : '1'} value={d.qtyInput} onChange={(e) => set('qtyInput', e.target.value)} placeholder={isKg ? '4.5' : '1'} />
-            <div className="qty-unit">{selected?.unit ?? 'pza'}</div>
-          </div>
-          {isKg && (
-            <div className="row-wrap">
-              {[['+0.5 kg', 0.5], ['+1 kg', 1]].map(([lbl, inc]) => (
-                <button key={lbl} type="button" className="chip" onClick={() => set('qtyInput', String(+((parseFloat(d.qtyInput) || 0) + Number(inc)).toFixed(1)))}>{lbl}</button>
-              ))}
-              {['3', '5'].map((v) => <button key={v} type="button" className="chip" onClick={() => set('qtyInput', v)}>{v} kg</button>)}
-            </div>
-          )}
-          {live?.breakdown && <span className="field-help tabular" aria-live="polite">{live.breakdown}</span>}
-        </div>
-        <button type="button" className="btn btn-sky btn-full" disabled={!selected} onClick={addItem}>
-          <Icon.plus /> <span>Agregar{live && live.subtotal > 0 ? ` · ${fmtMoney(live.subtotal)}` : ''}</span>
+        <button type="button" className="btn btn-sky btn-full" onClick={addItem}>
+          <Icon.plus /> <span>Agregar servicio{live && live.subtotal > 0 ? ` · ${fmtMoney(live.subtotal)}` : ''}</span>
         </button>
 
         {d.items.length > 0 && (
@@ -301,66 +226,87 @@ export function NewOrderPage() {
             ))}
           </ul>
         )}
-      </Section>
 
-      <Section icon={<Icon.wallet />} title="Pago" hint="Puedes cobrar ahora o al entregar">
-        {SHOW_DISCOUNTS && (
-          <div className="field">
-            <span className="label">Descuento</span>
-            <div className="seg seg-3">
-              {(Object.keys(DISCOUNTS) as DiscountKey[]).map((k) => (
-                <button key={k} type="button" className={'seg-btn' + (d.discountKey === k ? ' active' : '')} onClick={() => set('discountKey', k)}>{DISCOUNTS[k].short}</button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="seg seg-3" role="group" aria-label="Estado de pago">
-          {(['pendiente', 'anticipo', 'pagado'] as PaymentStatus[]).map((p) => (
-            <button key={p} type="button" className={'seg-btn' + (d.paymentStatus === p ? ' active' : '')} aria-pressed={d.paymentStatus === p} onClick={() => set('paymentStatus', p)}>
-              {p === 'pendiente' ? 'Por cobrar' : PAYMENT_LABEL[p]}
-            </button>
-          ))}
-        </div>
-        {d.paymentStatus === 'anticipo' && (
-          <div className="field">
-            <label className="label" htmlFor="dn-adv">Monto del anticipo</label>
-            <div className="input-affix">
-              <span aria-hidden="true">$</span>
-              <input id="dn-adv" type="number" inputMode="decimal" min="0" step="1" className="input mono" value={d.advancePaid} onChange={(e) => set('advancePaid', e.target.value)} placeholder="100.00" />
-            </div>
-          </div>
-        )}
         <div className="field">
-          <label className="label" htmlFor="dn-cnotes">Instrucciones especiales</label>
+          <span className="label">Entrega</span>
+          <div className="seg seg-2" role="group" aria-label="Entrega">
+            {DELIVERY.map((t) => (
+              <button key={t.value} type="button" className={'seg-btn' + (d.serviceType === t.value ? ' active' : '')} aria-pressed={d.serviceType === t.value} onClick={() => set('serviceType', t.value)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {d.serviceType === 'domicilio' && (
+            <>
+              <div className="fee-options" role="group" aria-label="Costo de envío">
+                {FEE_PRESETS.map((f) => {
+                  const on = !d.feeOther && d.deliveryFee === f;
+                  return (
+                    <button key={f} type="button" className={'chip' + (on ? ' active' : '')} aria-pressed={on}
+                      onClick={() => setDraft((p) => ({ ...p, deliveryFee: f, feeOther: false }))}>${f}</button>
+                  );
+                })}
+                <button type="button" className={'chip' + (d.feeOther ? ' active' : '')} aria-pressed={d.feeOther}
+                  onClick={() => setDraft((p) => ({ ...p, feeOther: true, deliveryFee: '' }))}>Otro</button>
+              </div>
+              {d.feeOther && (
+                <div className="input-affix">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputMode="numeric" pattern="[0-9]*" className="input mono" aria-label="Otro costo de envío" autoFocus
+                    value={d.deliveryFee} placeholder="0" onChange={(e) => set('deliveryFee', onlyNumber(e.target.value, false))} />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <label className="date-btn">
+          <Icon.calendar />
+          <span className="date-btn-text">
+            <span>Fecha estimada de entrega</span>
+            <strong>{fmtDateLabel(d.deliveryDate)}</strong>
+          </span>
+          <Icon.chevR />
+          <input type="date" aria-label="Fecha estimada de entrega" min={todayISO(0)} value={d.deliveryDate}
+            onChange={(e) => e.target.value && set('deliveryDate', e.target.value)} />
+        </label>
+
+        <div className="order-total">
+          <span>Total a pagar</span>
+          <strong className="mono">{fmtMoney(tot.total)}</strong>
+          {tot.deliveryFee > 0 && <small>Incluye envío de {fmtMoney(tot.deliveryFee)}</small>}
+        </div>
+
+        <div className="field">
+          <div className="seg seg-3 seg-tight" role="group" aria-label="Pago">
+            {PAYMENTS.map((p) => (
+              <button key={p.value} type="button" className={'seg-btn' + (d.paymentStatus === p.value ? ' active' : '')} aria-pressed={d.paymentStatus === p.value} onClick={() => set('paymentStatus', p.value)}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          {d.paymentStatus === 'anticipo' && (
+            <>
+              <div className="input-affix">
+                <span aria-hidden="true">$</span>
+                <input type="text" inputMode="decimal" className="input mono" aria-label="Monto del anticipo" value={d.advancePaid} placeholder="Monto del anticipo"
+                  onChange={(e) => set('advancePaid', onlyNumber(e.target.value, true))} />
+              </div>
+              {tot.balance > 0 && <span className="field-help">Saldo por cobrar: <strong className="mono">{fmtMoney(tot.balance)}</strong></span>}
+            </>
+          )}
+        </div>
+
+        <div className="field">
+          <label className="label" htmlFor="dn-cnotes">Comentarios del cliente</label>
           <input id="dn-cnotes" type="text" className="input" maxLength={500} value={d.customerNotes} onChange={(e) => set('customerNotes', e.target.value)} placeholder="Sin suavizante, camisas en gancho…" />
-          <span className="field-help">Aparecen en la nota del cliente.</span>
         </div>
         <div className="field">
-          <label className="label" htmlFor="dn-inotes">Nota interna</label>
-          <input id="dn-inotes" type="text" className="input" maxLength={500} value={d.internalNotes} onChange={(e) => set('internalNotes', e.target.value)} placeholder="Mancha previa, botón flojo…" />
-          <span className="field-help">Solo la ve el personal.</span>
+          <label className="label" htmlFor="dn-inotes">Comentarios internos</label>
+          <input id="dn-inotes" type="text" className="input" maxLength={500} value={d.internalNotes} onChange={(e) => set('internalNotes', e.target.value)} placeholder="Solo los ve el personal" />
         </div>
 
-        <dl className="totals">
-          <div><dt>Subtotal</dt><dd className="mono">{fmtMoney(tot.subtotal)}</dd></div>
-          {tot.discountAmount > 0 && <div className="accent"><dt>{tot.discountLabel}</dt><dd className="mono">-{fmtMoney(tot.discountAmount)}</dd></div>}
-          {tot.deliveryFee > 0 && <div><dt>Envío</dt><dd className="mono">{fmtMoney(tot.deliveryFee)}</dd></div>}
-          <div className="grand"><dt>Total</dt><dd className="mono">{fmtMoney(tot.total)}</dd></div>
-          {d.paymentStatus === 'anticipo' && <div className="warn"><dt>Saldo por cobrar</dt><dd className="mono">{fmtMoney(tot.balance)}</dd></div>}
-        </dl>
-      </Section>
-
-      <div className="checkout-spacer" aria-hidden="true" />
-      <div className="checkout-bar glass" role="region" aria-label="Crear orden">
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="checkout-meta">
-            {d.items.length ? `${d.items.length === 1 ? '1 servicio' : `${d.items.length} servicios`}${d.customerName.trim() ? ` · ${d.customerName.trim()}` : ''}` : 'Agrega un servicio'}
-          </div>
-          <div className="mono checkout-total">{fmtMoney(tot.total)}</div>
-        </div>
-        <button type="button" className="btn btn-primary" disabled={!canCreate} onClick={save}>
-          <span>{createOrder.isPending ? 'Creando…' : 'Crear orden'}</span> {!createOrder.isPending && <Icon.arrowR />}
-        </button>
+        <SlideToConfirm variant="ios" label="Desliza para crear orden" busyLabel="Creando…" busy={createOrder.isPending} disabled={!d.items.length} onConfirm={save} />
       </div>
 
       <SendOrderSheet order={savedOrder} settings={s} onClose={() => setSavedId(null)} />
