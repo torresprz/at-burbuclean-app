@@ -7,6 +7,7 @@ import { RequireRole, StaffLayout } from './StaffLayout';
 import { ClientLookupPage } from '../pages/ClientLookupPage';
 import { TrackPage } from '../pages/TrackPage';
 import { RecoveryPage } from '../pages/RecoveryPage';
+import { AccountPage } from '../pages/AccountPage';
 import { LoginPage } from '../pages/LoginPage';
 import { EnrollPage } from '../pages/EnrollPage';
 import { LegacyTrackRedirect } from './LegacyTrackRedirect';
@@ -44,6 +45,7 @@ export function App() {
                   <Route path="nueva" element={<NewOrderPage />} />
                   <Route path="pedidos" element={<OrdersPage />} />
                   <Route path="resumen" element={<RequireRole roles={['admin', 'owner']}><SummaryPage /></RequireRole>} />
+                  <Route path="cuenta" element={<AccountPage />} />
                   <Route path="ajustes" element={<RequireRole roles={['admin', 'owner']}><SettingsPage /></RequireRole>} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />

@@ -77,7 +77,7 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
       <input type="text" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar servicio" aria-label="Buscar servicio" />
       <div className="stack-xs">
         {rows.map((c) => (
-          <div key={c.id} style={{ padding: '9px 0', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div key={c.id} style={{ padding: '9px 0', borderBottom: '1px solid var(--divider)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 13.5, fontWeight: 600 }}>{c.name}</div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>

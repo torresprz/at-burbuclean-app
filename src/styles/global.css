@@ -7,6 +7,8 @@
   --brand-sky: #1C92E8;
   --brand-ice: #EAF5FF;
   --brand-ice-border: #C4E2FC;
+  --divider: #F1F5F9;
+  --warn-text: #92400E;
 
   --desktop-bg: #E9EFF6;
   --bg: #F4F7FB;
@@ -770,7 +772,7 @@ img {
 .receipt-table td {
   padding: 8px 0;
   font-size: 12.5px;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid var(--divider);
   vertical-align: top;
   word-wrap: break-word;
 }
@@ -895,7 +897,7 @@ img {
   border-radius: var(--r-md);
   background: var(--warn-bg);
   border: 1px solid var(--warn-border);
-  color: #92400E;
+  color: var(--warn-text);
   font-size: 12.5px;
   font-weight: 600;
   display: flex;
@@ -927,7 +929,7 @@ img {
 .qr-frame img { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
 .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .code-grid span { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 700; font-size: 14px; text-align: center; padding: 9px 6px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); letter-spacing: .5px; }
-.device-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid #F1F5F9; font-size: 12.5px; }
+.device-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--divider); font-size: 12.5px; }
 .role-tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--brand-ice); color: var(--brand-blue); }
 .role-tag.owner { background: #ECFDF5; color: #047857; }
 .role-tag.employee { background: #F1F5F9; color: var(--text-2); }
@@ -1307,7 +1309,7 @@ img {
 .folio-tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #EDF1F6; color: var(--text-2); }
 .order-meta { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; }
 .order-items { font-size: 13px; color: var(--text-2); background: var(--field-bg); padding: 10px 12px; border-radius: 14px; line-height: 1.4; }
-.order-actions { padding-top: 12px; border-top: 1px solid #EEF2F7; justify-content: space-between; }
+.order-actions { padding-top: 12px; border-top: 1px solid var(--divider); justify-content: space-between; }
 .stage-btn { border-radius: 10px; }
 
 /* -----------------------------------------------------------------------------
@@ -1382,3 +1384,115 @@ img {
   .login-copy, .login-cta, .washer-hero, .washer-body, .washer-drum, .washer-wave, .washer-led, .washer-shadow { animation: none; }
   .washer-bubble { display: none; }
 }
+
+/* =============================================================================
+   Modo oscuro: <html data-theme="dark">. Se redefinen los tokens y se ajustan
+   las superficies que usaban blanco fijo. La nota PNG siempre sale clara.
+   ============================================================================= */
+:root { color-scheme: light; }
+[data-theme='dark'] {
+  color-scheme: dark;
+  --brand-blue: #4C9AF0;
+  --brand-blue-dark: #3B86DB;
+  --brand-sky: #38A6F5;
+  --brand-ice: #13263F;
+  --brand-ice-border: #1F3A5F;
+  --divider: #1C2740;
+  --warn-text: #FCD34D;
+
+  --desktop-bg: #05090F;
+  --bg: #0B1220;
+  --surface: #111A2B;
+  --surface-alt: #162135;
+  --border: #22304A;
+  --border-strong: #2E3E5C;
+
+  --text: #E6EDF7;
+  --text-2: #B4C2D6;
+  --text-muted: #8B9BB3;
+  --text-light: #64748B;
+
+  --st-recibido-fg: #CBD5E1;   --st-recibido-bg: #1E293B;
+  --st-lavando-fg: #7DD3FC;    --st-lavando-bg: #0C2D48;
+  --st-planchando-fg: #FCD34D; --st-planchando-bg: #3A2A0A;
+  --st-listo-fg: #6EE7B7;      --st-listo-bg: #0B3326;
+  --st-entregado-fg: #93C5FD;  --st-entregado-bg: #13263F;
+
+  --ok: #34D399;     --ok-bg: #0B2E22;     --ok-border: #14532D;
+  --warn: #FBBF24;   --warn-bg: #2E2108;   --warn-border: #5C4410;
+  --danger: #F87171; --danger-bg: #2F1215; --danger-border: #5F1D22;
+
+  --glass-tint: rgba(17, 26, 43, 0.6);
+  --glass-tint-strong: rgba(22, 33, 53, 0.82);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+  --field-bg: #162135;
+  --field-border: #22304A;
+  --card-border: rgba(255, 255, 255, 0.06);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --primary-grad: linear-gradient(180deg, #2B7BDA 0%, #1660BE 100%);
+}
+[data-theme='dark'] body { background: var(--desktop-bg); color: var(--text); }
+[data-theme='dark'] .app-shell::before {
+  background:
+    radial-gradient(42% 30% at 8% 0%, rgba(56, 166, 245, 0.12), transparent 70%),
+    radial-gradient(38% 28% at 100% 22%, rgba(76, 154, 240, 0.08), transparent 70%),
+    radial-gradient(50% 30% at 50% 100%, rgba(56, 166, 245, 0.08), transparent 70%);
+}
+[data-theme='dark'] .top-bar {
+  background: linear-gradient(180deg, rgba(11, 18, 32, 0.85), rgba(11, 18, 32, 0.65));
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+[data-theme='dark'] .bottom-nav::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 42%); }
+[data-theme='dark'] .nav-lens {
+  background: linear-gradient(160deg, rgba(76, 154, 240, 0.28), rgba(76, 154, 240, 0.14));
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(76, 154, 240, 0.35);
+}
+[data-theme='dark'] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
+[data-theme='dark'] .modal-sheet { background: linear-gradient(160deg, rgba(22, 33, 53, 0.96), rgba(17, 26, 43, 0.94)); }
+[data-theme='dark'] .toast { background: linear-gradient(150deg, rgba(30, 41, 59, 0.95), rgba(30, 41, 59, 0.88)); }
+[data-theme='dark'] .section-icon { background: linear-gradient(145deg, #15294A, #10203A); box-shadow: inset 0 0 0 1px rgba(76, 154, 240, 0.18); }
+[data-theme='dark'] .input:focus, [data-theme='dark'] .select:focus, [data-theme='dark'] .textarea:focus,
+[data-theme='dark'] .qty-wrap:focus-within { background-color: #1A2740; }
+[data-theme='dark'] .seg, [data-theme='dark'] .folio-tag { background: #162135; }
+[data-theme='dark'] .seg-btn.active { background: #24344F; color: #E6EDF7; }
+[data-theme='dark'] .chip, [data-theme='dark'] .btn-outline, [data-theme='dark'] .quick-svc.active,
+[data-theme='dark'] .search-elevated, [data-theme='dark'] .combo-list { background-color: var(--surface); }
+[data-theme='dark'] .chip.active { background: var(--brand-blue); color: #0B1220; }
+[data-theme='dark'] .btn-primary:disabled { background: #2A3A55; color: #8B9BB3; }
+[data-theme='dark'] .btn-ghost { background: rgba(255, 255, 255, 0.06); }
+[data-theme='dark'] .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+[data-theme='dark'] .btn-sky { background: #13263F; }
+[data-theme='dark'] .stage-btn[class*='curr-'] { color: #0B1220; }
+[data-theme='dark'] .role-tag.owner { background: var(--ok-bg); color: var(--ok); }
+[data-theme='dark'] .role-tag.employee, [data-theme='dark'] .avatar.new { background: #1E293B; }
+[data-theme='dark'] .combo-name mark { background: #5C4410; }
+[data-theme='dark'] .customer-note { background: var(--warn-bg); border-color: var(--warn-border); }
+[data-theme='dark'] .png-frame { background: #1E293B; }
+[data-theme='dark'] .auth-badge { background: linear-gradient(145deg, #15294A, #10203A); }
+[data-theme='dark'] .login-screen {
+  background:
+    radial-gradient(120% 60% at 50% 30%, rgba(56, 166, 245, 0.14) 0%, rgba(56, 166, 245, 0) 70%),
+    linear-gradient(180deg, #0E1A2E 0%, var(--bg) 100%);
+}
+[data-theme='dark'] .washer-shadow { opacity: .5; fill: #000; }
+
+/* Cuenta */
+.bottom-nav.cols-3 { --count: 3; }
+.bottom-nav.cols-5 { --count: 5; }
+.bottom-nav.cols-5 .nav-btn span { font-size: 10.5px; }
+.account-card { display: flex; align-items: center; gap: 14px; }
+.account-avatar {
+  width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+  font-size: 18px; font-weight: 800; color: #fff; background: var(--primary-grad);
+}
+.account-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-role { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.account-logout { color: var(--danger); margin-top: 4px; }
