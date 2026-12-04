@@ -1,4 +1,5 @@
-export type SendResult = 'shared' | 'cancelled' | 'unsupported' | 'failed';
+/** 'blocked': el navegador no aceptó el gesto (iOS a veces no cuenta un arrastre como toque). */
+export type SendResult = 'shared' | 'cancelled' | 'unsupported' | 'blocked' | 'failed';
 
 /**
  * Abre la hoja de compartir del sistema con solo la imagen de la nota (sin texto):
@@ -12,6 +13,9 @@ export function sendNote(opts: { blob: Blob; filename: string }): Promise<SendRe
   }
   return navigator.share({ files: [file] }).then(
     () => 'shared' as const,
-    (err: unknown) => (err instanceof DOMException && err.name === 'AbortError' ? 'cancelled' as const : 'failed' as const),
+    (err: unknown) => {
+      const name = err instanceof DOMException ? err.name : '';
+      return name === 'AbortError' ? 'cancelled' as const : name === 'NotAllowedError' ? 'blocked' as const : 'failed' as const;
+    },
   );
 }

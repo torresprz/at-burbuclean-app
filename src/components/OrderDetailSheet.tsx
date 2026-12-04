@@ -42,7 +42,7 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
         Object.assign(document.createElement('a'), { href: url, download: asset.filename }).click();
         window.setTimeout(() => URL.revokeObjectURL(url), 4000);
         toast('Este navegador no puede compartir imágenes: se descargó la nota.');
-      } else if (r === 'failed') toast('No se pudo compartir la nota', true);
+      } else if (r === 'failed' || r === 'blocked') toast('No se pudo compartir la nota', true);
     });
   };
 

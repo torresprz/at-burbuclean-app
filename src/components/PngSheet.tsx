@@ -46,7 +46,7 @@ export function PngSheet({ order, settings, onClose }: Props) {
     if (!asset) return;
     void sendNote({ blob: asset.blob, filename: asset.filename }).then((r) => {
       if (r === 'unsupported') toast('Tu navegador no permite compartir archivos. Mantén presionada la imagen para guardarla.', true);
-      else if (r === 'failed') toast('No se pudo compartir la nota', true);
+      else if (r === 'failed' || r === 'blocked') toast('No se pudo compartir la nota', true);
     });
   };
 

@@ -19,6 +19,8 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
   const toast = useToast();
   const [asset, setAsset] = useState<PngAsset | null>(null);
   const [sent, setSent] = useState(false);
+  // iOS puede rechazar el deslizamiento como gesto: entonces se pide un toque.
+  const [needTap, setNeedTap] = useState(false);
   const phone = order?.customer_phone ?? '';
 
   useEffect(() => {
@@ -27,13 +29,14 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
     generateReceiptPng(order, settings)
       .then((a) => !cancelled && setAsset(a))
       .catch(() => toast('No se pudo generar la imagen de la nota', true));
-    return () => { cancelled = true; setAsset(null); setSent(false); };
+    return () => { cancelled = true; setAsset(null); setSent(false); setNeedTap(false); };
   }, [order, settings, toast]);
 
   const send = () => {
     if (!asset) return;
     void sendNote({ blob: asset.blob, filename: asset.filename }).then((r) => {
-      if (r === 'shared') setSent(true);
+      if (r === 'shared') { setSent(true); setNeedTap(false); }
+      else if (r === 'blocked') setNeedTap(true);
       else if (r === 'unsupported') { download(); toast('Este navegador no puede compartir imágenes: se descargó la nota.'); }
       else if (r === 'failed') toast('No se pudo compartir la nota; usa «Descargar».', true);
     });
@@ -63,12 +66,16 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
             {asset ? <img className="png-img" src={asset.dataUrl} alt={`Nota de la orden #${order.folio}`} /> : <div className="skeleton" style={{ width: '100%', height: 360 }} />}
           </div>
 
-          <SlideToConfirm
-            label="Desliza para enviar la nota"
-            busyLabel="Abriendo…"
-            disabled={!asset}
-            onConfirm={send}
-          />
+          {needTap ? (
+            <button type="button" className="btn btn-wa btn-full" onClick={send}><Icon.wa /> <span>Toca para abrir WhatsApp</span></button>
+          ) : (
+            <SlideToConfirm
+              label="Desliza para enviar la nota"
+              busyLabel="Abriendo…"
+              disabled={!asset}
+              onConfirm={send}
+            />
+          )}
           <p className="field-help" style={{ textAlign: 'center' }}>
             Elige WhatsApp y al cliente: la imagen ya va adjunta.
           </p>

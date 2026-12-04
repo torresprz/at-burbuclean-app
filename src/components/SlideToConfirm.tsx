@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Icon } from './icons';
 
 interface Props {
@@ -22,6 +22,8 @@ export function SlideToConfirm({ label, busyLabel = 'Enviando…', busy, disable
   const trackRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ x: number; max: number } | null>(null);
   const pendingTouch = useRef(false);
+  const touchTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(touchTimer.current), []);
   const [offset, setOffset] = useState(0);
   const [done, setDone] = useState(false);
   const locked = busy || disabled || done;
@@ -51,12 +53,16 @@ export function SlideToConfirm({ label, busyLabel = 'Enviando…', busy, disable
     setDrag(null);
     if (!reached) return;
     // En pantallas táctiles, iOS solo reconoce "touchend" como gesto válido para abrir apps/portapapeles.
-    if (e.pointerType === 'touch') pendingTouch.current = true;
-    else finish();
+    // Si "touchend" no llega (algunas versiones de iOS), se confirma igual tras un instante.
+    if (e.pointerType === 'touch') {
+      pendingTouch.current = true;
+      touchTimer.current = window.setTimeout(onTouchEnd, 350);
+    } else finish();
   };
-  const onTouchEnd = () => {
+  function onTouchEnd() {
+    window.clearTimeout(touchTimer.current);
     if (pendingTouch.current) { pendingTouch.current = false; finish(); }
-  };
+  }
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if ((e.key === 'Enter' || e.key === ' ') && !locked) { e.preventDefault(); finish(); }
   };
