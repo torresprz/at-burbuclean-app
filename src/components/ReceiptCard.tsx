@@ -1,5 +1,5 @@
-import { DISCOUNTS, PAYMENT_LABEL, STATUS_LABEL, orderBalance, type PublicSettings, type ReceiptOrder } from '../lib/domain';
-import { fmtDateLabel, fmtMoney } from '../lib/format';
+import { PAYMENT_LABEL, orderBalance, type PublicSettings, type ReceiptOrder } from '../lib/domain';
+import { fmtDateLabel, fmtDayLabel, fmtMoney } from '../lib/format';
 import { Logo } from './Logo';
 
 const caption = { fontSize: 10, fontWeight: 700, color: 'var(--text-light)', textTransform: 'uppercase' } as const;
@@ -20,7 +20,6 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             <div className="mono" style={{ fontSize: 15, fontWeight: 800, color: 'var(--brand-blue)' }}>#{order.folio}</div>
-            <div className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Clave: {order.code}</div>
           </div>
         </div>
 
@@ -28,6 +27,7 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           <div>
             <div style={caption}>Cliente</div>
             <div style={{ fontWeight: 700 }}>{order.customer_name}</div>
+            {order.created_at && <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Recibida: {fmtDayLabel(order.created_at)}</div>}
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={caption}>Entrega</div>
@@ -72,11 +72,6 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           <div className="row-between" style={{ fontSize: 12.5, color: 'var(--text-2)' }}>
             <span>Subtotal</span><span className="mono">{fmtMoney(order.subtotal)}</span>
           </div>
-          {order.discount_amount > 0 && (
-            <div className="row-between" style={{ fontSize: 12.5, color: 'var(--brand-blue)', fontWeight: 600 }}>
-              <span>{DISCOUNTS[order.discount_key].label}</span><span className="mono">-{fmtMoney(order.discount_amount)}</span>
-            </div>
-          )}
           {order.delivery_fee > 0 && (
             <div className="row-between" style={{ fontSize: 12.5, color: 'var(--text-2)' }}>
               <span>Envío / Recolección</span><span className="mono">{fmtMoney(order.delivery_fee)}</span>
@@ -92,16 +87,14 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
               <span style={{ color: 'var(--warn)', fontWeight: 700 }}>Resta: <span className="mono">{fmtMoney(bal)}</span></span>
             </div>
           )}
-          <div className="row-between" style={{ paddingTop: 5 }}>
-            <span className={`pill pill-${STATUS_LABEL[order.status]}`}>{STATUS_LABEL[order.status]}</span>
-            <span className={`pill pill-${PAYMENT_LABEL[order.payment_status]}`}>{PAYMENT_LABEL[order.payment_status]}</span>
+          <div className="row-between" style={{ paddingTop: 5, justifyContent: 'flex-end' }}>
+            <span className={`pill pill-${order.payment_status}`}>{PAYMENT_LABEL[order.payment_status]}</span>
           </div>
         </div>
 
         <div style={{ textAlign: 'center', fontSize: 10.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
           <div style={{ fontWeight: 600, color: 'var(--text-2)' }}>{settings.address}</div>
           <div>{settings.hours}</div>
-          {settings.loyalty_policy && <div style={{ marginTop: 4, color: 'var(--brand-blue)', fontWeight: 600 }}>{settings.loyalty_policy}</div>}
         </div>
       </div>
     </div>

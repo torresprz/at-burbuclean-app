@@ -1,7 +1,7 @@
 // Genera la nota de servicio como imagen PNG (2x) con Canvas nativo.
 // Nunca incluye notas internas: solo datos visibles para el cliente.
-import { DISCOUNTS, PAYMENT_LABEL, SERVICE_TYPE_LABEL, STATUS_LABEL, orderBalance, type PublicSettings, type ReceiptOrder } from './domain';
-import { fmtDateLabel, fmtMoney, fmtPhone } from './format';
+import { PAYMENT_LABEL, SERVICE_TYPE_LABEL, orderBalance, type PublicSettings, type ReceiptOrder } from './domain';
+import { fmtDateLabel, fmtDayLabel, fmtMoney, fmtPhone } from './format';
 
 export interface PngAsset {
   dataUrl: string;
@@ -118,20 +118,18 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
   measure.font = `400 10.5px ${F_SANS}`;
   const noteLines = order.customer_notes ? wrap(measure, `Instrucciones: ${order.customer_notes}`, iw - 20) : [];
   const addrLines = wrap(measure, s.address, iw);
-  const policyLines = wrap(measure, s.loyalty_policy, iw);
 
   const bal = orderBalance(order);
   const showBank = bal > 0 && s.bank_clabe.trim().length > 0;
-  const discountLabel = DISCOUNTS[order.discount_key].label || 'Descuento';
 
   let H = pad + 6 + 62 + 86 + 28;
   H += rows.reduce((a, r) => a + r.h, 0);
   if (noteLines.length) H += 12 + noteLines.length * 14 + 16;
-  const sumLines = 1 + (order.discount_amount > 0 ? 1 : 0) + (order.delivery_fee > 0 ? 1 : 0);
-  const totalsH = 18 + sumLines * 18 + 42 + (order.payment_status === 'anticipo' ? 20 : 0) + 24;
+  const sumLines = 1 + (order.delivery_fee > 0 ? 1 : 0);
+  const totalsH = 66 + sumLines * 18 + (order.payment_status === 'anticipo' ? 18 : 0);
   H += 14 + totalsH;
   if (showBank) H += 12 + 64;
-  H += 18 + addrLines.length * 13.5 + 16 + policyLines.length * 13 + 22 + pad;
+  H += 18 + addrLines.length * 13.5 + 16 + 8 + pad;
   H = Math.ceil(H);
 
   const canvas = document.createElement('canvas');
@@ -184,9 +182,8 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
 
   text(s.short_name || 'Burbuclean', ix + 48, y + 17, `800 16px ${F_SANS}`, '#0B4FA8');
   text('LAVANDERÍA & PLANCHADURÍA', ix + 48, y + 30, `700 8.5px ${F_SANS}`, '#475569');
-  text('NOTA DE SERVICIO', ix + iw, y + 9, `700 8.5px ${F_SANS}`, '#64748B', 'right');
-  text(`#${order.folio}`, ix + iw, y + 26, `800 16px ${F_MONO}`, '#0B4FA8', 'right');
-  text(`Clave: ${order.code}`, ix + iw, y + 39, `700 10px ${F_MONO}`, '#475569', 'right');
+  text('ORDEN DE SERVICIO', ix + iw, y + 12, `700 8.5px ${F_SANS}`, '#64748B', 'right');
+  text(`#${order.folio}`, ix + iw, y + 31, `800 17px ${F_MONO}`, '#0B4FA8', 'right');
 
   y += 50;
   line(y);
@@ -194,8 +191,11 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
   y += 16;
   text('CLIENTE', ix, y, `700 8.5px ${F_SANS}`, '#64748B');
   text(order.customer_name, ix, y + 15, `700 13px ${F_SANS}`, '#0F172A');
-  text('ESTADO', ix + iw, y, `700 8.5px ${F_SANS}`, '#64748B', 'right');
-  text(STATUS_LABEL[order.status].toUpperCase(), ix + iw, y + 15, `800 12px ${F_SANS}`, '#0B4FA8', 'right');
+  const received = fmtDayLabel(order.created_at);
+  if (received) {
+    text('RECIBIDA', ix + iw, y, `700 8.5px ${F_SANS}`, '#64748B', 'right');
+    text(received, ix + iw, y + 15, `600 11.5px ${F_SANS}`, '#0F172A', 'right');
+  }
 
   y += 38;
   text('TIPO DE ENTREGA', ix, y, `700 8.5px ${F_SANS}`, '#64748B');
@@ -243,11 +243,6 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
   let ty = y + 19;
   text('Subtotal', ix + 12, ty, `500 11px ${F_SANS}`, '#475569');
   text(fmtMoney(order.subtotal), ix + iw - 12, ty, `600 11px ${F_MONO}`, '#475569', 'right');
-  if (order.discount_amount > 0) {
-    ty += 18;
-    text(discountLabel, ix + 12, ty, `600 11px ${F_SANS}`, '#0B4FA8');
-    text('-' + fmtMoney(order.discount_amount), ix + iw - 12, ty, `700 11px ${F_MONO}`, '#0B4FA8', 'right');
-  }
   if (order.delivery_fee > 0) {
     ty += 18;
     text('Envío / Recolección', ix + 12, ty, `500 11px ${F_SANS}`, '#475569');
@@ -288,9 +283,7 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
   addrLines.forEach((ln, i) => text(ln, ix + iw / 2, y + i * 13.5, `600 9.5px ${F_SANS}`, '#475569', 'center'));
   y += addrLines.length * 13.5 + 3;
   text(s.hours, ix + iw / 2, y, `500 9.5px ${F_SANS}`, '#64748B', 'center');
-  y += 15;
-  policyLines.forEach((ln, i) => text(ln, ix + iw / 2, y + i * 12.5, `600 9px ${F_SANS}`, '#0B4FA8', 'center'));
 
   const blob = await toBlob(canvas);
-  return { dataUrl: canvas.toDataURL('image/png'), blob, filename: `Burbuclean-Folio-${order.folio}.png` };
+  return { dataUrl: canvas.toDataURL('image/png'), blob, filename: `Burbuclean-Orden-${order.folio}.png` };
 }

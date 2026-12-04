@@ -505,9 +505,9 @@ img {
 .pill-Listo { background: var(--st-listo-bg); color: var(--st-listo-fg); }
 .pill-Entregado { background: var(--st-entregado-bg); color: var(--st-entregado-fg); }
 
-.pill-Pagado { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
-.pill-Anticipo { background: var(--brand-ice); color: var(--brand-blue); border: 1px solid var(--brand-ice-border); }
-.pill-Pendiente { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+.pill-pagado { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+.pill-anticipo { background: var(--brand-ice); color: var(--brand-blue); border: 1px solid var(--brand-ice-border); }
+.pill-pendiente { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
 
 /* =========================================================================
    ACCESS PORTAL & PIN KEYPAD
