@@ -96,7 +96,7 @@ export function AccessAdmin() {
           </Step>
           <Step done={onPasskey} n={2} title="Entra con Face ID" desc="Comprueba que tu passkey funciona.">
             <button type="button" className="btn btn-outline btn-xs" disabled={myDevices === 0}
-              onClick={async () => { await logout(); navigate('/entrar', { replace: true }); }}>
+              onClick={async () => { await logout(); navigate('/', { replace: true }); }}>
               Salir y entrar con Face ID
             </button>
           </Step>

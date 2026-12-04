@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Shell } from '../app/Shell';
-import { Icon } from '../components/icons';
 
 export function ClientLookupPage() {
   const navigate = useNavigate();
@@ -18,9 +17,6 @@ export function ClientLookupPage() {
   return (
     <Shell>
       <div className="portal-wrap">
-        <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => navigate('/')}>
-          <Icon.back /> <span>Volver</span>
-        </button>
         <div className="card stack-md">
           <div>
             <h2 className="h2">Rastrear mi pedido</h2>

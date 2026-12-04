@@ -95,7 +95,7 @@ export function EnrollPage() {
               ) : error ? (
                 <>
                   <div className="banner-warn" style={{ textAlign: 'left' }}>{error}</div>
-                  <button type="button" className="btn btn-outline btn-full" style={{ marginTop: 8 }} onClick={() => navigate('/entrar', { replace: true })}>Ir a Entrar</button>
+                  <button type="button" className="btn btn-outline btn-full" style={{ marginTop: 8 }} onClick={() => navigate('/', { replace: true })}>Ir a Entrar</button>
                 </>
               ) : (
                 <>

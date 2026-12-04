@@ -11,7 +11,7 @@ import { Shell } from './Shell';
 export function RequireRole({ roles, children }: { roles: StaffRole[]; children: ReactNode }) {
   const { ready, role } = useAuth();
   if (!ready) return null;
-  if (!role) return <Navigate to="/entrar" replace />;
+  if (!role) return <Navigate to="/" replace />;
   if (!roles.includes(role)) return <Navigate to="/app/nueva" replace />;
   return <>{children}</>;
 }
@@ -24,7 +24,7 @@ export function StaffLayout() {
 
   const lock = useCallback(async () => {
     await logout();
-    navigate('/entrar', { replace: true });
+    navigate('/', { replace: true });
     toast('Sesión bloqueada por inactividad');
   }, [logout, navigate, toast]);
   useIdleLock(lock);
@@ -48,7 +48,7 @@ export function StaffLayout() {
       userName={member?.display_name || (role ? ROLE_LABEL[role] : '')}
       onSwitchRole={async () => {
         await logout();
-        navigate('/entrar', { replace: true });
+        navigate('/', { replace: true });
       }}
       nav={
         <nav className={'bottom-nav glass ' + (isAdmin ? 'cols-4' : 'cols-2')} aria-label="Menú principal"
