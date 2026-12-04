@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
-import { useOrders } from '../data/api';
+import { useOrders, useOrdersRealtime } from '../data/api';
 import { ROLE_LABEL, type StaffRole } from '../lib/domain';
 import { Shell } from './Shell';
 
@@ -18,6 +18,7 @@ export function RequireRole({ roles, children }: { roles: StaffRole[]; children:
 export function StaffLayout() {
   const { role, logout } = useAuth();
   const navigate = useNavigate();
+  useOrdersRealtime();
   const { data: orders } = useOrders();
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const isAdmin = role === 'admin';
