@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import { isAdminRole } from '../lib/domain';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import type { Order, PublicSettings } from '../lib/domain';
 import { copyText } from '../lib/clipboard';
-import { buildWaText, trackUrl, waUrl } from '../lib/whatsapp';
+import { generateReceiptPng, type PngAsset } from '../lib/receiptPng';
+import { sendNote } from '../lib/sendNote';
+import { buildWaText, trackUrl } from '../lib/whatsapp';
 import { Icon } from './icons';
 import { ReceiptCard } from './ReceiptCard';
 import { Sheet, SheetHeader } from './Sheet';
@@ -21,6 +24,27 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
   const toast = useToast();
   const { role } = useAuth();
   const navigate = useNavigate();
+
+  // La imagen se genera al abrir: iOS solo permite compartir dentro del toque, sin esperas.
+  const [asset, setAsset] = useState<PngAsset | null>(null);
+  useEffect(() => {
+    if (!order) return;
+    let cancelled = false;
+    generateReceiptPng(order, settings).then((a) => !cancelled && setAsset(a), () => undefined);
+    return () => { cancelled = true; setAsset(null); };
+  }, [order, settings]);
+
+  const share = () => {
+    if (!asset) return;
+    void sendNote({ blob: asset.blob, filename: asset.filename }).then((r) => {
+      if (r === 'unsupported') {
+        const url = URL.createObjectURL(asset.blob);
+        Object.assign(document.createElement('a'), { href: url, download: asset.filename }).click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+        toast('Este navegador no puede compartir imágenes: se descargó la nota.');
+      } else if (r === 'failed') toast('No se pudo compartir la nota', true);
+    });
+  };
 
   const copy = async (text: string, ok: string) => {
     const done = await copyText(text);
@@ -42,9 +66,9 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
             <button type="button" className="btn btn-primary btn-full" onClick={() => onOpenPng(order)}>
               <Icon.image /> <span>Ver nota en imagen</span>
             </button>
-            <a href={waUrl(order.customer_phone, buildWaText(order, settings))} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full">
-              <Icon.wa /> <span>Enviar por WhatsApp</span>
-            </a>
+            <button type="button" className="btn btn-wa btn-full" disabled={!asset} onClick={share}>
+              <Icon.wa /> <span>{asset ? 'Enviar nota por WhatsApp' : 'Preparando nota…'}</span>
+            </button>
             <div className="grid-2">
               <button type="button" className="btn btn-outline btn-sm" onClick={() => copy(buildWaText(order, settings), 'Mensaje de WhatsApp copiado')}>
                 <Icon.copy /> <span>Copiar mensaje</span>

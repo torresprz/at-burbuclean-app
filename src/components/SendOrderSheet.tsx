@@ -3,7 +3,6 @@ import type { Order, PublicSettings } from '../lib/domain';
 import { fmtMoney, fmtPhone } from '../lib/format';
 import { generateReceiptPng, type PngAsset } from '../lib/receiptPng';
 import { sendNote } from '../lib/sendNote';
-import { buildWaText } from '../lib/whatsapp';
 import { Icon } from './icons';
 import { Sheet } from './Sheet';
 import { SlideToConfirm } from './SlideToConfirm';
@@ -32,11 +31,11 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
   }, [order, settings, toast]);
 
   const send = () => {
-    if (!asset || !order) return;
-    void sendNote({ blob: asset.blob, filename: asset.filename, phone, text: buildWaText(order, settings) }).then((r) => {
-      setSent(true);
-      if (r === 'chat') toast('Imagen copiada: en el chat mantén presionado y elige «Pegar»');
-      else if (r === 'failed') toast(phone ? 'Se abrió el chat. Si la imagen no se pegó, descárgala abajo.' : 'No se pudo compartir; descarga la imagen.', true);
+    if (!asset) return;
+    void sendNote({ blob: asset.blob, filename: asset.filename }).then((r) => {
+      if (r === 'shared') setSent(true);
+      else if (r === 'unsupported') { download(); toast('Este navegador no puede compartir imágenes: se descargó la nota.'); }
+      else if (r === 'failed') toast('No se pudo compartir la nota; usa «Descargar».', true);
     });
   };
 
@@ -65,13 +64,13 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
           </div>
 
           <SlideToConfirm
-            label={phone ? 'Desliza para enviar por WhatsApp' : 'Desliza para compartir la nota'}
-            busyLabel="Abriendo WhatsApp…"
+            label="Desliza para enviar la nota"
+            busyLabel="Abriendo…"
             disabled={!asset}
             onConfirm={send}
           />
           <p className="field-help" style={{ textAlign: 'center' }}>
-            {phone ? 'Se abrirá el chat del cliente con la imagen lista para pegar.' : 'El cliente no tiene teléfono: elige cómo compartirla.'}
+            Elige WhatsApp y al cliente: la imagen ya va adjunta.
           </p>
 
           <div className="grid-2">
