@@ -6,7 +6,7 @@ import type { Order, PublicSettings } from '../lib/domain';
 import { copyText } from '../lib/clipboard';
 import { generateReceiptPng, type PngAsset } from '../lib/receiptPng';
 import { sendNote } from '../lib/sendNote';
-import { buildWaText, trackUrl } from '../lib/whatsapp';
+import { trackUrl } from '../lib/whatsapp';
 import { Icon } from './icons';
 import { ReceiptCard } from './ReceiptCard';
 import { Sheet, SheetHeader } from './Sheet';
@@ -69,20 +69,15 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
             <button type="button" className="btn btn-wa btn-full" disabled={!asset} onClick={share}>
               <Icon.wa /> <span>{asset ? 'Enviar nota por WhatsApp' : 'Preparando nota…'}</span>
             </button>
-            <div className="grid-2">
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => copy(buildWaText(order, settings), 'Mensaje de WhatsApp copiado')}>
-                <Icon.copy /> <span>Copiar mensaje</span>
-              </button>
-              {isAdminRole(role) ? (
-                <button type="button" className="btn btn-sky btn-sm" onClick={() => { onClose(); navigate(`/seguimiento/${order.folio}/${order.code}?vista=admin`); }}>
+            {isAdminRole(role) ? (
+                <button type="button" className="btn btn-sky btn-sm btn-full" onClick={() => { onClose(); navigate(`/seguimiento/${order.folio}/${order.code}?vista=admin`); }}>
                   <Icon.eye /> <span>Vista del cliente</span>
                 </button>
               ) : (
-                <button type="button" className="btn btn-sky btn-sm" onClick={() => copy(`Folio: ${order.folio} | Clave: ${order.code} | ${trackUrl(order)}`, 'Folio y clave copiados')}>
+                <button type="button" className="btn btn-sky btn-sm btn-full" onClick={() => copy(`Folio: ${order.folio} | Clave: ${order.code} | ${trackUrl(order)}`, 'Folio y clave copiados')}>
                   <Icon.copy /> <span>Copiar folio</span>
                 </button>
               )}
-            </div>
           </div>
         </div>
       )}
