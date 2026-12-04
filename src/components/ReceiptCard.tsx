@@ -63,7 +63,7 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           </div>
         )}
         {showInternal && order.internal_notes && (
-          <div style={{ padding: '9px 11px', borderRadius: 10, background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', fontSize: 12, color: '#92400E' }}>
+          <div style={{ padding: '9px 11px', borderRadius: 10, background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', fontSize: 12, color: 'var(--warn-text)' }}>
             <strong>Nota interna (oculta al cliente):</strong> {order.internal_notes}
           </div>
         )}

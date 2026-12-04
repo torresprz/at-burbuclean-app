@@ -207,7 +207,7 @@ function initials(name: string) {
 
 function Step({ n, title, desc, done, children }: { n: number; title: string; desc: string; done: boolean; children: React.ReactNode }) {
   return (
-    <div className="row-between" style={{ gap: 10, padding: '8px 0', borderTop: '1px solid #F1F5F9', alignItems: 'flex-start' }}>
+    <div className="row-between" style={{ gap: 10, padding: '8px 0', borderTop: '1px solid var(--divider)', alignItems: 'flex-start' }}>
       <div className="row-wrap" style={{ gap: 10, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         <span className="mono" style={{
           width: 24, height: 24, borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800,

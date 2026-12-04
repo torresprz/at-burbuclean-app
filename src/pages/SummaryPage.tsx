@@ -52,7 +52,7 @@ export function SummaryPage() {
         <div className="stack-xs">
           {!audit.length && <div className="empty-state">Aún no hay actividad registrada.</div>}
           {audit.map((ev) => (
-            <div key={ev.id} style={{ padding: '8px 0', borderBottom: '1px solid #F1F5F9', fontSize: 12 }}>
+            <div key={ev.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', fontSize: 12 }}>
               <div className="row-between">
                 <strong>{ev.action}</strong>
                 <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{fmtTimestamp(ev.at)}</span>
