@@ -58,7 +58,7 @@ export function CustomersAdmin() {
         <label className="file-drop">
           <input type="file" accept=".vcf,text/vcard,text/x-vcard" onChange={(e) => void onFile(e)} />
           <Icon.upload />
-          <span>Importar contactos (.vcf)</span>
+          <span>Importar contactos</span>
           <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text-muted)' }}>
             Exporta tus contactos desde WhatsApp o el iPhone. Verás un resumen antes de guardar.
           </span>
@@ -139,11 +139,11 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
         <input id="cf-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoFocus={!customer} />
       </div>
       <div className="field">
-        <label className="label" htmlFor="cf-phone">WhatsApp *</label>
+        <label className="label" htmlFor="cf-phone">Teléfono (WhatsApp) *</label>
         <input id="cf-phone" type="tel" inputMode="tel" className="input mono" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="55 1234 5678" aria-invalid={!!phone && !phoneOk} />
       </div>
       <div className="field">
-        <label className="label" htmlFor="cf-notes">Nota (visible al crear su nota)</label>
+        <label className="label" htmlFor="cf-notes">Preferencias</label>
         <input id="cf-notes" className="input" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej. Prefiere sin suavizante" />
       </div>
       <button type="submit" className="btn btn-primary btn-full" disabled={save.isPending}>{save.isPending ? 'Guardando…' : 'Guardar'}</button>

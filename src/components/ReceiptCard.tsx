@@ -59,7 +59,7 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
 
         {order.customer_notes && (
           <div style={{ padding: '9px 11px', borderRadius: 10, background: 'var(--bg)', fontSize: 12, color: 'var(--text-2)' }}>
-            <strong>Indicaciones:</strong> {order.customer_notes}
+            <strong>Instrucciones:</strong> {order.customer_notes}
           </div>
         )}
         {showInternal && order.internal_notes && (

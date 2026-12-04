@@ -1,5 +1,6 @@
 import { useAudit, useOrders } from '../data/api';
 import { ROLE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL, orderBalance, round2 } from '../lib/domain';
+import { PageHeader } from '../components/Section';
 import { fmtMoney, fmtTimestamp } from '../lib/format';
 
 function Kpi({ label, value, color }: { label: string; value: string; color?: string }) {
@@ -24,20 +25,17 @@ export function SummaryPage() {
 
   return (
     <>
-      <div>
-        <h1 className="h1">Resumen</h1>
-        <p className="subtext">Indicadores y auditoría exclusivos de Administrador</p>
-      </div>
+      <PageHeader title="Resumen" hint="Ventas y actividad del negocio" />
 
       <div className="grid-2">
-        <Kpi label="Ingresos totales" value={fmtMoney(totalRev)} color="var(--brand-blue)" />
+        <Kpi label="Ventas totales" value={fmtMoney(totalRev)} color="var(--brand-blue)" />
         <Kpi label="Cobrado" value={fmtMoney(collected)} color="var(--ok)" />
         <Kpi label="Por cobrar" value={fmtMoney(pendingRev)} color="var(--warn)" />
         <Kpi label="Ticket promedio" value={fmtMoney(avg)} />
       </div>
 
       <div className="card stack-sm">
-        <div className="section-title"><span>Pedidos por etapa</span><span>{all.length} total</span></div>
+        <div className="section-title"><span>Pedidos por etapa</span><span>{all.length} en total</span></div>
         {STAGES.map((st, i) => (
           <div key={st} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ width: 76, fontSize: 12.5, fontWeight: 600, color: 'var(--text-2)' }}>{STATUS_LABEL[st]}</span>
@@ -50,9 +48,9 @@ export function SummaryPage() {
       </div>
 
       <div className="card stack-sm">
-        <div className="section-title"><span>Bitácora de auditoría</span><span>{audit.length} eventos</span></div>
+        <div className="section-title"><span>Actividad reciente</span><span>{audit.length} eventos</span></div>
         <div className="stack-xs">
-          {!audit.length && <div className="empty-state">Sin eventos todavía.</div>}
+          {!audit.length && <div className="empty-state">Aún no hay actividad registrada.</div>}
           {audit.map((ev) => (
             <div key={ev.id} style={{ padding: '8px 0', borderBottom: '1px solid #F1F5F9', fontSize: 12 }}>
               <div className="row-between">
