@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ToastProvider } from '../components/Toast';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { RequireRole, StaffLayout } from './StaffLayout';
 import { ClientLookupPage } from '../pages/ClientLookupPage';
 import { TrackPage } from '../pages/TrackPage';
@@ -31,6 +32,7 @@ export function App() {
         <AuthProvider>
           <HashRouter>
             <LegacyTrackRedirect />
+            <ErrorBoundary>
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<LoginPage />} />
@@ -51,6 +53,7 @@ export function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
+            </ErrorBoundary>
           </HashRouter>
         </AuthProvider>
       </ToastProvider>
