@@ -92,7 +92,7 @@ export function CustomerPicker({ value, onChange }: Props) {
   return (
     <>
       <div className="field">
-        <label className="label" htmlFor={`${listId}-input`}>Cliente *</label>
+        <label className="label" htmlFor={`${listId}-input`}>Nombre</label>
         <div className="combo">
           <span className="combo-icon" aria-hidden="true"><SearchIcon /></span>
           <input
@@ -108,7 +108,7 @@ export function CustomerPicker({ value, onChange }: Props) {
             enterKeyHint="next"
             maxLength={120}
             value={query}
-            placeholder={isLoading ? 'Cargando clientes…' : `Busca entre ${customers.length} clientes o escribe uno nuevo`}
+            placeholder={isLoading ? 'Cargando clientes…' : `Buscar entre ${customers.length} clientes`}
             onFocus={() => { setOpen(true); setActive(0); }}
             onBlur={() => setOpen(false)}
             onKeyDown={onKeyDown}
@@ -144,7 +144,7 @@ export function CustomerPicker({ value, onChange }: Props) {
                 <span className="avatar small new"><Icon.plus /></span>
                 <div style={{ minWidth: 0 }}>
                   <div className="combo-name">Cliente nuevo: «{query.trim()}»</div>
-                  <div className="combo-meta">Se guardará en tus clientes al crear la nota</div>
+                  <div className="combo-meta">Se guardará en tus clientes al crear el pedido</div>
                 </div>
               </li>
             )}
@@ -153,7 +153,7 @@ export function CustomerPicker({ value, onChange }: Props) {
       </div>
 
       <div className="field">
-        <label className="label" htmlFor={`${listId}-phone`}>WhatsApp del cliente</label>
+        <label className="label" htmlFor={`${listId}-phone`}>Teléfono (WhatsApp)</label>
         <input
           ref={phoneRef} id={`${listId}-phone`} type="tel" inputMode="tel" autoComplete="off" className="input mono" maxLength={20}
           value={value.phone} placeholder="55 1234 5678" onChange={(e) => onChange({ ...value, phone: e.target.value, customerId: null })}

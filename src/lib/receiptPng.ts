@@ -116,7 +116,7 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
     return { ...it, nameLines, breakLines, h: Math.max(38, nameLines.length * 15 + breakLines.length * 13 + 14) };
   });
   measure.font = `400 10.5px ${F_SANS}`;
-  const noteLines = order.customer_notes ? wrap(measure, `Indicaciones: ${order.customer_notes}`, iw - 20) : [];
+  const noteLines = order.customer_notes ? wrap(measure, `Instrucciones: ${order.customer_notes}`, iw - 20) : [];
   const addrLines = wrap(measure, s.address, iw);
   const policyLines = wrap(measure, s.loyalty_policy, iw);
 
@@ -194,11 +194,11 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
   y += 16;
   text('CLIENTE', ix, y, `700 8.5px ${F_SANS}`, '#64748B');
   text(order.customer_name, ix, y + 15, `700 13px ${F_SANS}`, '#0F172A');
-  text('ESTATUS ACTUAL', ix + iw, y, `700 8.5px ${F_SANS}`, '#64748B', 'right');
+  text('ESTADO', ix + iw, y, `700 8.5px ${F_SANS}`, '#64748B', 'right');
   text(STATUS_LABEL[order.status].toUpperCase(), ix + iw, y + 15, `800 12px ${F_SANS}`, '#0B4FA8', 'right');
 
   y += 38;
-  text('MODALIDAD', ix, y, `700 8.5px ${F_SANS}`, '#64748B');
+  text('TIPO DE ENTREGA', ix, y, `700 8.5px ${F_SANS}`, '#64748B');
   text(SERVICE_TYPE_LABEL[order.service_type], ix, y + 15, `600 11.5px ${F_SANS}`, '#0F172A');
   text('ENTREGA ESTIMADA', ix + iw, y, `700 8.5px ${F_SANS}`, '#64748B', 'right');
   text(fmtDateLabel(order.delivery_date, order.delivery_time), ix + iw, y + 15, `700 11.5px ${F_SANS}`, '#0B4FA8', 'right');
@@ -207,7 +207,7 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
   line(y);
 
   y += 16;
-  text('CONCEPTO', ix, y, `700 9px ${F_SANS}`, '#64748B');
+  text('SERVICIO', ix, y, `700 9px ${F_SANS}`, '#64748B');
   text('CANT.', ix + iw - 86, y, `700 9px ${F_SANS}`, '#64748B', 'center');
   text('IMPORTE', ix + iw, y, `700 9px ${F_SANS}`, '#64748B', 'right');
   y += 8;

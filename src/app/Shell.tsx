@@ -1,35 +1,59 @@
 import type { ReactNode } from 'react';
+import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
 import { usePublicSettings } from '../data/api';
 
 interface ShellProps {
   /** Texto bajo la marca (rol). Sin él no se muestra la barra superior. */
   roleLabel?: string;
+  /** Nombre de la sesión: reemplaza la marca por un saludo personalizado. */
+  userName?: string;
   onSwitchRole?: () => void;
   nav?: ReactNode;
   children: ReactNode;
 }
 
-export function Shell({ roleLabel, onSwitchRole, nav, children }: ShellProps) {
+export function Shell({ roleLabel, userName, onSwitchRole, nav, children }: ShellProps) {
   const { data: s } = usePublicSettings();
+  const showBar = !!(roleLabel || userName);
   return (
     <div className="app-shell">
-      {roleLabel && (
+      {showBar && (
         <header className="top-bar">
           <div className="brand-lockup">
             <Logo size={30} />
             <div className="brand-text">
-              <div className="brand-name">{s?.short_name || 'Burbuclean'}</div>
-              <div className="brand-role"><span className="live-dot" /><span>{roleLabel}</span></div>
+              {userName ? (
+                <>
+                  <div className="greet-sub">{greeting()} 👋</div>
+                  <div className="greet-name">{firstName(userName)}</div>
+                </>
+              ) : (
+                <>
+                  <div className="brand-name">{s?.short_name || 'Burbuclean'}</div>
+                  <div className="brand-role"><span className="live-dot" /><span>{roleLabel}</span></div>
+                </>
+              )}
             </div>
           </div>
-          {onSwitchRole && <button type="button" className="btn btn-outline btn-xs" onClick={onSwitchRole}>Salir</button>}
+          {onSwitchRole && (
+            <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">
+              <Icon.logout /> <span>Salir</span>
+            </button>
+          )}
         </header>
       )}
-      <main className={'main-content' + (nav ? '' : ' no-nav')} style={roleLabel ? undefined : { padding: 0 }}>
+      <main className={'main-content' + (nav ? '' : ' no-nav')} style={showBar ? undefined : { padding: 0 }}>
         {children}
       </main>
       {nav}
     </div>
   );
 }
+
+function greeting(now = new Date()): string {
+  const h = now.getHours();
+  return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+}
+
+const firstName = (full: string) => full.trim().split(/\s+/)[0] || full;

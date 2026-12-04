@@ -28,25 +28,25 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
   };
 
   return (
-    <Sheet open={!!order} onClose={onClose} label="Detalle de la nota">
+    <Sheet open={!!order} onClose={onClose} label="Detalle del pedido">
       {order && (
         <div className="stack-sm">
-          <SheetHeader title={newlySaved ? 'Nota Guardada' : `Nota #${order.folio}`} onClose={onClose} />
+          <SheetHeader title={newlySaved ? 'Pedido creado' : `Pedido #${order.folio}`} onClose={onClose} />
           <ReceiptCard order={order} settings={settings} showInternal />
           <div className="stack-xs">
             <button type="button" className="btn btn-primary btn-full" onClick={() => onOpenPng(order)}>
-              <Icon.image /> <span>Guardar / Descargar Nota PNG</span>
+              <Icon.image /> <span>Ver nota en imagen</span>
             </button>
             <a href={waUrl(order.customer_phone, buildWaText(order, settings))} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full">
-              <Icon.wa /> <span>Enviar aviso por WhatsApp</span>
+              <Icon.wa /> <span>Enviar por WhatsApp</span>
             </a>
             <div className="grid-2">
               <button type="button" className="btn btn-outline btn-sm" onClick={() => copy(buildWaText(order, settings), 'Mensaje de WhatsApp copiado')}>
-                <Icon.copy /> <span>Copiar texto</span>
+                <Icon.copy /> <span>Copiar mensaje</span>
               </button>
               {isAdminRole(role) ? (
                 <button type="button" className="btn btn-sky btn-sm" onClick={() => { onClose(); navigate(`/seguimiento/${order.folio}/${order.code}?vista=admin`); }}>
-                  <Icon.eye /> <span>Vista Cliente</span>
+                  <Icon.eye /> <span>Vista del cliente</span>
                 </button>
               ) : (
                 <button type="button" className="btn btn-sky btn-sm" onClick={() => copy(`Folio: ${order.folio} | Clave: ${order.code} | ${trackUrl(order)}`, 'Folio y clave copiados')}>

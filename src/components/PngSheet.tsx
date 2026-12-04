@@ -20,7 +20,7 @@ export function PngSheet({ order, settings, onClose }: Props) {
     let cancelled = false;
     generateReceiptPng(order, settings)
       .then((a) => !cancelled && setAsset(a))
-      .catch(() => toast('No se pudo generar la nota PNG', true));
+      .catch(() => toast('No se pudo generar la imagen de la nota', true));
     return () => {
       cancelled = true;
       setAsset(null);
@@ -65,10 +65,10 @@ export function PngSheet({ order, settings, onClose }: Props) {
   };
 
   return (
-    <Sheet open={!!order} onClose={onClose} label="Nota en imagen PNG">
+    <Sheet open={!!order} onClose={onClose} label="Nota del pedido">
       {order && (
         <div className="stack-sm">
-          <SheetHeader title="Nota lista en imagen PNG" subtitle={`#${order.folio} · ${order.customer_name}`} onClose={onClose} />
+          <SheetHeader title="Nota del pedido" subtitle={`#${order.folio} · ${order.customer_name}`} onClose={onClose} />
           <div className="png-hint">
             <span style={{ display: 'flex', marginTop: 1, flexShrink: 0 }}><Icon.info /></span>
             <span>En celular: mantén presionada la imagen para <strong>Guardar en Fotos</strong> o <strong>Copiar</strong> y pegarla en WhatsApp.</span>
@@ -77,8 +77,8 @@ export function PngSheet({ order, settings, onClose }: Props) {
             {asset ? <img className="png-img" src={asset.dataUrl} alt={`Nota #${order.folio}`} /> : <div className="skeleton" style={{ width: '100%', height: 420 }} />}
           </div>
           <div className="stack-xs">
-            <button type="button" className="btn btn-primary btn-full" disabled={!asset} onClick={download}><Icon.download /> <span>Descargar PNG</span></button>
-            <button type="button" className="btn btn-wa btn-full" disabled={!asset} onClick={share}><Icon.share /> <span>Compartir / WhatsApp</span></button>
+            <button type="button" className="btn btn-primary btn-full" disabled={!asset} onClick={download}><Icon.download /> <span>Descargar imagen</span></button>
+            <button type="button" className="btn btn-wa btn-full" disabled={!asset} onClick={share}><Icon.share /> <span>Compartir</span></button>
             <button type="button" className="btn btn-sky btn-full" disabled={!asset} onClick={copy}><Icon.copy /> <span>Copiar imagen</span></button>
           </div>
         </div>

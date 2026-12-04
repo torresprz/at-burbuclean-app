@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Icon } from '../components/icons';
+import { PageHeader } from '../components/Section';
 import { OrderDetailSheet } from '../components/OrderDetailSheet';
 import { PaymentSheet } from '../components/PaymentSheet';
 import { PngSheet } from '../components/PngSheet';
@@ -63,19 +64,20 @@ export function OrdersPage() {
 
   return (
     <>
-      <div className="row-between">
-        <div>
-          <h1 className="h1">Pedidos</h1>
-          <p className="subtext">{active} activos en operación</p>
-        </div>
-        <button type="button" className="btn btn-primary btn-xs" onClick={() => navigate('/app/nueva')}><Icon.plus /> Nueva</button>
-      </div>
+      <PageHeader
+        title="Pedidos"
+        hint={active === 1 ? '1 pedido en proceso' : `${active} pedidos en proceso`}
+        action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/app/nueva')}><Icon.plus /> <span>Nuevo</span></button>}
+      />
 
-      <div className="card stack-sm" style={{ padding: 12 }}>
-        <input type="text" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por cliente, folio o clave..." aria-label="Buscar pedidos" />
-        <div className="row-wrap">
+      <div className="stack-sm">
+        <div className="combo">
+          <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
+          <input type="search" className="input combo-input search-elevated" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cliente, folio o clave" aria-label="Buscar pedidos" />
+        </div>
+        <div className="chip-scroll" role="group" aria-label="Filtrar por etapa">
           {(['todos', ...STAGES] as Filter[]).map((st) => (
-            <button key={st} type="button" className={'chip' + (filter === st ? ' active' : '')} onClick={() => setFilter(st)}>
+            <button key={st} type="button" className={'chip' + (filter === st ? ' active' : '')} aria-pressed={filter === st} onClick={() => setFilter(st)}>
               {st === 'todos' ? 'Todos' : STATUS_LABEL[st]}
             </button>
           ))}
@@ -85,7 +87,7 @@ export function OrdersPage() {
       <div className="stack-sm">
         {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 150 }} /></div>)}
         {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar los pedidos.')}</div>}
-        {!isLoading && !error && !list.length && <div className="card empty-state">No se encontraron pedidos.</div>}
+        {!isLoading && !error && !list.length && <div className="card empty-state">{search || filter !== 'todos' ? 'Ningún pedido coincide con tu búsqueda.' : 'Aún no hay pedidos. Crea el primero desde «Nuevo».'}</div>}
         {list.map((o) => {
           const currIdx = STAGES.indexOf(o.status);
           const bal = orderBalance(o);
@@ -94,22 +96,22 @@ export function OrdersPage() {
               <div className="row-between" style={{ alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="row-wrap">
-                    <span className="mono" style={{ fontSize: 12, fontWeight: 800, padding: '3px 7px', borderRadius: 7, background: 'var(--brand-ice)', color: 'var(--brand-blue)' }}>#{o.folio} · {o.code}</span>
-                    <strong style={{ fontSize: 15 }}>{o.customer_name}</strong>
+                    <strong className="order-customer">{o.customer_name}</strong>
+                    <span className="mono folio-tag">#{o.folio}</span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                    {SERVICE_TYPE_LABEL[o.service_type]} · {fmtDateLabel(o.delivery_date, o.delivery_time)}
+                  <div className="order-meta">
+                    Entrega {fmtDateLabel(o.delivery_date, o.delivery_time)} · {SERVICE_TYPE_LABEL[o.service_type]}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <div className="mono" style={{ fontSize: 15.5, fontWeight: 800 }}>{fmtMoney(o.total)}</div>
                   <button type="button" className={`pill pill-${PAYMENT_LABEL[o.payment_status]}`} style={{ marginTop: 4 }} onClick={() => setPayment(o)}>
-                    {PAYMENT_LABEL[o.payment_status]}{o.payment_status === 'anticipo' ? ` (-${fmtMoney(bal)})` : ''}
+                    {o.payment_status === 'pendiente' ? 'Por cobrar' : o.payment_status === 'anticipo' ? `Saldo ${fmtMoney(bal)}` : 'Pagado'}
                   </button>
                 </div>
               </div>
 
-              <div style={{ fontSize: 12.5, color: 'var(--text-2)', background: 'var(--bg)', padding: '9px 11px', borderRadius: 10 }}>
+              <div className="order-items">
                 {o.items.map((i) => `${i.qty} ${i.unit} ${i.name}`).join(' · ')}
               </div>
 
@@ -126,11 +128,11 @@ export function OrdersPage() {
                 })}
               </div>
 
-              <div className="row-wrap" style={{ paddingTop: 8, borderTop: '1px solid var(--border)', justifyContent: 'space-between' }}>
+              <div className="row-wrap order-actions">
                 <div className="row-wrap">
-                  <button type="button" className="btn btn-primary btn-xs" onClick={() => setPng(o)}><Icon.image /> Imagen PNG</button>
                   <a href={waUrl(o.customer_phone, buildWaText(o, s))} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-xs"><Icon.wa /> WhatsApp</a>
-                  <button type="button" className="btn btn-outline btn-xs" onClick={() => setDetail(o)}><Icon.eye /> Detalle</button>
+                  <button type="button" className="btn btn-ghost btn-xs" onClick={() => setPng(o)}><Icon.image /> Nota</button>
+                  <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDetail(o)}><Icon.eye /> Ver detalle</button>
                 </div>
                 {isAdminRole(role) && (
                   <button type="button" className="btn-icon danger" aria-label={`Eliminar pedido #${o.folio}`} onClick={() => setToDelete(o)}><Icon.trash /></button>

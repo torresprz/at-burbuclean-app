@@ -45,7 +45,7 @@ export function StaffLayout() {
 
   return (
     <Shell
-      roleLabel={role ? `${member?.display_name ?? ''} · ${ROLE_LABEL[role]}` : ''}
+      userName={member?.display_name || (role ? ROLE_LABEL[role] : '')}
       onSwitchRole={async () => {
         await logout();
         navigate('/entrar', { replace: true });
@@ -54,7 +54,7 @@ export function StaffLayout() {
         <nav className={'bottom-nav glass ' + (isAdmin ? 'cols-4' : 'cols-2')} aria-label="Menú principal"
           data-active={activeIndex} style={{ '--active': Math.max(activeIndex, 0) } as CSSProperties}>
           <span className="nav-lens" aria-hidden="true" />
-          {item('/app/nueva', <Icon.note />, isAdmin ? 'Nueva' : 'Nueva Nota')}
+          {item('/app/nueva', <Icon.note />, 'Nuevo')}
           {item('/app/pedidos', <Icon.list />, 'Pedidos', active)}
           {isAdmin && item('/app/resumen', <Icon.chart />, 'Resumen')}
           {isAdmin && item('/app/ajustes', <Icon.cog />, 'Ajustes')}

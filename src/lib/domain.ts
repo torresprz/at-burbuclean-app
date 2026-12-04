@@ -48,8 +48,8 @@ export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
 };
 
 export const SERVICE_TYPE_LABEL: Record<ServiceType, string> = {
-  mostrador: 'Mostrador',
-  domicilio: 'Recolección a domicilio',
+  mostrador: 'En sucursal',
+  domicilio: 'A domicilio',
 };
 
 export const DISCOUNTS: Record<DiscountKey, { pct: number; label: string; short: string }> = {

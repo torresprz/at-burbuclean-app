@@ -98,7 +98,7 @@ export function TrackPage() {
 
         <div className="card stack-xs">
           <button type="button" className="btn btn-primary btn-full" onClick={() => setPngOrder(order)}>
-            <Icon.image /> <span>Ver / Guardar Nota PNG</span>
+            <Icon.image /> <span>Ver nota</span>
           </button>
           {s.whatsapp && (
             <a href={waConsult} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Escribir por WhatsApp</span></a>

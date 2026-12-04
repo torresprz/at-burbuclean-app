@@ -4,6 +4,7 @@ import { AccessAdmin } from './settings/AccessAdmin';
 import { CustomersAdmin } from './settings/CustomersAdmin';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Icon } from '../components/icons';
+import { PageHeader } from '../components/Section';
 import { Logo } from '../components/Logo';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -22,8 +23,8 @@ import { errorMessage } from '../lib/supabase';
 
 type Sub = 'catalog' | 'customers' | 'business' | 'access';
 
-const OWNER_TABS = [['catalog', 'Catálogo'], ['customers', 'Clientes'], ['business', 'Negocio'], ['access', 'Accesos']] as const;
-const ADMIN_TABS = [['catalog', 'Catálogo'], ['customers', 'Clientes']] as const;
+const OWNER_TABS = [['catalog', 'Servicios'], ['customers', 'Clientes'], ['business', 'Negocio'], ['access', 'Accesos']] as const;
+const ADMIN_TABS = [['catalog', 'Servicios'], ['customers', 'Clientes']] as const;
 
 export function SettingsPage() {
   const { role } = useAuth();
@@ -34,10 +35,7 @@ export function SettingsPage() {
   const current: Sub = tabs.some(([k]) => k === sub) ? sub : 'catalog';
   return (
     <>
-      <div>
-        <h1 className="h1">Ajustes</h1>
-        <p className="subtext">{isOwner ? 'Catálogo, clientes, negocio y accesos' : 'Catálogo de servicios y clientes'}</p>
-      </div>
+      <PageHeader title="Ajustes" hint={isOwner ? 'Servicios, clientes, negocio y accesos' : 'Servicios y clientes'} />
       <div className={'seg ' + (isOwner ? 'seg-4' : 'seg-2')} role="tablist">
         {tabs.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={current === k} className={'seg-btn' + (current === k ? ' active' : '')} onClick={() => setSub(k)}>{label}</button>
@@ -76,7 +74,7 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
           <button type="button" className="btn btn-primary btn-xs" onClick={() => setEditing('new')}><Icon.plus /> Agregar</button>
         </div>
       </div>
-      <input type="text" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar en el catálogo..." aria-label="Buscar en el catálogo" />
+      <input type="text" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar servicio" aria-label="Buscar servicio" />
       <div className="stack-xs">
         {rows.map((c) => (
           <div key={c.id} style={{ padding: '9px 0', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -251,7 +249,7 @@ function BusinessForm({ settings }: { settings: Settings }) {
     try {
       const logo = await resizeLogo(file);
       save.mutate({ logo_data_url: logo }, {
-        onSuccess: () => toast('Logo guardado para app y notas PNG'),
+        onSuccess: () => toast('Logotipo actualizado'),
         onError: (err) => toast(errorMessage(err), true),
       });
     } catch (err) {
@@ -288,12 +286,12 @@ function BusinessForm({ settings }: { settings: Settings }) {
   return (
     <>
       <div className="card stack-sm">
-        <div className="section-title"><span>Logotipo en app y notas PNG</span></div>
+        <div className="section-title"><span>Logotipo</span></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Logo size={54} />
           <div className="stack-xs" style={{ flex: 1 }}>
             <label className="btn btn-primary btn-sm" style={{ cursor: 'pointer' }}>
-              <Icon.upload /> <span>Subir Logo PNG</span>
+              <Icon.upload /> <span>Subir logotipo</span>
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onLogo} />
             </label>
             {settings.logo_data_url && (
@@ -306,7 +304,7 @@ function BusinessForm({ settings }: { settings: Settings }) {
       </div>
 
       <form className="card stack-sm" onSubmit={submit}>
-        <div className="section-title"><span>Datos del negocio y transferencia</span></div>
+        <div className="section-title"><span>Datos del negocio y cobro</span></div>
         <div className="field">
           <label className="label" htmlFor="sb-name">Nombre comercial</label>
           <input id="sb-name" className="input" maxLength={120} value={f.business_name} onChange={set('business_name')} required />
@@ -321,7 +319,7 @@ function BusinessForm({ settings }: { settings: Settings }) {
             <input id="sb-wa" inputMode="numeric" className="input mono" value={f.whatsapp} onChange={set('whatsapp')} />
           </div>
           <div className="field">
-            <label className="label" htmlFor="sb-folio">Folio siguiente</label>
+            <label className="label" htmlFor="sb-folio">Próximo folio</label>
             <input id="sb-folio" type="number" min="1" className="input mono" value={f.next_folio} onChange={set('next_folio')} />
           </div>
         </div>
