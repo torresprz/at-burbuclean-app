@@ -1309,3 +1309,76 @@ img {
 .order-items { font-size: 13px; color: var(--text-2); background: var(--field-bg); padding: 10px 12px; border-radius: 14px; line-height: 1.4; }
 .order-actions { padding-top: 12px; border-top: 1px solid #EEF2F7; justify-content: space-between; }
 .stage-btn { border-radius: 10px; }
+
+/* -----------------------------------------------------------------------------
+   Login: lavadora animada + bienvenida + botón
+   ----------------------------------------------------------------------------- */
+.login-screen {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: calc(32px + env(safe-area-inset-top, 0px)) 28px calc(32px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  background:
+    radial-gradient(120% 60% at 50% 30%, #FFFFFF 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, var(--brand-ice) 0%, var(--bg) 100%);
+  overflow: hidden;
+}
+.login-copy { display: flex; flex-direction: column; gap: 6px; animation: login-rise .7s .15s both cubic-bezier(.2, .8, .2, 1); }
+.login-title { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.03em; color: var(--brand-blue); }
+.login-sub { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--text-muted); }
+.login-cta { max-width: 340px; box-shadow: 0 12px 28px -12px rgba(11, 79, 168, 0.55); animation: login-rise .7s .3s both cubic-bezier(.2, .8, .2, 1); }
+
+.washer-hero { position: relative; width: min(58vw, 220px); animation: login-rise .8s both var(--spring); }
+.washer-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.washer-body { animation: washer-spin-shake 6s ease-in-out infinite; transform-origin: 100px 202px; transform-box: view-box; }
+.washer-drum { animation: washer-tumble 3.2s linear infinite; transform-origin: 100px 128px; transform-box: view-box; }
+.washer-wave { animation: washer-wave 2.4s linear infinite; }
+.washer-wave.back { animation-duration: 3.6s; animation-direction: reverse; }
+.washer-led { animation: washer-led 1.6s ease-in-out infinite; }
+.washer-shadow { animation: washer-shadow 6s ease-in-out infinite; transform-origin: 100px 212px; transform-box: view-box; }
+
+.washer-bubble {
+  position: absolute;
+  bottom: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, rgba(125, 211, 252, 0.55) 60%, rgba(28, 146, 232, 0.25) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  animation: washer-bubble 5s ease-in infinite;
+}
+.washer-bubble.b1 { left: -8%; width: 18px; height: 18px; animation-delay: .4s; }
+.washer-bubble.b2 { left: 96%; width: 26px; height: 26px; animation-delay: 1.6s; }
+.washer-bubble.b3 { left: 8%; width: 12px; height: 12px; animation-delay: 2.9s; }
+.washer-bubble.b4 { left: 86%; width: 14px; height: 14px; animation-delay: 3.8s; }
+
+@keyframes login-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes washer-tumble { to { transform: rotate(360deg); } }
+@keyframes washer-wave { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+@keyframes washer-led { 50% { opacity: .35; } }
+@keyframes washer-spin-shake {
+  0%, 62%, 100% { transform: none; }
+  66% { transform: translateX(-1.2px) rotate(-.6deg); }
+  70% { transform: translateX(1.2px) rotate(.6deg); }
+  74% { transform: translateX(-1px) rotate(-.4deg); }
+  78% { transform: translateX(1px) rotate(.4deg); }
+  82% { transform: none; }
+}
+@keyframes washer-shadow { 0%, 62%, 100% { transform: none; } 70%, 78% { transform: scaleX(.94); } }
+@keyframes washer-bubble {
+  0% { opacity: 0; transform: translateY(0) scale(.6); }
+  15% { opacity: .95; }
+  100% { opacity: 0; transform: translateY(-180px) translateX(10px) scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-copy, .login-cta, .washer-hero, .washer-body, .washer-drum, .washer-wave, .washer-led, .washer-shadow { animation: none; }
+  .washer-bubble { display: none; }
+}

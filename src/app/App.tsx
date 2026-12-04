@@ -4,10 +4,9 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ToastProvider } from '../components/Toast';
 import { RequireRole, StaffLayout } from './StaffLayout';
-import { PortalPage } from '../pages/PortalPage';
 import { ClientLookupPage } from '../pages/ClientLookupPage';
 import { TrackPage } from '../pages/TrackPage';
-import { PinPage } from '../pages/PinPage';
+import { RecoveryPage } from '../pages/RecoveryPage';
 import { LoginPage } from '../pages/LoginPage';
 import { EnrollPage } from '../pages/EnrollPage';
 import { LegacyTrackRedirect } from './LegacyTrackRedirect';
@@ -33,13 +32,13 @@ export function App() {
             <LegacyTrackRedirect />
             <Suspense fallback={null}>
               <Routes>
-                <Route path="/" element={<PortalPage />} />
+                <Route path="/" element={<LoginPage />} />
                 <Route path="/cliente" element={<ClientLookupPage />} />
                 <Route path="/seguimiento/:folio/:code" element={<TrackPage />} />
-                <Route path="/entrar" element={<LoginPage />} />
-                <Route path="/entrar/pin/:role" element={<PinPage />} />
+                <Route path="/entrar" element={<Navigate to="/" replace />} />
+                <Route path="/recuperar" element={<RecoveryPage />} />
                 <Route path="/vincular/:token" element={<EnrollPage />} />
-                <Route path="/acceso/*" element={<Navigate to="/entrar" replace />} />
+                <Route path="/acceso/*" element={<Navigate to="/" replace />} />
                 <Route path="/app" element={<RequireRole roles={['employee', 'admin', 'owner']}><StaffLayout /></RequireRole>}>
                   <Route index element={<Navigate to="nueva" replace />} />
                   <Route path="nueva" element={<NewOrderPage />} />

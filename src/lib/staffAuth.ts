@@ -57,10 +57,6 @@ export async function enrollPasskey(challenge: EnrollChallenge, label: string): 
   return tokensSchema.parse(await call({ action: 'enroll-verify', challengeId: challenge.challengeId, response, label }));
 }
 
-export async function loginWithPin(role: 'employee' | 'admin', pin: string): Promise<StaffTokens> {
-  return tokensSchema.parse(await call({ action: 'pin', role, pin }));
-}
-
 export async function loginWithRecovery(code: string): Promise<StaffTokens> {
   return tokensSchema.parse(await call({ action: 'recovery', code }));
 }
