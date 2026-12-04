@@ -65,10 +65,10 @@ export function PngSheet({ order, settings, onClose }: Props) {
   };
 
   return (
-    <Sheet open={!!order} onClose={onClose} label="Nota del pedido">
+    <Sheet open={!!order} onClose={onClose} label="Nota de la orden">
       {order && (
         <div className="stack-sm">
-          <SheetHeader title="Nota del pedido" subtitle={`#${order.folio} · ${order.customer_name}`} onClose={onClose} />
+          <SheetHeader title="Nota de la orden" subtitle={`#${order.folio} · ${order.customer_name}`} onClose={onClose} />
           <div className="png-hint">
             <span style={{ display: 'flex', marginTop: 1, flexShrink: 0 }}><Icon.info /></span>
             <span>En celular: mantén presionada la imagen para <strong>Guardar en Fotos</strong> o <strong>Copiar</strong> y pegarla en WhatsApp.</span>

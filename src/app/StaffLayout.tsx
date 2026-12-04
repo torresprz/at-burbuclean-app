@@ -51,7 +51,7 @@ export function StaffLayout() {
           data-active={activeIndex} style={{ '--active': Math.max(activeIndex, 0) } as CSSProperties}>
           <span className="nav-lens" aria-hidden="true" />
           {item('/app/nueva', <Icon.note />, 'Nuevo')}
-          {item('/app/pedidos', <Icon.list />, 'Pedidos', active)}
+          {item('/app/pedidos', <Icon.list />, 'Órdenes', active)}
           {isAdmin && item('/app/resumen', <Icon.chart />, 'Resumen')}
           {isAdmin && item('/app/ajustes', <Icon.cog />, 'Ajustes')}
           {item('/app/cuenta', <Icon.user />, 'Cuenta')}

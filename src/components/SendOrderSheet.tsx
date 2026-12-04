@@ -55,13 +55,13 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
           <div className="send-head">
             <span className="send-badge" aria-hidden="true"><Icon.check /></span>
             <div style={{ minWidth: 0 }}>
-              <h2 className="h2">Pedido #{order.folio} creado</h2>
+              <h2 className="h2">Orden #{order.folio} creada</h2>
               <p className="page-hint">{order.customer_name}{phone ? ` · ${fmtPhone(phone)}` : ''} · {fmtMoney(order.total)}</p>
             </div>
           </div>
 
           <div className="png-frame send-preview">
-            {asset ? <img className="png-img" src={asset.dataUrl} alt={`Nota del pedido #${order.folio}`} /> : <div className="skeleton" style={{ width: '100%', height: 360 }} />}
+            {asset ? <img className="png-img" src={asset.dataUrl} alt={`Nota de la orden #${order.folio}`} /> : <div className="skeleton" style={{ width: '100%', height: 360 }} />}
           </div>
 
           <SlideToConfirm

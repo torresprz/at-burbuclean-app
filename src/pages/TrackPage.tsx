@@ -34,7 +34,7 @@ export function TrackPage() {
   } else if (error || !order) {
     body = (
       <div className="card" style={{ textAlign: 'center', padding: '28px 16px' }}>
-        <h2 className="h2">{error ? 'No pudimos consultar tu pedido' : 'Pedido no encontrado'}</h2>
+        <h2 className="h2">{error ? 'No pudimos consultar tu orden' : 'Orden no encontrada'}</h2>
         <p className="subtext" style={{ marginBottom: 14 }}>
           {error ? errorMessage(error) : 'Revisa tu número de folio y clave de 4 caracteres.'}
         </p>
@@ -45,7 +45,7 @@ export function TrackPage() {
     const currIdx = STAGES.indexOf(order.status);
     const bal = orderBalance(order);
     const showBank = s.bank_clabe.trim().length > 0 && bal > 0;
-    const waConsult = `https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, consulto sobre mi pedido #${order.folio} (Clave ${order.code}).`)}`;
+    const waConsult = `https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, consulto sobre mi orden #${order.folio} (Clave ${order.code}).`)}`;
 
     body = (
       <>

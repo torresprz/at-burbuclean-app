@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useCustomers } from '../data/api';
 import type { Customer } from '../lib/domain';
 import { fmtRelative } from '../lib/format';
 import { formatPhone, isValidPhone, normalizePhone } from '../lib/phone';
 import { foldText, searchCustomers } from '../lib/search';
 import { Icon } from './icons';
+import { Sheet, SheetHeader } from './Sheet';
 
 export interface CustomerValue {
   name: string;
@@ -21,13 +22,13 @@ const MAX_RESULTS = 6;
 
 /**
  * Selector de cliente (patrón combobox WAI-ARIA 1.2):
- * escribe nombre o teléfono → elige de tu directorio, o continúa como cliente nuevo.
- * Los clientes nuevos con teléfono se guardan solos al crear la nota (trigger en la BD).
+ * escribe nombre o teléfono → elige de tu directorio, o registra un cliente nuevo con el botón "Nuevo".
+ * El cliente nuevo se guarda solo al crear la orden (trigger en la BD), así que también funciona para empleados.
  */
 export function CustomerPicker({ value, onChange }: Props) {
   const { data: customers = [], isLoading } = useCustomers();
   const listId = useId();
-  const phoneRef = useRef<HTMLInputElement>(null);
+  const [registering, setRegistering] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   // iOS Safari quita el foco del campo ANTES de entregar el toque a la opción:
@@ -49,20 +50,21 @@ export function CustomerPicker({ value, onChange }: Props) {
   const showNew = query.trim().length > 0 && !exact;
   const optionCount = results.length + (showNew ? 1 : 0);
 
-  // ¿El teléfono que escribieron ya es de alguien del directorio?
-  const typedPhone = normalizePhone(value.phone);
-  const phoneOwner = !value.customerId && isValidPhone(typedPhone) ? customers.find((c) => c.phone === typedPhone) : undefined;
-
   const pick = (c: Customer) => {
     window.clearTimeout(closeTimer.current);
     onChange({ name: c.name, phone: c.phone, customerId: c.id });
     setOpen(false);
   };
   const pickNew = () => {
-    onChange({ ...value, customerId: null });
+    window.clearTimeout(closeTimer.current);
     setOpen(false);
-    phoneRef.current?.focus();
+    setRegistering(query.trim());
   };
+  const sheet = (
+    <NewCustomerSheet initialName={registering} customers={customers} onClose={() => setRegistering(null)}
+      onPick={(c) => { pick(c); setRegistering(null); }}
+      onCreate={(name, phone) => { onChange({ name, phone, customerId: null }); setRegistering(null); }} />
+  );
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((i) => (i + 1) % Math.max(optionCount, 1)); }
@@ -83,11 +85,31 @@ export function CustomerPicker({ value, onChange }: Props) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="row-wrap" style={{ gap: 6 }}>
               <strong className="customer-name">{selected.name}</strong>
-              {selected.orders_count > 0 && <span className="role-tag">{selected.orders_count === 1 ? '1 pedido' : `${selected.orders_count} pedidos`}</span>}
+              {selected.orders_count > 0 && <span className="role-tag">{selected.orders_count === 1 ? '1 orden' : `${selected.orders_count} órdenes`}</span>}
             </div>
             <div className="mono" style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{formatPhone(selected.phone)}</div>
             {selected.last_order_at && <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Última visita: {fmtRelative(selected.last_order_at)}</div>}
             {selected.notes && <div className="customer-note">{selected.notes}</div>}
+          </div>
+          <button type="button" className="btn btn-outline btn-xs" onClick={() => onChange({ name: '', phone: '', customerId: null })}>Cambiar</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (value.phone && value.name.trim()) {
+    return (
+      <div className="field">
+        <span className="label">Cliente</span>
+        <div className="customer-card">
+          <Avatar name={value.name} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="row-wrap" style={{ gap: 6 }}>
+              <strong className="customer-name">{value.name}</strong>
+              <span className="role-tag owner">Nuevo</span>
+            </div>
+            <div className="mono" style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{formatPhone(value.phone)}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Se guardará en tus clientes al crear la orden</div>
           </div>
           <button type="button" className="btn btn-outline btn-xs" onClick={() => onChange({ name: '', phone: '', customerId: null })}>Cambiar</button>
         </div>
@@ -101,6 +123,7 @@ export function CustomerPicker({ value, onChange }: Props) {
     <>
       <div className="field">
         <label className="label" htmlFor={`${listId}-input`}>Nombre</label>
+        <div className="combo-row">
         <div className="combo">
           <span className="combo-icon" aria-hidden="true"><SearchIcon /></span>
           <input
@@ -120,12 +143,16 @@ export function CustomerPicker({ value, onChange }: Props) {
             onFocus={() => { openList(); setActive(0); }}
             onBlur={closeSoon}
             onKeyDown={onKeyDown}
-            onChange={(e) => { onChange({ ...value, name: e.target.value, customerId: null }); openList(); setActive(0); }}
+            onChange={(e) => { onChange({ name: e.target.value, phone: '', customerId: null }); openList(); setActive(0); }}
           />
           {query && (
             <button type="button" className="combo-clear" aria-label="Borrar búsqueda" onPointerDown={keepFocus} onMouseDown={keepFocus}
-              onClick={() => onChange({ name: '', phone: value.phone, customerId: null })}>×</button>
+              onClick={() => onChange({ name: '', phone: '', customerId: null })}>×</button>
           )}
+        </div>
+          <button type="button" className="btn btn-sky combo-new-btn" onClick={() => { setOpen(false); setRegistering(query.trim()); }}>
+            <Icon.userPlus /> <span>Nuevo</span>
+          </button>
         </div>
 
         {open && optionCount > 0 && (
@@ -140,7 +167,7 @@ export function CustomerPicker({ value, onChange }: Props) {
                   <div className="combo-name">{highlight(c.name, query)}</div>
                   <div className="combo-meta">
                     <span className="mono">{formatPhone(c.phone)}</span>
-                    {c.orders_count > 0 && <span> · {c.orders_count === 1 ? '1 pedido' : `${c.orders_count} pedidos`}</span>}
+                    {c.orders_count > 0 && <span> · {c.orders_count === 1 ? '1 orden' : `${c.orders_count} órdenes`}</span>}
                   </div>
                 </div>
               </li>
@@ -151,8 +178,8 @@ export function CustomerPicker({ value, onChange }: Props) {
                 onMouseEnter={() => setActive(results.length)} onClick={pickNew}>
                 <span className="avatar small new"><Icon.plus /></span>
                 <div style={{ minWidth: 0 }}>
-                  <div className="combo-name">Cliente nuevo: «{query.trim()}»</div>
-                  <div className="combo-meta">Se guardará en tus clientes al crear el pedido</div>
+                  <div className="combo-name">Registrar «{query.trim()}»</div>
+                  <div className="combo-meta">Cliente nuevo</div>
                 </div>
               </li>
             )}
@@ -160,21 +187,7 @@ export function CustomerPicker({ value, onChange }: Props) {
         )}
       </div>
 
-      <div className="field">
-        <label className="label" htmlFor={`${listId}-phone`}>Teléfono (WhatsApp)</label>
-        <input
-          ref={phoneRef} id={`${listId}-phone`} type="tel" inputMode="tel" autoComplete="off" className="input mono" maxLength={20}
-          value={value.phone} placeholder="55 1234 5678" onChange={(e) => onChange({ ...value, phone: e.target.value, customerId: null })}
-        />
-        {phoneOwner ? (
-          <div className="combo-hint" role="status">
-            <span>Este número es de <strong>{phoneOwner.name}</strong></span>
-            <button type="button" className="btn btn-sky btn-xs" onClick={() => pick(phoneOwner)}>Usar</button>
-          </div>
-        ) : query.trim() && isValidPhone(typedPhone) ? (
-          <div className="combo-meta" style={{ marginTop: 6 }}><Icon.check /> Se agregará a tus clientes</div>
-        ) : null}
-      </div>
+      {sheet}
     </>
   );
 }
@@ -206,4 +219,62 @@ function highlight(text: string, query: string): ReactNode {
   const start = map[at] ?? 0;
   const end = (map[at + term.length - 1] ?? start) + 1;
   return <>{chars.slice(0, start).join('')}<mark>{chars.slice(start, end).join('')}</mark>{chars.slice(end).join('')}</>;
+}
+
+/** Registrar cliente nuevo: nombre + WhatsApp. Si el número ya existe, ofrece usar ese cliente. */
+function NewCustomerSheet({ initialName, customers, onClose, onPick, onCreate }: {
+  initialName: string | null;
+  customers: Customer[];
+  onClose: () => void;
+  onPick: (c: Customer) => void;
+  onCreate: (name: string, phone: string) => void;
+}) {
+  return (
+    <Sheet open={initialName !== null} onClose={onClose} label="Nuevo cliente">
+      {initialName !== null && <NewCustomerForm initialName={initialName} customers={customers} onClose={onClose} onPick={onPick} onCreate={onCreate} />}
+    </Sheet>
+  );
+}
+
+function NewCustomerForm({ initialName, customers, onClose, onPick, onCreate }: {
+  initialName: string;
+  customers: Customer[];
+  onClose: () => void;
+  onPick: (c: Customer) => void;
+  onCreate: (name: string, phone: string) => void;
+}) {
+  const [name, setName] = useState(initialName);
+  const [phone, setPhone] = useState('');
+  const digits = normalizePhone(phone);
+  const phoneOk = isValidPhone(digits);
+  const owner = phoneOk ? customers.find((c) => c.phone === digits) : undefined;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (owner) return onPick(owner);
+    if (name.trim() && phoneOk) onCreate(name.trim(), digits);
+  };
+
+  return (
+    <form className="stack-sm" onSubmit={submit}>
+      <SheetHeader title="Nuevo cliente" subtitle="Se guardará al crear la orden" onClose={onClose} />
+      <div className="field">
+        <label className="label" htmlFor="nc-name">Nombre</label>
+        <input id="nc-name" className="input" maxLength={120} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!initialName} />
+      </div>
+      <div className="field">
+        <label className="label" htmlFor="nc-phone">Teléfono (WhatsApp)</label>
+        <input id="nc-phone" type="tel" inputMode="tel" autoComplete="off" className="input mono" maxLength={20} placeholder="55 1234 5678"
+          value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus={!!initialName} aria-invalid={!!phone && !phoneOk} />
+        {owner && (
+          <div className="combo-hint" role="status">
+            <span>Este número es de <strong>{owner.name}</strong></span>
+          </div>
+        )}
+      </div>
+      <button type="submit" className="btn btn-primary btn-full" disabled={!owner && (!name.trim() || !phoneOk)}>
+        {owner ? `Usar a ${owner.name}` : 'Agregar cliente'}
+      </button>
+    </form>
+  );
 }

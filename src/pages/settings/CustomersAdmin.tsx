@@ -81,7 +81,7 @@ export function CustomersAdmin() {
                 <div style={{ fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
                 <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>
                   <span className="mono">{formatPhone(c.phone)}</span>
-                  {c.orders_count > 0 && <> · {c.orders_count} {c.orders_count === 1 ? 'pedido' : 'pedidos'} · {fmtRelative(c.last_order_at)}</>}
+                  {c.orders_count > 0 && <> · {c.orders_count} {c.orders_count === 1 ? 'orden' : 'órdenes'} · {fmtRelative(c.last_order_at)}</>}
                 </div>
               </div>
               <button type="button" className="btn-icon" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)}><Icon.edit /></button>
@@ -103,7 +103,7 @@ export function CustomersAdmin() {
       <ImportSheet preview={preview} existing={customers} onClose={() => setPreview(null)} />
 
       <ConfirmSheet open={!!toDelete} title="¿Eliminar cliente?" confirmLabel="Eliminar" busy={del.isPending} onConfirm={confirmDelete} onClose={() => setToDelete(null)}>
-        Se quitará <strong>{toDelete?.name}</strong> de tus clientes. Sus notas anteriores se conservan.
+        Se quitará <strong>{toDelete?.name}</strong> de tus clientes. Sus órdenes anteriores se conservan.
       </ConfirmSheet>
     </>
   );
@@ -133,7 +133,7 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
 
   return (
     <form className="stack-sm" onSubmit={submit}>
-      <SheetHeader title={customer ? 'Editar cliente' : 'Agregar cliente'} subtitle={customer ? `${customer.orders_count} pedidos` : undefined} onClose={onClose} />
+      <SheetHeader title={customer ? 'Editar cliente' : 'Agregar cliente'} subtitle={customer ? `${customer.orders_count} órdenes` : undefined} onClose={onClose} />
       <div className="field">
         <label className="label" htmlFor="cf-name">Nombre *</label>
         <input id="cf-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoFocus={!customer} />

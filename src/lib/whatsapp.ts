@@ -20,7 +20,7 @@ export function buildWaText(o: ReceiptOrder, s: PublicSettings): string {
   const folio = `#${o.folio}`;
 
   if (o.status === 'listo') {
-    let m = `Hola ${o.customer_name}, tu pedido *${folio}* en *${s.business_name}* ya está *LISTO*.\n\n`;
+    let m = `Hola ${o.customer_name}, tu orden *${folio}* en *${s.business_name}* ya está *LISTO*.\n\n`;
     m += bal <= 0 ? `*Pago:* Liquidado\n` : `*Saldo pendiente:* ${fmtMoney(bal)}\n`;
     if (bal > 0 && s.bank_clabe) m += `Transferencia (${s.bank_name || 'Banco'}): CLABE ${s.bank_clabe}\n`;
     m += o.service_type === 'domicilio'

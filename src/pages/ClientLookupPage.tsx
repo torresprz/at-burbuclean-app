@@ -19,7 +19,7 @@ export function ClientLookupPage() {
       <div className="portal-wrap">
         <div className="card stack-md">
           <div>
-            <h2 className="h2">Rastrear mi pedido</h2>
+            <h2 className="h2">Rastrear mi orden</h2>
             <p className="subtext">Ingresa el folio y la clave de 4 caracteres de tu nota.</p>
           </div>
           <form onSubmit={submit} className="stack-sm">
@@ -31,7 +31,7 @@ export function ClientLookupPage() {
               <label className="label" htmlFor="cl-code">Clave de 4 caracteres</label>
               <input id="cl-code" type="text" maxLength={4} autoComplete="off" autoCapitalize="characters" className="input mono" style={{ textTransform: 'uppercase' }} placeholder="Ej. B8K4" value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())} required minLength={4} />
             </div>
-            <button type="submit" className="btn btn-primary btn-full">Ver mi pedido</button>
+            <button type="submit" className="btn btn-primary btn-full">Ver mi orden</button>
           </form>
         </div>
       </div>

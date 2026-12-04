@@ -173,9 +173,9 @@ export function NewOrderPage() {
         onSuccess: (res) => {
           setDraft(blankDraft());
           setSavedId(res.id);
-          toast(`Pedido #${res.folio} creado`);
+          toast(`Orden #${res.folio} creada`);
         },
-        onError: (err) => toast(errorMessage(err, 'No se pudo crear el pedido'), true),
+        onError: (err) => toast(errorMessage(err, 'No se pudo crear la orden'), true),
       },
     );
   };
@@ -185,10 +185,10 @@ export function NewOrderPage() {
   return (
     <>
       <PageHeader
-        title="Nuevo pedido"
+        title="Nueva orden"
         hint={<>Folio <strong className="mono" style={{ color: 'var(--brand-blue)' }}>#{settings?.next_folio ?? '…'}</strong></>}
         action={
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDraft(blankDraft()); toast('Pedido reiniciado'); }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDraft(blankDraft()); toast('Orden reiniciada'); }}>
             <Icon.refresh /> <span>Reiniciar</span>
           </button>
         }
@@ -288,7 +288,7 @@ export function NewOrderPage() {
         </button>
 
         {d.items.length > 0 && (
-          <ul className="line-items" aria-label="Servicios del pedido">
+          <ul className="line-items" aria-label="Servicios de la orden">
             {d.items.map((it, i) => (
               <li key={i} className="line-item">
                 <div style={{ minWidth: 0, flex: 1 }}>
@@ -351,7 +351,7 @@ export function NewOrderPage() {
       </Section>
 
       <div className="checkout-spacer" aria-hidden="true" />
-      <div className="checkout-bar glass" role="region" aria-label="Crear pedido">
+      <div className="checkout-bar glass" role="region" aria-label="Crear orden">
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="checkout-meta">
             {d.items.length ? `${d.items.length === 1 ? '1 servicio' : `${d.items.length} servicios`}${d.customerName.trim() ? ` · ${d.customerName.trim()}` : ''}` : 'Agrega un servicio'}
@@ -359,7 +359,7 @@ export function NewOrderPage() {
           <div className="mono checkout-total">{fmtMoney(tot.total)}</div>
         </div>
         <button type="button" className="btn btn-primary" disabled={!canCreate} onClick={save}>
-          <span>{createOrder.isPending ? 'Creando…' : 'Crear pedido'}</span> {!createOrder.isPending && <Icon.arrowR />}
+          <span>{createOrder.isPending ? 'Creando…' : 'Crear orden'}</span> {!createOrder.isPending && <Icon.arrowR />}
         </button>
       </div>
 

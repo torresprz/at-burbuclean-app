@@ -28,10 +28,10 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
   };
 
   return (
-    <Sheet open={!!order} onClose={onClose} label="Detalle del pedido">
+    <Sheet open={!!order} onClose={onClose} label="Detalle de la orden">
       {order && (
         <div className="stack-sm">
-          <SheetHeader title={newlySaved ? 'Pedido creado' : `Pedido #${order.folio}`} onClose={onClose} />
+          <SheetHeader title={newlySaved ? 'Orden creada' : `Orden #${order.folio}`} onClose={onClose} />
           <ReceiptCard order={order} settings={settings} showInternal />
           {order.created_by_name && (
             <div className="subtext" style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>

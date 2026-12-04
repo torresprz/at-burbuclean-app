@@ -25,7 +25,7 @@ export function Shell({ roleLabel, userName, onSwitchRole, nav, children }: Shel
             <div className="brand-text">
               {userName ? (
                 <>
-                  <div className="greet-sub">{greeting()} 👋</div>
+                  <div className="greet-sub">{greeting()}</div>
                   <div className="greet-name">{firstName(userName)}</div>
                 </>
               ) : (
