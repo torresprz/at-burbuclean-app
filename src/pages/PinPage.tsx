@@ -4,9 +4,9 @@ import { Shell } from '../app/Shell';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { useToast } from '../components/Toast';
-import type { StaffRole } from '../lib/domain';
+import { loginWithPin } from '../lib/staffAuth';
 
-const ROUTE_ROLE: Record<string, StaffRole> = { empleado: 'employee', admin: 'admin' };
+const ROUTE_ROLE: Record<string, 'employee' | 'admin'> = { empleado: 'employee', admin: 'admin' };
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export function PinPage() {
@@ -14,7 +14,7 @@ export function PinPage() {
   const role = ROUTE_ROLE[roleParam];
   const navigate = useNavigate();
   const toast = useToast();
-  const { loginWithPin, role: sessionRole } = useAuth();
+  const { acceptSession, role: sessionRole } = useAuth();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,13 +23,13 @@ export function PinPage() {
     if (sessionRole) navigate('/app/nueva', { replace: true });
   }, [sessionRole, navigate]);
 
-  if (!role) return <Navigate to="/" replace />;
+  if (!role) return <Navigate to="/entrar" replace />;
   const isAdmin = role === 'admin';
 
   const submit = (value: string) => {
     setBusy(true);
     loginWithPin(role, value)
-      .then(() => toast(`Sesión iniciada: ${isAdmin ? 'Administrador' : 'Empleado'}`))
+      .then(acceptSession)
       .catch((err: Error) => {
         setError(true);
         toast(err.message || 'PIN incorrecto', true);
@@ -51,15 +51,15 @@ export function PinPage() {
   return (
     <Shell>
       <div className="portal-wrap">
-        <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => navigate('/')}>
+        <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => navigate('/entrar')}>
           <Icon.back /> <span>Volver</span>
         </button>
         <div className="card" style={{ textAlign: 'center', padding: '22px 16px' }}>
           <div style={{ width: 48, height: 48, borderRadius: 14, background: 'var(--brand-ice)', color: 'var(--brand-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
             {isAdmin ? <Icon.shield /> : <Icon.briefcase />}
           </div>
-          <h2 className="h2">{isAdmin ? 'Acceso Administrador' : 'Acceso Empleado'}</h2>
-          <p className="subtext">{isAdmin ? 'Control total, reportes, catálogo y seguridad' : 'Crear notas, actualizar etapas y avisar clientes'}</p>
+          <h2 className="h2">{isAdmin ? 'PIN del Propietario' : 'PIN de Empleado'}</h2>
+          <p className="subtext">Acceso temporal: después vincula tu dispositivo con Face ID</p>
 
           <div className="pin-dots" aria-label={`${pin.length} de 4 dígitos`}>
             {[0, 1, 2, 3].map((i) => (

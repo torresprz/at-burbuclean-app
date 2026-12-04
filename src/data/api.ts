@@ -23,7 +23,7 @@ export const qk = {
   services: ['services'] as const,
   orders: ['orders'] as const,
   audit: ['audit'] as const,
-  security: ['security-status'] as const,
+  staff: ['staff-overview'] as const,
   track: (folio: number, code: string) => ['track', folio, code] as const,
 };
 
@@ -42,6 +42,7 @@ const publicSettingsSchema = z.object({
   bank_holder: z.string(),
   bank_clabe: z.string(),
   logo_data_url: z.string(),
+  pin_login_enabled: z.boolean().default(true),
 });
 
 const stageEnum = z.enum(['recibido', 'lavando', 'planchando', 'listo', 'entregado']);
@@ -88,6 +89,7 @@ export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
   bank_holder: '',
   bank_clabe: '',
   logo_data_url: '',
+  pin_login_enabled: true,
 };
 
 // ---------------------------------------------------------------------------
@@ -191,14 +193,32 @@ export function useAudit(enabled: boolean) {
   });
 }
 
-export function useSecurityStatus(enabled: boolean) {
+const staffOverviewSchema = z.object({
+  pin_login_enabled: z.boolean(),
+  pins_are_default: z.boolean(),
+  recovery_codes_left: z.number(),
+  current_member_id: z.string().nullable(),
+  current_method: z.enum(['passkey', 'pin', 'recovery']).nullable(),
+  members: z.array(z.object({
+    id: z.string(),
+    display_name: z.string(),
+    role: z.enum(['employee', 'admin', 'owner']),
+    active: z.boolean(),
+    devices: z.array(z.object({ id: z.string(), label: z.string(), created_at: z.string(), last_used_at: z.string().nullable() })),
+  })),
+});
+export type StaffOverview = z.infer<typeof staffOverviewSchema>;
+export type StaffMember = StaffOverview['members'][number];
+
+/** Personas, dispositivos y estado de acceso (solo Propietario). */
+export function useStaffOverview(enabled: boolean) {
   return useQuery({
-    queryKey: qk.security,
+    queryKey: qk.staff,
     enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('staff_security_status');
+    queryFn: async (): Promise<StaffOverview> => {
+      const { data, error } = await supabase.rpc('staff_overview');
       if (error) throw error;
-      return z.object({ pins_are_default: z.boolean() }).nullable().parse(data);
+      return staffOverviewSchema.parse(data);
     },
   });
 }
@@ -346,13 +366,59 @@ export function useSaveSettings() {
   });
 }
 
-export function useSetPins() {
+function useStaffMutation<TVars, TResult = void>(fn: (vars: TVars) => Promise<TResult>) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ employee, admin }: { employee: string; admin: string }) => {
-      const { error } = await supabase.rpc('set_staff_pins', { p_employee_pin: employee, p_admin_pin: admin });
-      if (error) throw error;
+    mutationFn: fn,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.staff });
+      void qc.invalidateQueries({ queryKey: qk.audit });
+      void qc.invalidateQueries({ queryKey: qk.publicSettings });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.security }),
   });
 }
+
+export const useSetPins = () =>
+  useStaffMutation(async ({ employee, admin }: { employee: string; admin: string }) => {
+    const { error } = await supabase.rpc('set_staff_pins', { p_employee_pin: employee, p_admin_pin: admin });
+    if (error) throw error;
+  });
+
+export const useCreateMember = () =>
+  useStaffMutation(async ({ name, role }: { name: string; role: 'admin' | 'employee' }) => {
+    const { data, error } = await supabase.rpc('staff_member_create', { p_display_name: name, p_role: role });
+    if (error) throw error;
+    return z.string().parse(data);
+  });
+
+export const useUpdateMember = () =>
+  useStaffMutation(async ({ id, name, active }: { id: string; name: string; active: boolean }) => {
+    const { error } = await supabase.rpc('staff_member_update', { p_member_id: id, p_display_name: name, p_active: active });
+    if (error) throw error;
+  });
+
+export const useCreateEnrollment = () =>
+  useStaffMutation(async (memberId: string) => {
+    const { data, error } = await supabase.rpc('staff_enrollment_create', { p_member_id: memberId });
+    if (error) throw error;
+    return z.object({ token: z.string(), expires_at: z.string() }).parse(data);
+  });
+
+export const useRevokePasskey = () =>
+  useStaffMutation(async (passkeyId: string) => {
+    const { error } = await supabase.rpc('staff_passkey_revoke', { p_passkey_id: passkeyId });
+    if (error) throw error;
+  });
+
+export const useSetPinLogin = () =>
+  useStaffMutation(async (enabled: boolean) => {
+    const { error } = await supabase.rpc('set_pin_login', { p_enabled: enabled });
+    if (error) throw error;
+  });
+
+export const useGenerateRecoveryCodes = () =>
+  useStaffMutation(async () => {
+    const { data, error } = await supabase.rpc('generate_recovery_codes');
+    if (error) throw error;
+    return z.array(z.string()).parse(data);
+  });

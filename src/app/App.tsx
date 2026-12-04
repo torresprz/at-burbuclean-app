@@ -8,6 +8,8 @@ import { PortalPage } from '../pages/PortalPage';
 import { ClientLookupPage } from '../pages/ClientLookupPage';
 import { TrackPage } from '../pages/TrackPage';
 import { PinPage } from '../pages/PinPage';
+import { LoginPage } from '../pages/LoginPage';
+import { EnrollPage } from '../pages/EnrollPage';
 import { LegacyTrackRedirect } from './LegacyTrackRedirect';
 
 // Las pantallas del personal se cargan bajo demanda: el cliente que rastrea su pedido no las descarga.
@@ -34,13 +36,16 @@ export function App() {
                 <Route path="/" element={<PortalPage />} />
                 <Route path="/cliente" element={<ClientLookupPage />} />
                 <Route path="/seguimiento/:folio/:code" element={<TrackPage />} />
-                <Route path="/acceso/:role" element={<PinPage />} />
-                <Route path="/app" element={<RequireRole roles={['employee', 'admin']}><StaffLayout /></RequireRole>}>
+                <Route path="/entrar" element={<LoginPage />} />
+                <Route path="/entrar/pin/:role" element={<PinPage />} />
+                <Route path="/vincular/:token" element={<EnrollPage />} />
+                <Route path="/acceso/*" element={<Navigate to="/entrar" replace />} />
+                <Route path="/app" element={<RequireRole roles={['employee', 'admin', 'owner']}><StaffLayout /></RequireRole>}>
                   <Route index element={<Navigate to="nueva" replace />} />
                   <Route path="nueva" element={<NewOrderPage />} />
                   <Route path="pedidos" element={<OrdersPage />} />
-                  <Route path="resumen" element={<RequireRole roles={['admin']}><SummaryPage /></RequireRole>} />
-                  <Route path="ajustes" element={<RequireRole roles={['admin']}><SettingsPage /></RequireRole>} />
+                  <Route path="resumen" element={<RequireRole roles={['admin', 'owner']}><SummaryPage /></RequireRole>} />
+                  <Route path="ajustes" element={<RequireRole roles={['admin', 'owner']}><SettingsPage /></RequireRole>} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

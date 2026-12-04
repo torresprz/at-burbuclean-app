@@ -496,11 +496,11 @@
     }
   },
   "functions": {
-    "pin-login": {
+    "staff-auth": {
       "enabled": true,
       "verify_jwt": false,
-      "import_map": "./functions/pin-login/deno.json",
-      "entrypoint": "./functions/pin-login/index.ts"
+      "import_map": "./functions/staff-auth/deno.json",
+      "entrypoint": "./functions/staff-auth/index.ts"
     }
   }
 }

@@ -8,7 +8,7 @@ import { ReceiptCard } from '../components/ReceiptCard';
 import { useToast } from '../components/Toast';
 import { usePublicSettings, useTrackOrder, DEFAULT_PUBLIC_SETTINGS } from '../data/api';
 import { copyText } from '../lib/clipboard';
-import { STAGE_DESC, STAGES, STATUS_LABEL, orderBalance, type TrackedOrder } from '../lib/domain';
+import { STAGE_DESC, STAGES, STATUS_LABEL, orderBalance, type TrackedOrder, isAdminRole } from '../lib/domain';
 import { fmtMoney, fmtTimestamp } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
@@ -20,7 +20,7 @@ export function TrackPage() {
   const navigate = useNavigate();
   const { role } = useAuth();
   const toast = useToast();
-  const adminPreview = search.get('vista') === 'admin' && role === 'admin';
+  const adminPreview = search.get('vista') === 'admin' && isAdminRole(role);
 
   const { data: s = DEFAULT_PUBLIC_SETTINGS } = usePublicSettings();
   const { data: order, isLoading, error } = useTrackOrder(folio, code);

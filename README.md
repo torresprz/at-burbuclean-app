@@ -4,7 +4,8 @@ App móvil para la lavandería Burbuclean. Tiene tres roles:
 
 - **Cliente:** consulta su pedido con folio + clave, ve el avance en vivo y descarga su nota en PNG.
 - **Empleado:** crea notas desde el catálogo (kilos con decimales), mueve etapas, registra pagos y avisa por WhatsApp.
-- **Administrador:** todo lo anterior, más el resumen de ingresos, la bitácora de auditoría, el catálogo, los datos del negocio y los PINs.
+- **Administrador:** todo lo anterior, más el resumen de ingresos, la bitácora, eliminar pedidos y editar precios.
+- **Propietario:** todo, más los datos del negocio y el banco, el catálogo original y los **accesos** (personas, dispositivos, PIN y códigos de recuperación).
 
 ## Tecnologías
 
@@ -12,7 +13,7 @@ App móvil para la lavandería Burbuclean. Tiene tres roles:
 |---|---|
 | Frontend | React 19 · TypeScript (strict) · Vite · React Router (HashRouter) · TanStack Query · Zod |
 | Backend | Supabase: Postgres + RLS, funciones RPC, Realtime y Auth |
-| Login con PIN | Edge Function `pin-login` (Deno) |
+| Acceso del personal | Passkeys (WebAuthn, SimpleWebAuthn) en la Edge Function `staff-auth` (Deno) |
 | Calidad | ESLint (typescript-eslint) · Vitest · GitHub Actions |
 | Hosting | GitHub Pages (el deploy solo corre desde `main`) |
 
@@ -21,13 +22,14 @@ App móvil para la lavandería Burbuclean. Tiene tres roles:
 ```
 Navegador ──(clave publicable)──► PostgREST ──► RPC (security definer) ──► tablas con RLS
     │                                                    ▲
-    └──► Edge Function pin-login ──(service role)────────┘
-             valida PIN (bcrypt + bloqueo) → entrega sesión de Supabase Auth con rol
+    └──► Edge Function staff-auth ─(service role)────────┘
+             valida passkey (Face ID / código del iPhone) → sesión de Supabase Auth
 ```
 
 - **Los importes se calculan en el servidor.** El navegador solo manda `service_id` y la cantidad, y `create_order` saca los precios del catálogo. El cálculo en pantalla (`src/lib/pricing.ts`) es solo una vista previa y aplica la misma regla.
-- **El rol viene del JWT.** Va en `app_metadata.staff_role`, que solo puede escribir el servidor. Las políticas RLS y las RPC lo validan, así que esconder un botón no es la única protección.
-- **PINs:** se guardan con hash bcrypt en el esquema `private`, que la API no expone. Después de 5 intentos fallidos por IP, o 30 en total, el acceso se bloquea 15 minutos.
+- **Passkeys:** cada persona entra con una llave guardada en el chip de seguridad de su dispositivo. Para vincular un dispositivo, el Propietario genera un QR de un solo uso que vence en 10 minutos. Los retos WebAuthn son de un solo uso, y el `rpID` sale de la lista de orígenes permitidos.
+- **El rol vive en la BD, no en el JWT.** Cada sesión queda registrada en `private.staff_sessions`, y RLS y las RPC leen el rol de ahí. Por eso revocar un dispositivo o desactivar a una persona corta su acceso al instante.
+- **PIN temporal y recuperación:** los PINs y los códigos de recuperación se guardan con bcrypt en el esquema `private` y tienen bloqueo por intentos. El PIN solo se puede desactivar desde una sesión iniciada con passkey, para que el Propietario no se quede fuera.
 - **Rastreo público** (`track_order`): solo regresa la nota de ese folio + clave, sin notas internas, y limita los intentos fallidos por IP.
 - **Auditoría:** la bitácora (`audit_log`) la escriben la base de datos y los triggers, no el cliente.
 - **Cambios del esquema:** todos viven en `supabase/migrations`.
@@ -54,19 +56,24 @@ npx supabase login
 npx supabase link <project-ref>
 npx supabase db push --dry-run                    # revisa qué migraciones se aplicarían
 npx supabase db push
-npx supabase functions deploy pin-login --no-verify-jwt
+npx supabase functions deploy staff-auth --no-verify-jwt
 ```
 
-`pin-login` es pública a propósito (`verify_jwt = false`): la protegen el PIN y el bloqueo por intentos, y solo acepta los orígenes de `ALLOWED_ORIGINS`.
+`staff-auth` es pública a propósito (`verify_jwt = false`). La protegen WebAuthn y el bloqueo por intentos, y solo acepta los orígenes de `ALLOWED_ORIGINS`.
 
-**PINs iniciales:** Empleado `1234` · Administrador `2026`. La app muestra un aviso hasta que el administrador los cambie en **Ajustes → Seguridad**.
+**Primer arranque:**
+1. Entra con el PIN temporal del Propietario (`2026`).
+2. Ve a **Ajustes → Accesos → Vincular este dispositivo**.
+3. Sal y vuelve a entrar con Face ID.
+4. Vincula a las demás personas con su QR.
+5. Desactiva el PIN.
 
 ## Estructura
 
 ```
 src/
   app/         router, layouts y guardas de rol
-  auth/        sesión de personal (PIN → Supabase Auth)
+  auth/        sesión de personal (passkey → Supabase Auth; rol desde la BD)
   data/        consultas y mutaciones (TanStack Query + Realtime)
   lib/         dominio, formato, precios, WhatsApp, generador PNG
   components/  UI compartida (hojas, recibo, toasts, íconos)
@@ -74,5 +81,5 @@ src/
   styles/      sistema de diseño
 supabase/
   migrations/  esquema, RLS, RPC y datos iniciales
-  functions/   pin-login
+  functions/   staff-auth
 ```

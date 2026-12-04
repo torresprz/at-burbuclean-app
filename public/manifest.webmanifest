@@ -4,7 +4,7 @@
   "description": "Notas digitales y seguimiento de pedidos",
   "lang": "es-MX",
   "id": "./",
-  "start_url": "./#/acceso/empleado",
+  "start_url": "./#/entrar",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
