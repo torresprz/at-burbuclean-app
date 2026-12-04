@@ -1,18 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../components/Toast';
 import { WasherHero } from '../components/WasherHero';
-import { usePublicSettings } from '../data/api';
 import { loginWithPasskey, passkeyErrorMessage, prepareLogin, supportsPasskeys, type LoginChallenge } from '../lib/staffAuth';
 
+const WORDMARK = [...'BurbuClean'];
 const UNSUPPORTED = 'Abre la app desde Safari o desde el ícono de Burbuclean en tu pantalla de inicio.';
 
 export function LoginPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { role, member, acceptSession } = useAuth();
-  const { data: s } = usePublicSettings();
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
   const [prepError, setPrepError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -61,8 +60,11 @@ export function LoginPage() {
     <div className="login-screen">
       <WasherHero />
       <div className="login-copy">
-        <h1 className="login-title">Bienvenido</h1>
-        <p className="login-sub">{s?.short_name || 'Burbuclean'} · Lavandería &amp; Planchaduría</p>
+        <p className="login-welcome">Bienvenido a</p>
+        <h1 className="wordmark" aria-label="BurbuClean">
+          {WORDMARK.map((ch, i) => <span key={i} aria-hidden="true" style={{ '--i': i } as CSSProperties}>{ch}</span>)}
+        </h1>
+        <p className="wordmark-tag">Lavandería &amp; Planchaduría</p>
       </div>
       <button type="button" className="btn btn-primary btn-full btn-lg login-cta" disabled={busy || waiting} onClick={enter}>
         {busy ? 'Verificando…' : 'Acceder'}

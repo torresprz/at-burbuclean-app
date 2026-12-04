@@ -1563,3 +1563,44 @@ img {
 }
 
 .seg-tight .seg-btn { font-size: 14px; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+
+/* Letras de la marca en el login (Pacifico, subconjunto "BurbuClean", licencia OFL) */
+@font-face {
+  font-family: 'BurbuScript';
+  src: url('../assets/fonts/pacifico-burbuclean.woff2') format('woff2');
+  font-display: swap;
+}
+.login-screen { gap: 22px; }
+.washer-hero { width: min(48vw, 190px); }
+.login-welcome { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-muted); }
+.wordmark {
+  margin: -2px 0 0; font-family: 'BurbuScript', 'Brush Script MT', cursive; font-weight: 400;
+  font-size: clamp(46px, 14vw, 60px); line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap;
+  color: #FFFFFF; -webkit-text-stroke: 10px #0B57AA; paint-order: stroke fill;
+  filter: drop-shadow(0 8px 12px rgba(11, 79, 168, 0.28));
+}
+.wordmark span {
+  display: inline-block;
+  animation:
+    wm-drop 0.75s var(--spring) calc(0.25s + var(--i) * 0.07s) both,
+    wm-float 3.4s ease-in-out calc(1.4s + var(--i) * 0.14s) infinite;
+}
+.wordmark-tag {
+  margin: 2px 0 0; align-self: center; padding: 5px 14px; border-radius: 999px;
+  background: #0B57AA; color: #FFFFFF; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+  animation: login-rise 0.6s 1s both cubic-bezier(.2, .8, .2, 1);
+}
+.login-copy { align-items: center; gap: 4px; }
+@keyframes wm-drop {
+  0% { opacity: 0; transform: translateY(-34px) scale(0.6) rotate(-8deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+/* Como si flotaran en el agua de la lavadora */
+@keyframes wm-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(-1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wordmark span, .wordmark-tag { animation: none; }
+}
