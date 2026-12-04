@@ -42,7 +42,7 @@ export const STAGE_COLOR: Record<OrderStatus, string> = {
 };
 
 export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
-  pendiente: 'Pendiente',
+  pendiente: 'Contra entrega',
   anticipo: 'Anticipo',
   pagado: 'Pagado',
 };
@@ -95,6 +95,8 @@ export interface OrderItem {
 /** Campos comunes a un pedido guardado, un pedido rastreado y un borrador (para recibo/PNG/WhatsApp). */
 export interface ReceiptOrder {
   folio: number;
+  /** Fecha de recepción (cuando se creó la orden). */
+  created_at?: string;
   code: string;
   customer_name: string;
   customer_phone?: string;

@@ -16,6 +16,13 @@ export function fmtDateLabel(dateStr: string | null | undefined, timeStr?: strin
   return time ? `${txt} · ${time}` : txt;
 }
 
+/** Fecha (sin hora) de un timestamp ISO en hora local: "vie 04 dic". */
+export function fmtDayLabel(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: 'short' });
+}
+
 export function fmtTimestamp(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
