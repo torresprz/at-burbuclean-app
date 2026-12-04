@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useCustomers } from '../data/api';
 import type { Customer } from '../lib/domain';
 import { fmtRelative } from '../lib/format';
@@ -30,6 +30,13 @@ export function CustomerPicker({ value, onChange }: Props) {
   const phoneRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  // iOS Safari quita el foco del campo ANTES de entregar el toque a la opción:
+  // si cerramos la lista en el blur, el toque cae en el vacío. Cerramos con retraso.
+  const closeTimer = useRef<number | undefined>(undefined);
+  const openList = () => { window.clearTimeout(closeTimer.current); setOpen(true); };
+  const closeSoon = () => { window.clearTimeout(closeTimer.current); closeTimer.current = window.setTimeout(() => setOpen(false), 250); };
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+  const keepFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 
   const selected = value.customerId ? customers.find((c) => c.id === value.customerId) : undefined;
   const query = value.name;
@@ -47,6 +54,7 @@ export function CustomerPicker({ value, onChange }: Props) {
   const phoneOwner = !value.customerId && isValidPhone(typedPhone) ? customers.find((c) => c.phone === typedPhone) : undefined;
 
   const pick = (c: Customer) => {
+    window.clearTimeout(closeTimer.current);
     onChange({ name: c.name, phone: c.phone, customerId: c.id });
     setOpen(false);
   };
@@ -109,20 +117,20 @@ export function CustomerPicker({ value, onChange }: Props) {
             maxLength={120}
             value={query}
             placeholder={isLoading ? 'Cargando clientes…' : `Buscar entre ${customers.length} clientes`}
-            onFocus={() => { setOpen(true); setActive(0); }}
-            onBlur={() => setOpen(false)}
+            onFocus={() => { openList(); setActive(0); }}
+            onBlur={closeSoon}
             onKeyDown={onKeyDown}
-            onChange={(e) => { onChange({ ...value, name: e.target.value, customerId: null }); setOpen(true); setActive(0); }}
+            onChange={(e) => { onChange({ ...value, name: e.target.value, customerId: null }); openList(); setActive(0); }}
           />
           {query && (
-            <button type="button" className="combo-clear" aria-label="Borrar búsqueda" onPointerDown={(e) => e.preventDefault()}
+            <button type="button" className="combo-clear" aria-label="Borrar búsqueda" onPointerDown={keepFocus} onMouseDown={keepFocus}
               onClick={() => onChange({ name: '', phone: value.phone, customerId: null })}>×</button>
           )}
         </div>
 
         {open && optionCount > 0 && (
           // onPointerDown evita que el input pierda el foco antes del clic (móvil y escritorio).
-          <ul id={listId} role="listbox" className="combo-list" onPointerDown={(e) => e.preventDefault()}>
+          <ul id={listId} role="listbox" className="combo-list" onPointerDown={keepFocus} onMouseDown={keepFocus}>
             {!query.trim() && <li className="combo-caption" role="presentation">Recientes</li>}
             {results.map((c, i) => (
               <li key={c.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
