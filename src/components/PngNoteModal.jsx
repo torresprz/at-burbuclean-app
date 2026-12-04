@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from './icons';
 
 const STATUS_LABELS = { recibido: 'Recibido', en_proceso: 'En proceso', listo: 'Listo', entregado: 'Entregado', cancelado: 'Cancelado' };
 
@@ -16,9 +17,9 @@ export default function PngNoteModal({ order, onClose }) {
     canvas.height = h;
 
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#0c4a6e');
-    grad.addColorStop(0.22, '#0284c7');
-    grad.addColorStop(0.22, '#f8fafc');
+    grad.addColorStop(0, '#0B4FA8');
+    grad.addColorStop(0.22, '#1C92E8');
+    grad.addColorStop(0.22, '#F4F7FB');
     grad.addColorStop(1, '#ffffff');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
@@ -27,7 +28,7 @@ export default function PngNoteModal({ order, onClose }) {
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText('Burbuclean Lavandería & Planchaduría', 32, 54);
     ctx.font = '14px sans-serif';
-    ctx.fillStyle = '#e0f2fe';
+    ctx.fillStyle = '#EAF5FF';
     ctx.fillText('C. Belisario Domínguez 88-MZ 019, San Francisco Coacalco', 32, 80);
     ctx.fillText('WhatsApp: 55 9835 1729 · Folio #' + order.folio + ' · Código: ' + order.tracking_code, 32, 102);
 
@@ -44,7 +45,7 @@ export default function PngNoteModal({ order, onClose }) {
     ctx.fillText('Teléfono: ' + (order.customer_phone || '') + ' · Estado: ' + (STATUS_LABELS[order.status] || order.status), 48, 262);
 
     let y = 306;
-    ctx.fillStyle = '#0284c7';
+    ctx.fillStyle = '#1C92E8';
     ctx.font = 'bold 14px sans-serif';
     ctx.fillText('DETALLE DEL SERVICIO', 48, y);
     y += 26;
@@ -72,7 +73,7 @@ export default function PngNoteModal({ order, onClose }) {
       ctx.fillText('Descuento: -$' + Number(order.discount).toFixed(2), 48, y);
       y += 26;
     }
-    ctx.fillStyle = '#0369a1';
+    ctx.fillStyle = '#0B4FA8';
     ctx.font = 'bold 22px sans-serif';
     ctx.fillText('TOTAL: $' + total.toFixed(2) + ' MXN', 48, y);
     y += 30;
@@ -89,17 +90,19 @@ export default function PngNoteModal({ order, onClose }) {
   const waText = encodeURIComponent('Hola ' + order.customer_name + ', te compartimos tu nota de Burbuclean (Folio #' + order.folio + ', Código de rastreo: ' + order.tracking_code + '). Total: $' + Number(order.total || 0).toFixed(2) + ' MXN.');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 overflow-y-auto">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold text-slate-900">Nota Digital — Folio #{order.folio}</h3>
-          <button type="button" onClick={onClose} className="rounded-lg px-2.5 py-1 text-sm text-slate-500 hover:bg-slate-100">Cerrar</button>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal-sheet stack-sm">
+        <div className="sheet-handle" />
+        <div className="row-between">
+          <h2 className="h2">Nota Digital — Folio #{order.folio}</h2>
+          <button type="button" className="btn btn-outline btn-xs" onClick={onClose}>Cerrar</button>
         </div>
+        <div className="png-hint"><Icon.info /><span>Mantén presionada la imagen para guardarla en tu galería, o usa los botones de abajo.</span></div>
         <canvas ref={canvasRef} className="hidden" />
-        {dataUrl && <img src={dataUrl} alt="Nota PNG" className="w-full rounded-xl border border-slate-200 shadow-xs" />}
-        <div className="flex flex-wrap gap-2 justify-end">
-          {dataUrl && <a href={dataUrl} download={'burbuclean-folio-' + order.folio + '.png'} className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Descargar PNG</a>}
-          {waPhone && <a href={'https://wa.me/' + waPhone + '?text=' + waText} target="_blank" rel="noreferrer" className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Enviar WhatsApp</a>}
+        {dataUrl && <div className="png-frame"><img src={dataUrl} alt="Nota PNG" className="png-img" /></div>}
+        <div className="stack-xs">
+          {dataUrl && <a href={dataUrl} download={'burbuclean-folio-' + order.folio + '.png'} className="btn btn-primary btn-full"><Icon.download /> <span>Descargar PNG</span></a>}
+          {waPhone && <a href={'https://wa.me/' + waPhone + '?text=' + waText} target="_blank" rel="noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Enviar por WhatsApp</span></a>}
         </div>
       </div>
     </div>

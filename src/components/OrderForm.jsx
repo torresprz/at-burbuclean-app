@@ -1,6 +1,20 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { calculateOrderTotals, DEFAULT_PRICES } from "../utils/pricing";
+import { Icon } from './icons';
+import { money } from '../utils/constants';
+
+function Qty({ label, value, onChange, unit, step = "1" }) {
+  return (
+    <div className="field">
+      <label className="label">{label}</label>
+      <div className="qty-wrap">
+        <input type="number" inputMode="decimal" step={step} min="0" value={value} onChange={(e) => onChange(e.target.value)} placeholder="0" />
+        <div className="qty-unit">{unit}</div>
+      </div>
+    </div>
+  );
+}
 
 export default function OrderForm({ pin, prices = DEFAULT_PRICES, onOrderCreated }) {
   const p = { ...DEFAULT_PRICES, ...prices };
@@ -57,96 +71,111 @@ export default function OrderForm({ pin, prices = DEFAULT_PRICES, onOrderCreated
       setSaving(false);
     }
   };
+
+  const balance = paymentStatus === "anticipo" ? Math.max(0, totals.total - Math.min(totals.total, Number(advancePaid) || 0)) : 0;
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl bg-white p-5 shadow-xs border border-sky-100">
-      <h2 className="text-lg font-bold text-slate-900">Nueva Nota de Servicio — Burbuclean</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-xs font-semibold uppercase text-slate-500">Cliente *</label>
-          <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Nombre completo" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold uppercase text-slate-500">WhatsApp / Teléfono *</label>
-          <input type="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="55 9835 1729" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none" />
-        </div>
+    <form onSubmit={handleSubmit} className="stack-md">
+      <div>
+        <h1 className="h1">Nueva Nota</h1>
+        <p className="subtext">Registra el servicio y genera el folio.</p>
       </div>
-      <div className="flex flex-wrap gap-4">
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
-          <input type="checkbox" checked={isPickup} onChange={(e) => setIsPickup(e.target.checked)} className="rounded text-sky-600" />
-          Servicio a domicilio
-        </label>
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
-          <input type="checkbox" checked={isExpress} onChange={(e) => setIsExpress(e.target.checked)} className="rounded text-sky-600" />
-          Servicio Exprés (+${p.expressSurcharge})
-        </label>
-      </div>
-      {isPickup && (
-        <div>
-          <label className="block text-xs font-semibold uppercase text-slate-500">Dirección de recolección / entrega</label>
-          <input type="text" value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} placeholder="C. Belisario Domínguez 88-MZ 019, San Francisco Coacalco..." className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none" />
+
+      <div className="card stack-sm">
+        <div className="section-title"><span>1. Cliente y entrega</span></div>
+        <div className="field">
+          <label className="label" htmlFor="dn-name">Nombre del cliente *</label>
+          <input id="dn-name" type="text" required className="input" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Nombre completo" />
         </div>
-      )}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Lavado (kg a ${p.washPricePerKg})</label>
-          <input type="number" step="0.1" min="0" value={washKg} onChange={(e) => setWashKg(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <div className="field">
+          <label className="label" htmlFor="dn-phone">WhatsApp / Teléfono *</label>
+          <input id="dn-phone" type="tel" inputMode="numeric" required className="input mono" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="55 1234 5678" />
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Planchado (docenas a ${p.ironPricePerDozen})</label>
-          <input type="number" step="0.5" min="0" value={ironDozens} onChange={(e) => setIronDozens(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <label className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-            <input type="checkbox" checked={ironWithHangers} onChange={(e) => setIronWithHangers(e.target.checked)} />
-            En gancho (+${p.ironHangerExtraPerDozen}/doc.)
-          </label>
+        <div className="field">
+          <span className="label">Modalidad</span>
+          <div className="seg seg-2">
+            <button type="button" className={"seg-btn" + (!isPickup ? " active" : "")} onClick={() => setIsPickup(false)}>Mostrador</button>
+            <button type="button" className={"seg-btn" + (isPickup ? " active" : "")} onClick={() => setIsPickup(true)}>A domicilio{p.pickupFee > 0 ? ` (+$${p.pickupFee})` : ""}</button>
+          </div>
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Ganchos sueltos (${p.hangerPrice} c/u)</label>
-          <input type="number" min="0" value={hangersCount} onChange={(e) => setHangersCount(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Edredones (${p.comforterPrice} c/u)</label>
-          <input type="number" min="0" value={comfortersCount} onChange={(e) => setComfortersCount(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Tenis (${p.sneakersPrice} par)</label>
-          <input type="number" min="0" value={sneakersCount} onChange={(e) => setSneakersCount(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Descuento ($)</label>
-          <input type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Estado de pago</label>
-          <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="pendiente">Pendiente</option>
-            <option value="anticipo">Anticipo</option>
-            <option value="pagado">Pagado</option>
-          </select>
-        </div>
-        {paymentStatus === "anticipo" && (
-          <div>
-            <label className="block text-xs font-semibold text-slate-600">Monto anticipo ($)</label>
-            <input type="number" min="0" value={advancePaid} onChange={(e) => setAdvancePaid(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        {isPickup && (
+          <div className="field">
+            <label className="label" htmlFor="dn-addr">Dirección de recolección / entrega</label>
+            <input id="dn-addr" type="text" className="input" value={customerAddress} onChange={(e) => setCustomerAddress(e.target.value)} placeholder="Calle, número, colonia..." />
           </div>
         )}
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Fecha promesa entrega</label>
-          <input type="date" value={promisedDate} onChange={(e) => setPromisedDate(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <label className="check-row">
+          <input type="checkbox" checked={isExpress} onChange={(e) => setIsExpress(e.target.checked)} />
+          Servicio Exprés (+${p.expressSurcharge})
+        </label>
+        <div className="field">
+          <label className="label" htmlFor="dn-date">Fecha promesa de entrega</label>
+          <input id="dn-date" type="date" className="input" value={promisedDate} onChange={(e) => setPromisedDate(e.target.value)} />
         </div>
       </div>
-      <div>
-        <label className="block text-xs font-semibold text-slate-600">Observaciones / Prendas delicadas</label>
-        <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej. Sin suavizante, ropa blanca separada..." className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      {error && <p className="text-sm font-medium text-red-600">{error}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-sky-50 p-4 border border-sky-100">
-        <div>
-          <p className="text-xs text-slate-500">Total a cobrar</p>
-          <p className="text-2xl font-extrabold text-sky-900">${totals.total.toFixed(2)} MXN</p>
+
+      <div className="card stack-sm">
+        <div className="section-title"><span>2. Servicios</span></div>
+        <div className="grid-2">
+          <Qty label={`Lavado ($${p.washPricePerKg}/kg)`} value={washKg} onChange={setWashKg} unit="kg" step="0.1" />
+          <Qty label={`Planchado ($${p.ironPricePerDozen}/doc.)`} value={ironDozens} onChange={setIronDozens} unit="doc." step="0.5" />
         </div>
-        <button type="submit" disabled={saving} className="rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white shadow-xs hover:bg-sky-700 disabled:opacity-50">{saving ? "Guardando..." : "Registrar Nota"}</button>
+        <label className="check-row">
+          <input type="checkbox" checked={ironWithHangers} onChange={(e) => setIronWithHangers(e.target.checked)} />
+          Planchado en gancho (+${p.ironHangerExtraPerDozen}/doc.)
+        </label>
+        <div className="grid-2">
+          <Qty label={`Ganchos ($${p.hangerPrice} c/u)`} value={hangersCount} onChange={setHangersCount} unit="pza" />
+          <Qty label={`Edredones ($${p.comforterPrice})`} value={comfortersCount} onChange={setComfortersCount} unit="pza" />
+          <Qty label={`Tenis ($${p.sneakersPrice} par)`} value={sneakersCount} onChange={setSneakersCount} unit="par" />
+          <Qty label="Descuento" value={discount} onChange={setDiscount} unit="$" />
+        </div>
+      </div>
+
+      <div className="card stack-sm">
+        <div className="section-title"><span>3. Pago y observaciones</span></div>
+        <div className="field">
+          <span className="label">Estatus de pago</span>
+          <div className="seg seg-3">
+            <button type="button" className={"seg-btn" + (paymentStatus === "pendiente" ? " active-warn" : "")} onClick={() => setPaymentStatus("pendiente")}>Pendiente</button>
+            <button type="button" className={"seg-btn" + (paymentStatus === "anticipo" ? " active" : "")} onClick={() => setPaymentStatus("anticipo")}>Anticipo</button>
+            <button type="button" className={"seg-btn" + (paymentStatus === "pagado" ? " active-ok" : "")} onClick={() => setPaymentStatus("pagado")}>Pagado</button>
+          </div>
+        </div>
+        {paymentStatus === "anticipo" && (
+          <div className="field">
+            <label className="label" htmlFor="dn-adv">Monto de anticipo ($ MXN)</label>
+            <input id="dn-adv" type="number" inputMode="decimal" min="0" className="input mono" value={advancePaid} onChange={(e) => setAdvancePaid(e.target.value)} placeholder="Ej. 100.00" />
+          </div>
+        )}
+        <div className="field">
+          <label className="label" htmlFor="dn-notes">Observaciones / Prendas delicadas</label>
+          <textarea id="dn-notes" rows={2} className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej. Sin suavizante, ropa blanca separada..." />
+        </div>
+      </div>
+
+      <div className="card stack-sm" style={{ borderColor: "var(--brand-ice-border)" }}>
+        <div className="row-between" style={{ fontSize: 13, color: "var(--text-2)" }}>
+          <span>Subtotal</span><span className="mono">{money(totals.subtotal)}</span>
+        </div>
+        {totals.discount > 0 && (
+          <div className="row-between" style={{ fontSize: 13, color: "var(--brand-blue)", fontWeight: 600 }}>
+            <span>Descuento</span><span className="mono">-{money(totals.discount)}</span>
+          </div>
+        )}
+        <div className="row-between" style={{ paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+          <span style={{ fontWeight: 800, fontSize: 14 }}>TOTAL A PAGAR</span>
+          <span className="mono" style={{ fontSize: 21, fontWeight: 800, color: "var(--brand-blue)" }}>{money(totals.total)}</span>
+        </div>
+        {paymentStatus === "anticipo" && (
+          <div className="row-between" style={{ fontSize: 12.5, color: "var(--warn)", fontWeight: 700 }}>
+            <span>Saldo pendiente</span><span className="mono">{money(balance)}</span>
+          </div>
+        )}
+        {error && <p className="msg-err">{error}</p>}
+        <button type="submit" className="btn btn-primary btn-full" disabled={saving}>
+          <Icon.check /> <span>{saving ? "Guardando..." : "Guardar Nota y Generar Folio"}</span>
+        </button>
       </div>
     </form>
   );

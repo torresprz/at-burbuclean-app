@@ -1,13 +1,20 @@
-import { useState } from "react";
-import { supabase } from "../lib/supabase";
+import { useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { Icon } from './icons';
+import { BUSINESS, money, PAYMENT_LABELS, STAGES, STATUS_LABELS } from '../utils/constants';
 
-const STATUS_LABELS = { recibido: "Recibido en sucursal", en_proceso: "En proceso de lavado/planchado", listo: "Listo para entrega", entregado: "Entregado", cancelado: "Cancelado" };
-const PAYMENT_LABELS = { pendiente: "Pago pendiente", anticipo: "Anticipo registrado", pagado: "Pagado" };
+const STAGE_DESC = {
+  recibido: 'Tus prendas fueron registradas y etiquetadas en sucursal.',
+  en_proceso: 'Tu ropa está en proceso de lavado / planchado.',
+  listo: 'Tu pedido está terminado y listo para entrega.',
+  entregado: 'Pedido entregado. ¡Gracias por tu preferencia!',
+  cancelado: 'Este pedido fue cancelado. Escríbenos si tienes dudas.',
+};
 
 export default function CustomerTrack() {
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [order, setOrder] = useState(null);
   const [searched, setSearched] = useState(false);
 
@@ -15,43 +22,115 @@ export default function CustomerTrack() {
     e.preventDefault();
     if (!code.trim()) return;
     setLoading(true);
-    setError("");
+    setError('');
     setSearched(true);
     setOrder(null);
     try {
-      const { data, error: rpcError } = await supabase.rpc("track_order", { p_tracking_code: code.trim() });
+      const { data, error: rpcError } = await supabase.rpc('track_order', { p_tracking_code: code.trim() });
       if (rpcError) throw rpcError;
       setOrder(Array.isArray(data) && data.length > 0 ? data[0] : null);
     } catch (err) {
-      setError(err.message || "No se pudo consultar el código");
+      setError(err.message || 'No se pudo consultar el código');
     } finally {
       setLoading(false);
     }
   };
 
+  const currIdx = order ? STAGES.indexOf(order.status) : -1;
+  const total = Number(order?.total || 0);
+  const balance = Math.max(0, total - Number(order?.advance_paid || 0));
+  const waConsult = order && `https://wa.me/52${BUSINESS.whatsapp}?text=${encodeURIComponent(`Hola Burbuclean, consulto sobre mi pedido #${order.folio} (Código ${order.tracking_code}).`)}`;
+
   return (
-    <div className="space-y-5 rounded-2xl bg-white p-6 shadow-xs border border-sky-100">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Rastrea tu Servicio</h2>
-        <p className="text-sm text-slate-500">Ingresa el código de rastreo de tu nota de Burbuclean Lavandería &amp; Planchaduría.</p>
-      </div>
-      <form onSubmit={handleSearch} className="flex flex-col gap-3 sm:flex-row">
-        <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Ej. A1B2C3" maxLength={12} className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 font-mono text-base uppercase tracking-wider focus:border-sky-500 focus:outline-none" />
-        <button type="submit" disabled={loading} className="rounded-xl bg-sky-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-sky-700 disabled:opacity-50">{loading ? "Buscando..." : "Consultar"}</button>
-      </form>
-      {error && <p className="text-sm font-medium text-red-600">{error}</p>}
-      {searched && !loading && !order && !error && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No encontramos ninguna nota con ese código. Verifica tu nota o escríbenos por WhatsApp al 55 9835 1729.</p>}
-      {order && (
-        <div className="rounded-2xl bg-sky-50/70 p-5 border border-sky-200 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-lg font-extrabold text-slate-900">Folio #{order.folio} · {order.tracking_code}</span>
-            <span className="rounded-full bg-sky-600 px-3 py-1 text-xs font-bold text-white">{STATUS_LABELS[order.status] || order.status}</span>
-          </div>
-          <p className="text-sm text-slate-700">Cliente: <strong>{order.customer_name}</strong></p>
-          <p className="text-sm text-slate-700">Pago: <strong>{PAYMENT_LABELS[order.payment_status] || order.payment_status}</strong> · Total: <strong>${Number(order.total || 0).toFixed(2)} MXN</strong> · Restante: <strong>${Math.max(0, Number(order.total || 0) - Number(order.advance_paid || 0)).toFixed(2)} MXN</strong></p>
-          {order.promised_date && <p className="text-xs text-slate-500">Fecha estimada de entrega: {order.promised_date}</p>}
+    <>
+      <div className="card stack-md">
+        <div>
+          <h2 className="h2">Rastrear mi pedido</h2>
+          <p className="subtext">Ingresa el código de rastreo de tu nota de Burbuclean.</p>
         </div>
+        <form onSubmit={handleSearch} className="stack-sm">
+          <div className="field">
+            <label className="label" htmlFor="cl-code">Código de rastreo</label>
+            <input id="cl-code" type="text" className="input mono" style={{ textTransform: 'uppercase', letterSpacing: '0.08em' }} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Ej. A1B2C3" maxLength={12} required />
+          </div>
+          <button type="submit" className="btn btn-primary btn-full" disabled={loading}>{loading ? 'Buscando...' : 'Ver mi pedido'}</button>
+        </form>
+        {error && <p className="msg-err">{error}</p>}
+        {searched && !loading && !order && !error && (
+          <div className="png-hint"><Icon.info /><span>No encontramos ninguna nota con ese código. Verifica tu nota o escríbenos por WhatsApp al {BUSINESS.whatsappLabel}.</span></div>
+        )}
+      </div>
+
+      {order && (
+        <>
+          <div className="card">
+            <div className="row-between">
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--brand-sky)', textTransform: 'uppercase' }}>Seguimiento en vivo</div>
+                <h2 className="h2" style={{ marginTop: 2 }}>{STATUS_LABELS[order.status] || order.status}</h2>
+              </div>
+              <span className={'pill pill-' + order.status}>#{order.folio}</span>
+            </div>
+            <p className="subtext">{STAGE_DESC[order.status] || ''}</p>
+            {order.status !== 'cancelado' && (
+              <div className="timeline">
+                {STAGES.map((st, idx) => {
+                  const done = idx < currIdx || order.status === 'entregado';
+                  const curr = idx === currIdx && order.status !== 'entregado';
+                  return (
+                    <div key={st} className="tl-row">
+                      <div className={'tl-dot' + (done ? ' done' : curr ? ' curr' : '')}>{done ? <Icon.check /> : idx + 1}</div>
+                      <div style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
+                        <div className="row-between">
+                          <span style={{ fontSize: 13.5, fontWeight: done || curr ? 700 : 500, color: done || curr ? 'var(--text)' : 'var(--text-light)' }}>{STATUS_LABELS[st]}</span>
+                          {curr && <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>En curso</span>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="receipt">
+            <div className="receipt-accent" />
+            <div className="receipt-body stack-sm">
+              <div className="grid-2" style={{ fontSize: 12.5 }}>
+                <div>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-light)', textTransform: 'uppercase' }}>Cliente</div>
+                  <div style={{ fontWeight: 700 }}>{order.customer_name}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-light)', textTransform: 'uppercase' }}>Entrega</div>
+                  <div style={{ fontWeight: 700, color: 'var(--brand-blue)' }}>{order.promised_date || 'Por confirmar'}</div>
+                </div>
+              </div>
+              <div className="stack-xs" style={{ padding: 12, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+                <div className="row-between">
+                  <span style={{ fontWeight: 800, fontSize: 13.5 }}>TOTAL</span>
+                  <span className="mono" style={{ fontSize: 19, fontWeight: 800, color: 'var(--brand-blue)' }}>{money(total)}</span>
+                </div>
+                {balance > 0 && (
+                  <div className="row-between" style={{ fontSize: 12 }}>
+                    <span>Pagado: <strong className="mono">{money(order.advance_paid)}</strong></span>
+                    <span style={{ color: 'var(--warn)', fontWeight: 700 }}>Resta: <span className="mono">{money(balance)}</span></span>
+                  </div>
+                )}
+                <div className="row-between" style={{ paddingTop: 5 }}>
+                  <span className={'pill pill-' + order.status}>{STATUS_LABELS[order.status] || order.status}</span>
+                  <span className={'pill pill-' + order.payment_status}>{PAYMENT_LABELS[order.payment_status] || order.payment_status}</span>
+                </div>
+              </div>
+              <div className="mono" style={{ textAlign: 'center', fontSize: 11, color: 'var(--text-muted)' }}>Código: {order.tracking_code}</div>
+            </div>
+          </div>
+
+          <div className="card stack-xs">
+            <a href={waConsult} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Escribir por WhatsApp</span></a>
+          </div>
+        </>
       )}
-    </div>
+    </>
   );
 }

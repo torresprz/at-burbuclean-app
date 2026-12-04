@@ -2,6 +2,17 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { DEFAULT_PRICES } from '../utils/pricing';
 
+const PRICE_FIELDS = [
+  ['washPricePerKg', 'Lavado por kg', '0.5'],
+  ['ironPricePerDozen', 'Planchado docena', '1'],
+  ['hangerPrice', 'Gancho suelto', '0.5'],
+  ['ironHangerExtraPerDozen', 'Extra gancho/docena', '1'],
+  ['comforterPrice', 'Edredón', '1'],
+  ['sneakersPrice', 'Tenis (par)', '1'],
+  ['expressSurcharge', 'Recargo Exprés', '1'],
+  ['pickupFee', 'Cargo a domicilio', '1'],
+];
+
 export default function AdminPanel({ adminPin, prices = DEFAULT_PRICES, onSaved }) {
   const [form, setForm] = useState({ ...DEFAULT_PRICES, ...prices });
   const [newOperatorPin, setNewOperatorPin] = useState('');
@@ -35,55 +46,42 @@ export default function AdminPanel({ adminPin, prices = DEFAULT_PRICES, onSaved 
     }
   };
   return (
-    <form onSubmit={handleSave} className="space-y-6 rounded-2xl bg-white p-6 shadow-xs border border-sky-100">
-      <h2 className="text-xl font-bold text-slate-900">Panel de Administración — Tarifas y PINs</h2>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Lavado por kg ($)</label>
-          <input type="number" step="0.5" min="0" value={form.washPricePerKg} onChange={(e) => setField('washPricePerKg', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Planchado docena ($)</label>
-          <input type="number" step="1" min="0" value={form.ironPricePerDozen} onChange={(e) => setField('ironPricePerDozen', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Gancho suelto ($)</label>
-          <input type="number" step="0.5" min="0" value={form.hangerPrice} onChange={(e) => setField('hangerPrice', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Extra gancho/docena ($)</label>
-          <input type="number" step="1" min="0" value={form.ironHangerExtraPerDozen} onChange={(e) => setField('ironHangerExtraPerDozen', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Edredón ($)</label>
-          <input type="number" step="1" min="0" value={form.comforterPrice} onChange={(e) => setField('comforterPrice', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Tenis par ($)</label>
-          <input type="number" step="1" min="0" value={form.sneakersPrice} onChange={(e) => setField('sneakersPrice', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Recargo Exprés ($)</label>
-          <input type="number" step="1" min="0" value={form.expressSurcharge} onChange={(e) => setField('expressSurcharge', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Cargo domicilio ($)</label>
-          <input type="number" step="1" min="0" value={form.pickupFee} onChange={(e) => setField('pickupFee', e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+    <form onSubmit={handleSave} className="stack-md">
+      <div>
+        <h1 className="h1">Ajustes</h1>
+        <p className="subtext">Tarifas de servicio y PINs de acceso</p>
+      </div>
+
+      <div className="card stack-sm">
+        <div className="section-title"><span>Tarifas ($ MXN)</span></div>
+        <div className="grid-2">
+          {PRICE_FIELDS.map(([key, label, step]) => (
+            <div key={key} className="field">
+              <label className="label" htmlFor={'ap-' + key}>{label}</label>
+              <input id={'ap-' + key} type="number" inputMode="decimal" step={step} min="0" className="input mono" value={form[key]} onChange={(e) => setField(key, e.target.value)} />
+            </div>
+          ))}
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-slate-100">
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Nuevo PIN Operador (opcional)</label>
-          <input type="password" inputMode="numeric" maxLength={8} value={newOperatorPin} onChange={(e) => setNewOperatorPin(e.target.value)} placeholder="Dejar vacío para mantener" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600">Nuevo PIN Administrador (opcional)</label>
-          <input type="password" inputMode="numeric" maxLength={8} value={newAdminPin} onChange={(e) => setNewAdminPin(e.target.value)} placeholder="Dejar vacío para mantener" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+
+      <div className="card stack-sm">
+        <div className="section-title"><span>Seguridad y PINs de acceso</span></div>
+        <p className="subtext">Deja vacío para mantener el PIN actual.</p>
+        <div className="grid-2">
+          <div className="field">
+            <label className="label" htmlFor="ap-op">Nuevo PIN Empleado</label>
+            <input id="ap-op" type="password" inputMode="numeric" maxLength={8} className="input mono" value={newOperatorPin} onChange={(e) => setNewOperatorPin(e.target.value)} placeholder="••••" />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="ap-adm">Nuevo PIN Administrador</label>
+            <input id="ap-adm" type="password" inputMode="numeric" maxLength={8} className="input mono" value={newAdminPin} onChange={(e) => setNewAdminPin(e.target.value)} placeholder="••••" />
+          </div>
         </div>
       </div>
-      {error && <p className="text-sm font-medium text-red-600">{error}</p>}
-      {message && <p className="text-sm font-medium text-emerald-600">{message}</p>}
-      <button type="submit" disabled={saving} className="rounded-xl bg-sky-700 px-6 py-2.5 text-sm font-bold text-white hover:bg-sky-800 disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar Cambios'}</button>
+
+      {error && <p className="msg-err">{error}</p>}
+      {message && <p className="msg-ok">{message}</p>}
+      <button type="submit" className="btn btn-primary btn-full" disabled={saving}>{saving ? 'Guardando...' : 'Guardar cambios'}</button>
     </form>
   );
 }
