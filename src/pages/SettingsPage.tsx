@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useAuth } from '../auth/AuthProvider';
+import { AccessAdmin } from './settings/AccessAdmin';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
@@ -9,34 +11,38 @@ import {
   useRestoreCatalog,
   useSaveService,
   useSaveSettings,
-  useSecurityStatus,
   useServices,
   useSettings,
-  useSetPins,
   type ServiceInput,
 } from '../data/api';
 import { CATEGORIES, type Category, type Service, type ServiceUnit, type Settings } from '../lib/domain';
 import { fmtMoney } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
-type Sub = 'catalog' | 'business' | 'security';
+type Sub = 'catalog' | 'business' | 'access';
 
 export function SettingsPage() {
+  const { role } = useAuth();
+  const isOwner = role === 'owner';
   const [sub, setSub] = useState<Sub>('catalog');
+  // El Administrador solo edita el catálogo; negocio, banco y accesos son del Propietario.
+  const current: Sub = isOwner ? sub : 'catalog';
   return (
     <>
       <div>
         <h1 className="h1">Ajustes</h1>
-        <p className="subtext">Catálogo de servicios, logotipo, banco y PINs</p>
+        <p className="subtext">{isOwner ? 'Catálogo, negocio, banco y accesos' : 'Catálogo de servicios y precios'}</p>
       </div>
-      <div className="seg seg-3" role="tablist">
-        {([['catalog', 'Catálogo'], ['business', 'Negocio'], ['security', 'Seguridad']] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={sub === k} className={'seg-btn' + (sub === k ? ' active' : '')} onClick={() => setSub(k)}>{label}</button>
-        ))}
-      </div>
-      {sub === 'catalog' && <CatalogAdmin />}
-      {sub === 'business' && <BusinessAdmin />}
-      {sub === 'security' && <SecurityAdmin />}
+      {isOwner && (
+        <div className="seg seg-3" role="tablist">
+          {([['catalog', 'Catálogo'], ['business', 'Negocio'], ['access', 'Accesos']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={current === k} className={'seg-btn' + (current === k ? ' active' : '')} onClick={() => setSub(k)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {current === 'catalog' && <CatalogAdmin canRestore={isOwner} />}
+      {current === 'business' && <BusinessAdmin />}
+      {current === 'access' && <AccessAdmin />}
     </>
   );
 }
@@ -44,7 +50,7 @@ export function SettingsPage() {
 // ---------------------------------------------------------------------------
 // Catálogo
 // ---------------------------------------------------------------------------
-function CatalogAdmin() {
+function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
   const toast = useToast();
   const { data: services = [] } = useServices();
   const del = useDeleteService();
@@ -62,7 +68,7 @@ function CatalogAdmin() {
       <div className="row-between">
         <strong style={{ fontSize: 14.5 }}>Catálogo ({services.length})</strong>
         <div className="row-wrap">
-          <button type="button" className="btn btn-outline btn-xs" onClick={() => setConfirmRestore(true)}>Restaurar</button>
+          {canRestore && <button type="button" className="btn btn-outline btn-xs" onClick={() => setConfirmRestore(true)}>Restaurar</button>}
           <button type="button" className="btn btn-primary btn-xs" onClick={() => setEditing('new')}><Icon.plus /> Agregar</button>
         </div>
       </div>
@@ -340,48 +346,5 @@ function BusinessForm({ settings }: { settings: Settings }) {
         <button type="submit" className="btn btn-primary btn-full" disabled={save.isPending}>{save.isPending ? 'Guardando…' : 'Guardar datos'}</button>
       </form>
     </>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Seguridad
-// ---------------------------------------------------------------------------
-function SecurityAdmin() {
-  const toast = useToast();
-  const { data: status } = useSecurityStatus(true);
-  const setPins = useSetPins();
-  const [emp, setEmp] = useState('');
-  const [adm, setAdm] = useState('');
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{4}$/.test(emp) || !/^\d{4}$/.test(adm)) return toast('Cada PIN debe tener exactamente 4 dígitos', true);
-    setPins.mutate({ employee: emp, admin: adm }, {
-      onSuccess: () => { toast('PINs de seguridad actualizados'); setEmp(''); setAdm(''); },
-      onError: (err) => toast(errorMessage(err), true),
-    });
-  };
-
-  return (
-    <form className="card stack-sm" onSubmit={submit}>
-      <div className="section-title"><span>Seguridad y PINs de acceso</span></div>
-      {status?.pins_are_default && (
-        <div className="banner-warn" role="alert">
-          <Icon.info /> <span>Los PINs siguen siendo los de fábrica. Cámbialos ahora para proteger la app.</span>
-        </div>
-      )}
-      <p className="subtext">Claves numéricas de 4 dígitos. Se guardan cifradas y, tras 5 intentos fallidos, el acceso se bloquea 15 minutos.</p>
-      <div className="grid-2">
-        <div className="field">
-          <label className="label" htmlFor="sp-emp">Nuevo PIN Empleado</label>
-          <input id="sp-emp" type="password" inputMode="numeric" autoComplete="new-password" maxLength={4} pattern="[0-9]{4}" className="input mono" value={emp} onChange={(e) => setEmp(e.target.value.replace(/\D/g, ''))} required />
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="sp-adm">Nuevo PIN Administrador</label>
-          <input id="sp-adm" type="password" inputMode="numeric" autoComplete="new-password" maxLength={4} pattern="[0-9]{4}" className="input mono" value={adm} onChange={(e) => setAdm(e.target.value.replace(/\D/g, ''))} required />
-        </div>
-      </div>
-      <button type="submit" className="btn btn-primary btn-full" disabled={setPins.isPending}>{setPins.isPending ? 'Guardando…' : 'Actualizar PINs'}</button>
-    </form>
   );
 }

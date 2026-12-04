@@ -8,7 +8,7 @@ import { PaymentSheet } from '../components/PaymentSheet';
 import { PngSheet } from '../components/PngSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useDeleteOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
-import { PAYMENT_LABEL, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, STATUS_SHORT, orderBalance, type Order, type OrderStatus, type ReceiptOrder } from '../lib/domain';
+import { PAYMENT_LABEL, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, STATUS_SHORT, orderBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 import { buildWaText, waUrl } from '../lib/whatsapp';
@@ -132,7 +132,7 @@ export function OrdersPage() {
                   <a href={waUrl(o.customer_phone, buildWaText(o, s))} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-xs"><Icon.wa /> WhatsApp</a>
                   <button type="button" className="btn btn-outline btn-xs" onClick={() => setDetail(o)}><Icon.eye /> Detalle</button>
                 </div>
-                {role === 'admin' && (
+                {isAdminRole(role) && (
                   <button type="button" className="btn-icon danger" aria-label={`Eliminar pedido #${o.folio}`} onClick={() => setToDelete(o)}><Icon.trash /></button>
                 )}
               </div>

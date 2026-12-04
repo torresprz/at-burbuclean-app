@@ -43,8 +43,7 @@ export function PortalPage() {
 
         <div className="stack-sm">
           <RoleCard icon={<Icon.user />} bg="var(--brand-ice)" fg="var(--brand-blue)" title="Cliente" desc="Consulta tu pedido y guarda tu nota PNG" onClick={() => navigate('/cliente')} />
-          <RoleCard icon={<Icon.briefcase />} bg="#E0F2FE" fg="#0369A1" title="Empleado" desc="Crear notas, mover etapas y enviar por WhatsApp" onClick={() => navigate('/acceso/empleado')} />
-          <RoleCard icon={<Icon.shield />} bg="#ECFDF5" fg="#047857" title="Administrador" desc="Control total, ingresos, catálogo y PINs" onClick={() => navigate('/acceso/admin')} />
+          <RoleCard icon={<Icon.faceId size={20} />} bg="#E0F2FE" fg="#0369A1" title="Personal" desc="Empleados y administradores · Face ID" onClick={() => navigate('/entrar')} />
         </div>
 
         {s && (s.address || s.whatsapp) && (

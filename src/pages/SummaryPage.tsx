@@ -60,7 +60,7 @@ export function SummaryPage() {
                 <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{fmtTimestamp(ev.at)}</span>
               </div>
               <div style={{ color: 'var(--text-muted)', fontSize: 11.5, marginTop: 2 }}>
-                {ev.actor ? ROLE_LABEL[ev.actor] : 'Sistema'} · {ev.folio ? `#${ev.folio}` : '—'}{ev.detail ? ` · ${ev.detail}` : ''}
+                {ev.actor_name || (ev.actor ? ROLE_LABEL[ev.actor] : 'Sistema')} · {ev.folio ? `#${ev.folio}` : '—'}{ev.detail ? ` · ${ev.detail}` : ''}
               </div>
             </div>
           ))}

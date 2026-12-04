@@ -1,6 +1,6 @@
 // Tipos de dominio. Reflejan las tablas/RPC de supabase/migrations (snake_case tal cual).
 
-export type StaffRole = 'employee' | 'admin';
+export type StaffRole = 'employee' | 'admin' | 'owner';
 export type OrderStatus = 'recibido' | 'lavando' | 'planchando' | 'listo' | 'entregado';
 export type PaymentStatus = 'pendiente' | 'anticipo' | 'pagado';
 export type ServiceUnit = 'kg' | 'pza';
@@ -68,7 +68,10 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const ROLE_LABEL: Record<StaffRole, string> = { employee: 'Empleado', admin: 'Administrador' };
+export const ROLE_LABEL: Record<StaffRole, string> = { employee: 'Empleado', admin: 'Administrador', owner: 'Propietario' };
+
+/** Administrador y Propietario ven resumen, bitácora, eliminan pedidos y editan precios. */
+export const isAdminRole = (r: StaffRole | null | undefined): boolean => r === 'admin' || r === 'owner';
 
 export interface Service {
   id: string;
@@ -141,6 +144,7 @@ export interface PublicSettings {
   bank_holder: string;
   bank_clabe: string;
   logo_data_url: string;
+  pin_login_enabled: boolean;
 }
 
 export interface Settings extends PublicSettings {
@@ -151,6 +155,7 @@ export interface AuditEntry {
   id: number;
   at: string;
   actor: StaffRole | null;
+  actor_name: string;
   action: string;
   folio: number | null;
   detail: string;

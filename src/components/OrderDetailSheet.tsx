@@ -1,3 +1,4 @@
+import { isAdminRole } from '../lib/domain';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import type { Order, PublicSettings } from '../lib/domain';
@@ -43,7 +44,7 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
               <button type="button" className="btn btn-outline btn-sm" onClick={() => copy(buildWaText(order, settings), 'Mensaje de WhatsApp copiado')}>
                 <Icon.copy /> <span>Copiar texto</span>
               </button>
-              {role === 'admin' ? (
+              {isAdminRole(role) ? (
                 <button type="button" className="btn btn-sky btn-sm" onClick={() => { onClose(); navigate(`/seguimiento/${order.folio}/${order.code}?vista=admin`); }}>
                   <Icon.eye /> <span>Vista Cliente</span>
                 </button>

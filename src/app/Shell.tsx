@@ -23,7 +23,7 @@ export function Shell({ roleLabel, onSwitchRole, nav, children }: ShellProps) {
               <div className="brand-role"><span className="live-dot" /><span>{roleLabel}</span></div>
             </div>
           </div>
-          {onSwitchRole && <button type="button" className="btn btn-outline btn-xs" onClick={onSwitchRole}>Cambiar rol</button>}
+          {onSwitchRole && <button type="button" className="btn btn-outline btn-xs" onClick={onSwitchRole}>Salir</button>}
         </header>
       )}
       <main className={'main-content' + (nav ? '' : ' no-nav')} style={roleLabel ? undefined : { padding: 0 }}>
