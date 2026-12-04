@@ -1,0 +1,165 @@
+// Tipos de dominio. Reflejan las tablas/RPC de supabase/migrations (snake_case tal cual).
+
+export type StaffRole = 'employee' | 'admin';
+export type OrderStatus = 'recibido' | 'lavando' | 'planchando' | 'listo' | 'entregado';
+export type PaymentStatus = 'pendiente' | 'anticipo' | 'pagado';
+export type ServiceUnit = 'kg' | 'pza';
+export type ServiceType = 'mostrador' | 'domicilio';
+export type DiscountKey = 'none' | 'loyalty3' | 'loyalty5';
+
+export const STAGES: readonly OrderStatus[] = ['recibido', 'lavando', 'planchando', 'listo', 'entregado'];
+
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  recibido: 'Recibido',
+  lavando: 'Lavando',
+  planchando: 'Planchando',
+  listo: 'Listo',
+  entregado: 'Entregado',
+};
+
+export const STATUS_SHORT: Record<OrderStatus, string> = {
+  recibido: 'Recibido',
+  lavando: 'Lavando',
+  planchando: 'Planch.',
+  listo: 'Listo',
+  entregado: 'Entreg.',
+};
+
+export const STAGE_DESC: Record<OrderStatus, string> = {
+  recibido: 'Tus prendas fueron registradas y etiquetadas en sucursal.',
+  lavando: 'Tu ropa está en ciclo de lavado y secado controlado.',
+  planchando: 'En proceso de planchado, doblado y empaque final.',
+  listo: 'Tu pedido está terminado y listo para entrega.',
+  entregado: 'Pedido entregado. ¡Gracias por tu preferencia!',
+};
+
+export const STAGE_COLOR: Record<OrderStatus, string> = {
+  recibido: '#64748B',
+  lavando: '#1C92E8',
+  planchando: '#D97706',
+  listo: '#059669',
+  entregado: '#0B4FA8',
+};
+
+export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
+  pendiente: 'Pendiente',
+  anticipo: 'Anticipo',
+  pagado: 'Pagado',
+};
+
+export const SERVICE_TYPE_LABEL: Record<ServiceType, string> = {
+  mostrador: 'Mostrador',
+  domicilio: 'Recolección a domicilio',
+};
+
+export const DISCOUNTS: Record<DiscountKey, { pct: number; label: string; short: string }> = {
+  none: { pct: 0, label: '', short: 'Ninguno' },
+  loyalty3: { pct: 15, label: '3ª visita (-15%)', short: '3ª (-15%)' },
+  loyalty5: { pct: 25, label: '5ª visita (-25%)', short: '5ª (-25%)' },
+};
+
+export const CATEGORIES = [
+  'Lavado por Kilo',
+  'Planchado',
+  'Blancos y Cama',
+  'Chamarras y Chalecos',
+  'Tapetes, Hogar y Peluches',
+  'Calzado y Especiales',
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export const ROLE_LABEL: Record<StaffRole, string> = { employee: 'Empleado', admin: 'Administrador' };
+
+export interface Service {
+  id: string;
+  category: Category;
+  name: string;
+  price: number;
+  unit: ServiceUnit;
+  extra_100g: number | null;
+  sort_order: number;
+}
+
+export interface OrderItem {
+  name: string;
+  unit: ServiceUnit;
+  qty: number;
+  unit_price: number;
+  subtotal: number;
+  breakdown: string;
+}
+
+/** Campos comunes a un pedido guardado, un pedido rastreado y un borrador (para recibo/PNG/WhatsApp). */
+export interface ReceiptOrder {
+  folio: number;
+  code: string;
+  customer_name: string;
+  customer_phone?: string;
+  service_type: ServiceType;
+  delivery_fee: number;
+  delivery_date: string | null;
+  delivery_time: string | null;
+  items: OrderItem[];
+  subtotal: number;
+  discount_key: DiscountKey;
+  discount_amount: number;
+  total: number;
+  payment_status: PaymentStatus;
+  advance_paid: number;
+  customer_notes: string;
+  internal_notes?: string;
+  status: OrderStatus;
+}
+
+export interface Order extends ReceiptOrder {
+  id: string;
+  customer_phone: string;
+  internal_notes: string;
+  discount_pct: number;
+  created_by: StaffRole | null;
+  created_at: string;
+  updated_at: string;
+  events: Partial<Record<OrderStatus, string>>;
+}
+
+export interface TrackedOrder extends ReceiptOrder {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  events: Partial<Record<OrderStatus, string>>;
+}
+
+export interface PublicSettings {
+  business_name: string;
+  short_name: string;
+  address: string;
+  whatsapp: string;
+  catalog_url: string;
+  hours: string;
+  loyalty_policy: string;
+  bank_name: string;
+  bank_holder: string;
+  bank_clabe: string;
+  logo_data_url: string;
+}
+
+export interface Settings extends PublicSettings {
+  next_folio: number;
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actor: StaffRole | null;
+  action: string;
+  folio: number | null;
+  detail: string;
+}
+
+export function orderBalance(o: Pick<ReceiptOrder, 'payment_status' | 'total' | 'advance_paid'>): number {
+  if (o.payment_status === 'pagado') return 0;
+  if (o.payment_status === 'anticipo') return Math.max(0, round2(o.total - (o.advance_paid || 0)));
+  return o.total || 0;
+}
+
+export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;

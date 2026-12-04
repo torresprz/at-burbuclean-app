@@ -1,0 +1,353 @@
+import { useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+import { supabase } from '../lib/supabase';
+import {
+  CATEGORIES,
+  type AuditEntry,
+  type DiscountKey,
+  type Order,
+  type OrderItem,
+  type OrderStatus,
+  type PaymentStatus,
+  type PublicSettings,
+  type Service,
+  type ServiceType,
+  type Settings,
+  type TrackedOrder,
+} from '../lib/domain';
+
+export const qk = {
+  publicSettings: ['public-settings'] as const,
+  settings: ['settings'] as const,
+  services: ['services'] as const,
+  orders: ['orders'] as const,
+  audit: ['audit'] as const,
+  security: ['security-status'] as const,
+  track: (folio: number, code: string) => ['track', folio, code] as const,
+};
+
+// ---------------------------------------------------------------------------
+// Esquemas de respuestas RPC (las tablas ya vienen tipadas por la BD)
+// ---------------------------------------------------------------------------
+const publicSettingsSchema = z.object({
+  business_name: z.string(),
+  short_name: z.string(),
+  address: z.string(),
+  whatsapp: z.string(),
+  catalog_url: z.string(),
+  hours: z.string(),
+  loyalty_policy: z.string(),
+  bank_name: z.string(),
+  bank_holder: z.string(),
+  bank_clabe: z.string(),
+  logo_data_url: z.string(),
+});
+
+const stageEnum = z.enum(['recibido', 'lavando', 'planchando', 'listo', 'entregado']);
+const itemSchema = z.object({
+  name: z.string(),
+  unit: z.enum(['kg', 'pza']),
+  qty: z.number(),
+  unit_price: z.number(),
+  subtotal: z.number(),
+  breakdown: z.string(),
+});
+const trackedSchema = z.object({
+  id: z.string(),
+  folio: z.number(),
+  code: z.string(),
+  customer_name: z.string(),
+  service_type: z.enum(['mostrador', 'domicilio']),
+  delivery_fee: z.number(),
+  delivery_date: z.string().nullable(),
+  delivery_time: z.string().nullable(),
+  subtotal: z.number(),
+  discount_key: z.enum(['none', 'loyalty3', 'loyalty5']),
+  discount_amount: z.number(),
+  total: z.number(),
+  payment_status: z.enum(['pendiente', 'anticipo', 'pagado']),
+  advance_paid: z.number(),
+  customer_notes: z.string(),
+  status: stageEnum,
+  created_at: z.string(),
+  updated_at: z.string(),
+  items: z.array(itemSchema),
+  events: z.record(z.string(), z.string()),
+});
+
+export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
+  business_name: 'Burbuclean Lavandería & Planchaduría',
+  short_name: 'Burbuclean',
+  address: '',
+  whatsapp: '',
+  catalog_url: '',
+  hours: '',
+  loyalty_policy: '',
+  bank_name: '',
+  bank_holder: '',
+  bank_clabe: '',
+  logo_data_url: '',
+};
+
+// ---------------------------------------------------------------------------
+// Consultas
+// ---------------------------------------------------------------------------
+export function usePublicSettings() {
+  return useQuery({
+    queryKey: qk.publicSettings,
+    queryFn: async (): Promise<PublicSettings> => {
+      const { data, error } = await supabase.rpc('get_public_settings');
+      if (error) throw error;
+      return publicSettingsSchema.parse(data);
+    },
+    staleTime: 5 * 60_000,
+    placeholderData: DEFAULT_PUBLIC_SETTINGS,
+  });
+}
+
+export function useSettings() {
+  return useQuery({
+    queryKey: qk.settings,
+    queryFn: async (): Promise<Settings> => {
+      const { data, error } = await supabase.from('settings').select('*').eq('id', 1).single();
+      if (error) throw error;
+      return data as Settings;
+    },
+  });
+}
+
+export function useServices() {
+  return useQuery({
+    queryKey: qk.services,
+    queryFn: async (): Promise<Service[]> => {
+      const { data, error } = await supabase.from('services').select('id, category, name, price, unit, extra_100g, sort_order');
+      if (error) throw error;
+      const rank = (c: string) => CATEGORIES.indexOf(c as (typeof CATEGORIES)[number]);
+      return (data as Service[]).sort((a, b) => rank(a.category) - rank(b.category) || a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+    },
+    staleTime: 60_000,
+  });
+}
+
+interface OrderRow extends Omit<Order, 'items' | 'events'> {
+  items: (OrderItem & { position: number })[];
+  events: { status: OrderStatus; at: string }[];
+}
+
+function mapOrder(r: OrderRow): Order {
+  return {
+    ...r,
+    delivery_time: r.delivery_time ? r.delivery_time.slice(0, 5) : null,
+    items: [...r.items].sort((a, b) => a.position - b.position),
+    events: Object.fromEntries(r.events.map((e) => [e.status, e.at])),
+  };
+}
+
+export function useOrders() {
+  const qc = useQueryClient();
+
+  // Realtime: cualquier cambio en pedidos refresca la lista en todos los dispositivos.
+  useEffect(() => {
+    const channel = supabase
+      .channel('orders-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        void qc.invalidateQueries({ queryKey: qk.orders });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [qc]);
+
+  return useQuery({
+    queryKey: qk.orders,
+    queryFn: async (): Promise<Order[]> => {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*, items:order_items(name, unit, qty, unit_price, subtotal, breakdown, position), events:order_status_events(status, at)')
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return (data as unknown as OrderRow[]).map(mapOrder);
+    },
+  });
+}
+
+export function useAudit(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.audit,
+    enabled,
+    queryFn: async (): Promise<AuditEntry[]> => {
+      const { data, error } = await supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data as AuditEntry[];
+    },
+  });
+}
+
+export function useSecurityStatus(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.security,
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('staff_security_status');
+      if (error) throw error;
+      return z.object({ pins_are_default: z.boolean() }).nullable().parse(data);
+    },
+  });
+}
+
+export function useTrackOrder(folio: number, code: string) {
+  return useQuery({
+    queryKey: qk.track(folio, code),
+    enabled: Number.isInteger(folio) && folio > 0 && /^[A-Z0-9]{4}$/.test(code),
+    queryFn: async (): Promise<TrackedOrder | null> => {
+      const { data, error } = await supabase.rpc('track_order', { p_folio: folio, p_code: code });
+      if (error) throw error;
+      if (!data) return null;
+      const parsed = trackedSchema.parse(data);
+      return { ...parsed, events: parsed.events as TrackedOrder['events'] };
+    },
+    refetchInterval: 20_000,
+    retry: false,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Mutaciones
+// ---------------------------------------------------------------------------
+export interface NewOrderInput {
+  customer_name: string;
+  customer_phone: string;
+  service_type: ServiceType;
+  delivery_fee: number;
+  delivery_date: string;
+  delivery_time: string;
+  items: { service_id: string; qty: number }[];
+  discount_key: DiscountKey;
+  payment_status: PaymentStatus;
+  advance_paid: number;
+  customer_notes: string;
+  internal_notes: string;
+}
+
+export function useCreateOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: NewOrderInput) => {
+      const { data, error } = await supabase.rpc('create_order', { p_input: input });
+      if (error) throw error;
+      return z.object({ id: z.string(), folio: z.number(), code: z.string() }).parse(data);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.orders });
+      void qc.invalidateQueries({ queryKey: qk.settings });
+    },
+  });
+}
+
+export function useSetOrderStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: OrderStatus }) => {
+      const { error } = await supabase.rpc('set_order_status', { p_order_id: id, p_status: status });
+      if (error) throw error;
+    },
+    onMutate: async ({ id, status }) => {
+      await qc.cancelQueries({ queryKey: qk.orders });
+      const prev = qc.getQueryData<Order[]>(qk.orders);
+      qc.setQueryData<Order[]>(qk.orders, (list) =>
+        list?.map((o) => (o.id === id ? { ...o, status, events: { ...o.events, [status]: new Date().toISOString() } } : o)),
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(qk.orders, ctx.prev),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.orders }),
+  });
+}
+
+export function useSetOrderPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status, advance }: { id: string; status: PaymentStatus; advance: number }) => {
+      const { error } = await supabase.rpc('set_order_payment', { p_order_id: id, p_status: status, p_advance: advance });
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.orders }),
+  });
+}
+
+export function useDeleteOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('delete_order', { p_order_id: id });
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.orders }),
+  });
+}
+
+export type ServiceInput = Omit<Service, 'id' | 'sort_order'> & { id?: string };
+
+export function useSaveService() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...row }: ServiceInput) => {
+      const payload = { ...row, extra_100g: row.unit === 'kg' ? row.extra_100g : null };
+      const { error } = id
+        ? await supabase.from('services').update(payload).eq('id', id)
+        : await supabase.from('services').insert({ ...payload, sort_order: 999 });
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.services }),
+  });
+}
+
+export function useDeleteService() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('services').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.services }),
+  });
+}
+
+export function useRestoreCatalog() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('restore_default_catalog');
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.services }),
+  });
+}
+
+export function useSaveSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (patch: Partial<Omit<Settings, 'id'>>) => {
+      const { error } = await supabase.from('settings').update(patch).eq('id', 1);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.settings });
+      void qc.invalidateQueries({ queryKey: qk.publicSettings });
+    },
+  });
+}
+
+export function useSetPins() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ employee, admin }: { employee: string; admin: string }) => {
+      const { error } = await supabase.rpc('set_staff_pins', { p_employee_pin: employee, p_admin_pin: admin });
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.security }),
+  });
+}

@@ -1,0 +1,53 @@
+import { lazy, Suspense } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { HashRouter, Navigate, Route, Routes } from 'react-router';
+import { AuthProvider } from '../auth/AuthProvider';
+import { ToastProvider } from '../components/Toast';
+import { RequireRole, StaffLayout } from './StaffLayout';
+import { PortalPage } from '../pages/PortalPage';
+import { ClientLookupPage } from '../pages/ClientLookupPage';
+import { TrackPage } from '../pages/TrackPage';
+import { PinPage } from '../pages/PinPage';
+import { LegacyTrackRedirect } from './LegacyTrackRedirect';
+
+// Las pantallas del personal se cargan bajo demanda: el cliente que rastrea su pedido no las descarga.
+const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
+const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const SummaryPage = lazy(() => import('../pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
+const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 15_000, refetchOnWindowFocus: true, retry: 1 },
+  },
+});
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <AuthProvider>
+          <HashRouter>
+            <LegacyTrackRedirect />
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/" element={<PortalPage />} />
+                <Route path="/cliente" element={<ClientLookupPage />} />
+                <Route path="/seguimiento/:folio/:code" element={<TrackPage />} />
+                <Route path="/acceso/:role" element={<PinPage />} />
+                <Route path="/app" element={<RequireRole roles={['employee', 'admin']}><StaffLayout /></RequireRole>}>
+                  <Route index element={<Navigate to="nueva" replace />} />
+                  <Route path="nueva" element={<NewOrderPage />} />
+                  <Route path="pedidos" element={<OrdersPage />} />
+                  <Route path="resumen" element={<RequireRole roles={['admin']}><SummaryPage /></RequireRole>} />
+                  <Route path="ajustes" element={<RequireRole roles={['admin']}><SettingsPage /></RequireRole>} />
+                </Route>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </HashRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+}
