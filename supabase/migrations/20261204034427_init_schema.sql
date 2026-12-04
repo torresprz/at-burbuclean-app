@@ -1,3 +1,18 @@
+-- =====================================================================
+-- 0. Limpieza del esquema anterior (versión con PIN en cada llamada).
+--    Decisión: empezar de cero; los datos previos no se migran.
+-- =====================================================================
+drop view if exists public.public_prices;
+drop function if exists public.create_order_with_pin(text, text, text, text, boolean, boolean, text, numeric, jsonb, numeric, numeric, numeric, text, date);
+drop function if exists public.get_orders_with_pin(text);
+drop function if exists public.track_order(text);
+drop function if exists public.update_order_status_with_pin(text, uuid, text, text, numeric);
+drop function if exists public.update_settings_with_pin(text, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, text, text);
+drop function if exists public.verify_pin(text, text);
+drop table if exists public.orders cascade;
+drop table if exists public.business_settings cascade;
+drop function if exists public.set_updated_at();
+
 -- =============================================================================
 -- Burbuclean — esquema inicial
 --   * Todo acceso de escritura a pedidos pasa por funciones RPC que validan rol
@@ -504,7 +519,7 @@ $$;
 create function private.default_catalog()
 returns table (category text, name text, price numeric, unit public.service_unit, extra_100g numeric, sort_order integer)
 language sql immutable set search_path = '' as $$
-  select c.category, c.name, c.price, c.unit::public.service_unit, c.extra_100g, c.ord::integer
+  select c.category, c.name, c.price, c.unit::public.service_unit, c.extra_100g, (row_number() over ())::integer
   from (values
     ('Lavado por Kilo','Lavado por kilo',26,'kg',null::numeric),
     ('Lavado por Kilo','Lavado por kilo – Exprés',35,'kg',3.80),
@@ -565,7 +580,7 @@ language sql immutable set search_path = '' as $$
     ('Calzado y Especiales','Desmanchado básico',15,'pza',null),
     ('Calzado y Especiales','Desmanchado intensivo',30,'pza',null),
     ('Calzado y Especiales','Teñido de prendas',80,'pza',null)
-  ) with ordinality as c(category, name, price, unit, extra_100g, ord)
+  ) as c(category, name, price, unit, extra_100g)
 $$;
 
 create function public.restore_default_catalog() returns void
