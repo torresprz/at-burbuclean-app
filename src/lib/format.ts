@@ -1,12 +1,10 @@
+import { formatPhone } from './phone';
 export function fmtMoney(n: number | null | undefined): string {
   return '$' + (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function fmtPhone(raw: string | null | undefined): string {
-  const d = String(raw ?? '').replace(/\D/g, '');
-  if (d.length === 10) return `${d.slice(0, 2)} ${d.slice(2, 6)} ${d.slice(6)}`;
-  return raw ?? '';
-}
+/** @see formatPhone — se mantiene el nombre por compatibilidad. */
+export const fmtPhone = formatPhone;
 
 export function fmtDateLabel(dateStr: string | null | undefined, timeStr?: string | null): string {
   if (!dateStr) return 'Por confirmar';
@@ -32,4 +30,17 @@ export function todayISO(offsetDays = 0): string {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** "hoy", "ayer", "hace 3 días", "hace 2 meses". */
+export function fmtRelative(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return 'hoy';
+  if (days === 1) return 'ayer';
+  if (days < 30) return `hace ${days} días`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return months === 1 ? 'hace 1 mes' : `hace ${months} meses`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? 'hace 1 año' : `hace ${years} años`;
 }

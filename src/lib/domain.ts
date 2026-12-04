@@ -151,6 +151,15 @@ export interface Settings extends PublicSettings {
   next_folio: number;
 }
 
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  notes: string;
+  orders_count: number;
+  last_order_at: string | null;
+}
+
 export interface AuditEntry {
   id: number;
   at: string;

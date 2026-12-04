@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { AccessAdmin } from './settings/AccessAdmin';
+import { CustomersAdmin } from './settings/CustomersAdmin';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
@@ -19,28 +20,31 @@ import { CATEGORIES, type Category, type Service, type ServiceUnit, type Setting
 import { fmtMoney } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
-type Sub = 'catalog' | 'business' | 'access';
+type Sub = 'catalog' | 'customers' | 'business' | 'access';
+
+const OWNER_TABS = [['catalog', 'Catálogo'], ['customers', 'Clientes'], ['business', 'Negocio'], ['access', 'Accesos']] as const;
+const ADMIN_TABS = [['catalog', 'Catálogo'], ['customers', 'Clientes']] as const;
 
 export function SettingsPage() {
   const { role } = useAuth();
   const isOwner = role === 'owner';
+  const tabs = isOwner ? OWNER_TABS : ADMIN_TABS;
   const [sub, setSub] = useState<Sub>('catalog');
-  // El Administrador solo edita el catálogo; negocio, banco y accesos son del Propietario.
-  const current: Sub = isOwner ? sub : 'catalog';
+  // Negocio, banco y accesos son del Propietario; el Administrador ve catálogo y clientes.
+  const current: Sub = tabs.some(([k]) => k === sub) ? sub : 'catalog';
   return (
     <>
       <div>
         <h1 className="h1">Ajustes</h1>
-        <p className="subtext">{isOwner ? 'Catálogo, negocio, banco y accesos' : 'Catálogo de servicios y precios'}</p>
+        <p className="subtext">{isOwner ? 'Catálogo, clientes, negocio y accesos' : 'Catálogo de servicios y clientes'}</p>
       </div>
-      {isOwner && (
-        <div className="seg seg-3" role="tablist">
-          {([['catalog', 'Catálogo'], ['business', 'Negocio'], ['access', 'Accesos']] as const).map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={current === k} className={'seg-btn' + (current === k ? ' active' : '')} onClick={() => setSub(k)}>{label}</button>
-          ))}
-        </div>
-      )}
+      <div className={'seg ' + (isOwner ? 'seg-4' : 'seg-2')} role="tablist">
+        {tabs.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={current === k} className={'seg-btn' + (current === k ? ' active' : '')} onClick={() => setSub(k)}>{label}</button>
+        ))}
+      </div>
       {current === 'catalog' && <CatalogAdmin canRestore={isOwner} />}
+      {current === 'customers' && <CustomersAdmin />}
       {current === 'business' && <BusinessAdmin />}
       {current === 'access' && <AccessAdmin />}
     </>
