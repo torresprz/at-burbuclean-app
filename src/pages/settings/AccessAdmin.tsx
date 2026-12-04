@@ -324,7 +324,7 @@ function MemberForm({ member, onClose, onCreated }: { member: StaffMember | null
             ))}
           </div>
           <p className="subtext" style={{ fontSize: 11.5, marginTop: 6 }}>
-            {role === 'admin' ? 'Ve todo, elimina pedidos y edita precios. No ve negocio, banco ni accesos.' : 'Crea notas, mueve etapas, registra pagos y avisa por WhatsApp.'}
+            {role === 'admin' ? 'Ve todo, elimina órdenes y edita precios. No ve negocio, banco ni accesos.' : 'Crea órdenes, mueve etapas, registra pagos y avisa por WhatsApp.'}
           </p>
         </div>
       )}

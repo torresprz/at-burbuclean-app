@@ -37,7 +37,7 @@ function PaymentForm({ order, onClose }: { order: Order; onClose: () => void }) 
   return (
     <form onSubmit={submit} className="stack-sm">
       <SheetHeader title={`Actualizar pago #${order.folio}`} onClose={onClose} />
-      <p className="subtext">Total del pedido: <strong className="mono">{fmtMoney(order.total)}</strong></p>
+      <p className="subtext">Total de la orden: <strong className="mono">{fmtMoney(order.total)}</strong></p>
       <div className="field">
         <label className="label" htmlFor="pm-status">Estado de pago</label>
         <select id="pm-status" className="select" value={status} onChange={(e) => setStatus(e.target.value as PaymentStatus)}>

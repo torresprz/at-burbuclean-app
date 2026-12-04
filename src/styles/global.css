@@ -1503,3 +1503,8 @@ img {
   [data-theme='dark'] .glass, [data-theme='dark'] .top-bar, [data-theme='dark'] .modal-sheet { background: #121212; }
   [data-theme='dark'] .toast { background: #262626; }
 }
+
+/* Buscador de cliente + botón "Nuevo" */
+.combo-row { display: flex; gap: 8px; align-items: stretch; }
+.combo-row > .combo { flex: 1; min-width: 0; }
+.combo-new-btn { min-height: 48px; padding: 0 14px; border-radius: 14px; flex-shrink: 0; }

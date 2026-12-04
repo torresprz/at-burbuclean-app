@@ -55,7 +55,7 @@ export function OrdersPage() {
     if (!toDelete) return;
     deleteOrder.mutate(toDelete.id, {
       onSuccess: () => {
-        toast('Pedido eliminado');
+        toast('Orden eliminada');
         setToDelete(null);
       },
       onError: (err) => toast(errorMessage(err), true),
@@ -65,15 +65,15 @@ export function OrdersPage() {
   return (
     <>
       <PageHeader
-        title="Pedidos"
-        hint={active === 1 ? '1 pedido en proceso' : `${active} pedidos en proceso`}
+        title="Órdenes"
+        hint={active === 1 ? '1 orden en proceso' : `${active} órdenes en proceso`}
         action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/app/nueva')}><Icon.plus /> <span>Nuevo</span></button>}
       />
 
       <div className="stack-sm">
         <div className="combo">
           <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
-          <input type="search" className="input combo-input search-elevated" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cliente, folio o clave" aria-label="Buscar pedidos" />
+          <input type="search" className="input combo-input search-elevated" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cliente, folio o clave" aria-label="Buscar órdenes" />
         </div>
         <div className="chip-scroll" role="group" aria-label="Filtrar por etapa">
           {(['todos', ...STAGES] as Filter[]).map((st) => (
@@ -86,8 +86,8 @@ export function OrdersPage() {
 
       <div className="stack-sm">
         {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 150 }} /></div>)}
-        {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar los pedidos.')}</div>}
-        {!isLoading && !error && !list.length && <div className="card empty-state">{search || filter !== 'todos' ? 'Ningún pedido coincide con tu búsqueda.' : 'Aún no hay pedidos. Crea el primero desde «Nuevo».'}</div>}
+        {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
+        {!isLoading && !error && !list.length && <div className="card empty-state">{search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nuevo».'}</div>}
         {list.map((o) => {
           const currIdx = STAGES.indexOf(o.status);
           const bal = orderBalance(o);
@@ -115,7 +115,7 @@ export function OrdersPage() {
                 {o.items.map((i) => `${i.qty} ${i.unit} ${i.name}`).join(' · ')}
               </div>
 
-              <div className="stage-grid" role="group" aria-label="Etapa del pedido">
+              <div className="stage-grid" role="group" aria-label="Etapa de la orden">
                 {STAGES.map((st, idx) => {
                   let cls = 'stage-btn';
                   if (idx === currIdx) cls += ` curr-${STATUS_LABEL[st]}`;
@@ -135,7 +135,7 @@ export function OrdersPage() {
                   <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDetail(o)}><Icon.eye /> Ver detalle</button>
                 </div>
                 {isAdminRole(role) && (
-                  <button type="button" className="btn-icon danger" aria-label={`Eliminar pedido #${o.folio}`} onClick={() => setToDelete(o)}><Icon.trash /></button>
+                  <button type="button" className="btn-icon danger" aria-label={`Eliminar orden #${o.folio}`} onClick={() => setToDelete(o)}><Icon.trash /></button>
                 )}
               </div>
             </article>
@@ -148,7 +148,7 @@ export function OrdersPage() {
       <PngSheet order={png} settings={s} onClose={() => setPng(null)} />
       <ConfirmSheet
         open={!!toDelete}
-        title={`¿Eliminar pedido #${toDelete?.folio ?? ''}?`}
+        title={`¿Eliminar orden #${toDelete?.folio ?? ''}?`}
         confirmLabel="Eliminar"
         busy={deleteOrder.isPending}
         onConfirm={confirmDelete}

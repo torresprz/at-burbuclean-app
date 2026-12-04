@@ -35,7 +35,7 @@ export function SummaryPage() {
       </div>
 
       <div className="card stack-sm">
-        <div className="section-title"><span>Pedidos por etapa</span><span>{all.length} en total</span></div>
+        <div className="section-title"><span>Órdenes por etapa</span><span>{all.length} en total</span></div>
         {STAGES.map((st, i) => (
           <div key={st} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ width: 76, fontSize: 12.5, fontWeight: 600, color: 'var(--text-2)' }}>{STATUS_LABEL[st]}</span>

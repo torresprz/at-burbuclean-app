@@ -29,8 +29,8 @@ export const STAGE_DESC: Record<OrderStatus, string> = {
   recibido: 'Tus prendas fueron registradas y etiquetadas en sucursal.',
   lavando: 'Tu ropa está en ciclo de lavado y secado controlado.',
   planchando: 'En proceso de planchado, doblado y empaque final.',
-  listo: 'Tu pedido está terminado y listo para entrega.',
-  entregado: 'Pedido entregado. ¡Gracias por tu preferencia!',
+  listo: 'Tu orden está terminada y lista para entrega.',
+  entregado: 'Orden entregada. ¡Gracias por tu preferencia!',
 };
 
 export const STAGE_COLOR: Record<OrderStatus, string> = {
