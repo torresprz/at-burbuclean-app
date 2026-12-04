@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import {
   CATEGORIES,
   type AuditEntry,
+  type Customer,
   type DiscountKey,
   type Order,
   type OrderItem,
@@ -24,6 +25,7 @@ export const qk = {
   orders: ['orders'] as const,
   audit: ['audit'] as const,
   staff: ['staff-overview'] as const,
+  customers: ['customers'] as const,
   track: (folio: number, code: string) => ['track', folio, code] as const,
 };
 
@@ -181,6 +183,24 @@ export function useOrders() {
   });
 }
 
+/** Directorio completo (cientos de filas): se filtra en el cliente, sin ida y vuelta por tecla. */
+export function useCustomers() {
+  return useQuery({
+    queryKey: qk.customers,
+    staleTime: 60_000,
+    queryFn: async (): Promise<Customer[]> => {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('id, name, phone, notes, orders_count, last_order_at')
+        .order('last_order_at', { ascending: false, nullsFirst: false })
+        .order('name')
+        .limit(5000);
+      if (error) throw error;
+      return data as Customer[];
+    },
+  });
+}
+
 export function useAudit(enabled: boolean) {
   return useQuery({
     queryKey: qk.audit,
@@ -268,6 +288,7 @@ export function useCreateOrder() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.orders });
       void qc.invalidateQueries({ queryKey: qk.settings });
+      void qc.invalidateQueries({ queryKey: qk.customers });
     },
   });
 }
@@ -421,4 +442,35 @@ export const useGenerateRecoveryCodes = () =>
     const { data, error } = await supabase.rpc('generate_recovery_codes');
     if (error) throw error;
     return z.array(z.string()).parse(data);
+  });
+
+function useCustomerMutation<TVars, TResult = void>(fn: (vars: TVars) => Promise<TResult>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.customers });
+      void qc.invalidateQueries({ queryKey: qk.audit });
+    },
+  });
+}
+
+export const useSaveCustomer = () =>
+  useCustomerMutation(async (c: { id: string | null; name: string; phone: string; notes: string }) => {
+    const { data, error } = await supabase.rpc('save_customer', { p_id: c.id, p_name: c.name, p_phone: c.phone, p_notes: c.notes });
+    if (error) throw error;
+    return z.string().parse(data);
+  });
+
+export const useDeleteCustomer = () =>
+  useCustomerMutation(async (id: string) => {
+    const { error } = await supabase.rpc('delete_customer', { p_id: id });
+    if (error) throw error;
+  });
+
+export const useImportCustomers = () =>
+  useCustomerMutation(async (rows: { name: string; phone: string }[]) => {
+    const { data, error } = await supabase.rpc('import_customers', { p_rows: rows });
+    if (error) throw error;
+    return z.object({ inserted: z.number(), existing: z.number(), skipped: z.number() }).parse(data);
   });

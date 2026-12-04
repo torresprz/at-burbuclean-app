@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CustomerPicker } from '../components/CustomerPicker';
+import { normalizePhone } from '../lib/phone';
 import { Icon } from '../components/icons';
 import { OrderDetailSheet } from '../components/OrderDetailSheet';
 import { PngSheet } from '../components/PngSheet';
@@ -31,6 +33,7 @@ interface DraftItem {
 interface Draft {
   customerName: string;
   customerPhone: string;
+  customerId: string | null;
   serviceType: ServiceType;
   deliveryFee: string;
   deliveryDate: string;
@@ -49,6 +52,7 @@ interface Draft {
 const blankDraft = (): Draft => ({
   customerName: '',
   customerPhone: '',
+  customerId: null,
   serviceType: 'mostrador',
   deliveryFee: '',
   deliveryDate: todayISO(1),
@@ -156,7 +160,7 @@ export function NewOrderPage() {
     createOrder.mutate(
       {
         customer_name: d.customerName.trim(),
-        customer_phone: d.customerPhone.replace(/\D/g, ''),
+        customer_phone: normalizePhone(d.customerPhone),
         service_type: d.serviceType,
         delivery_fee: Number(d.deliveryFee) || 0,
         delivery_date: d.deliveryDate,
@@ -194,14 +198,10 @@ export function NewOrderPage() {
       {/* 1. Cliente y entrega */}
       <div className="card stack-sm">
         <div className="section-title"><span>1. Cliente y entrega</span></div>
-        <div className="field">
-          <label className="label" htmlFor="dn-name">Nombre del cliente *</label>
-          <input id="dn-name" type="text" className="input" maxLength={120} value={d.customerName} onChange={(e) => set('customerName', e.target.value)} placeholder="Ej. Laura Gómez" />
-        </div>
-        <div className="field">
-          <label className="label" htmlFor="dn-phone">WhatsApp del cliente</label>
-          <input id="dn-phone" type="tel" inputMode="numeric" className="input mono" maxLength={15} value={d.customerPhone} onChange={(e) => set('customerPhone', e.target.value)} placeholder="55 1234 5678" />
-        </div>
+        <CustomerPicker
+          value={{ name: d.customerName, phone: d.customerPhone, customerId: d.customerId }}
+          onChange={(v) => setDraft((prev) => ({ ...prev, customerName: v.name, customerPhone: v.phone, customerId: v.customerId }))}
+        />
         <div className="field">
           <span className="label">Modalidad</span>
           <div className="seg seg-2">
