@@ -12,7 +12,6 @@ import { DEFAULT_PUBLIC_SETTINGS, useDeleteOrder, useOrders, usePublicSettings, 
 import { PAYMENT_LABEL, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, STATUS_SHORT, orderBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
-import { buildWaText, waUrl } from '../lib/whatsapp';
 
 type Filter = 'todos' | OrderStatus;
 
@@ -130,8 +129,7 @@ export function OrdersPage() {
 
               <div className="row-wrap order-actions">
                 <div className="row-wrap">
-                  <a href={waUrl(o.customer_phone, buildWaText(o, s))} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-xs"><Icon.wa /> WhatsApp</a>
-                  <button type="button" className="btn btn-ghost btn-xs" onClick={() => setPng(o)}><Icon.image /> Nota</button>
+                  <button type="button" className="btn btn-wa btn-xs" onClick={() => setPng(o)}><Icon.wa /> Enviar nota</button>
                   <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDetail(o)}><Icon.eye /> Ver detalle</button>
                 </div>
                 {isAdminRole(role) && (

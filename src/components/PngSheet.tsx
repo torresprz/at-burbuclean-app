@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PublicSettings, ReceiptOrder } from '../lib/domain';
 import { generateReceiptPng, type PngAsset } from '../lib/receiptPng';
+import { sendNote } from '../lib/sendNote';
 import { Icon } from './icons';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
@@ -40,18 +41,13 @@ export function PngSheet({ order, settings, onClose }: Props) {
     toast('Descarga iniciada');
   };
 
-  const share = async () => {
-    if (!asset || !order) return;
-    const file = new File([asset.blob], asset.filename, { type: 'image/png' });
-    try {
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        await navigator.share({ files: [file], title: `Nota #${order.folio} — ${settings.short_name}` });
-        return;
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-    }
-    toast('Tu navegador no permite compartir archivos. Mantén presionada la imagen para guardarla.', true);
+  // Solo la imagen: sin título ni texto (WhatsApp lo agregaría como mensaje).
+  const share = () => {
+    if (!asset) return;
+    void sendNote({ blob: asset.blob, filename: asset.filename }).then((r) => {
+      if (r === 'unsupported') toast('Tu navegador no permite compartir archivos. Mantén presionada la imagen para guardarla.', true);
+      else if (r === 'failed') toast('No se pudo compartir la nota', true);
+    });
   };
 
   const copy = async () => {
@@ -77,8 +73,8 @@ export function PngSheet({ order, settings, onClose }: Props) {
             {asset ? <img className="png-img" src={asset.dataUrl} alt={`Nota #${order.folio}`} /> : <div className="skeleton" style={{ width: '100%', height: 420 }} />}
           </div>
           <div className="stack-xs">
+            <button type="button" className="btn btn-wa btn-full" disabled={!asset} onClick={share}><Icon.wa /> <span>Enviar nota por WhatsApp</span></button>
             <button type="button" className="btn btn-primary btn-full" disabled={!asset} onClick={download}><Icon.download /> <span>Descargar imagen</span></button>
-            <button type="button" className="btn btn-wa btn-full" disabled={!asset} onClick={share}><Icon.share /> <span>Compartir</span></button>
             <button type="button" className="btn btn-sky btn-full" disabled={!asset} onClick={copy}><Icon.copy /> <span>Copiar imagen</span></button>
           </div>
         </div>
