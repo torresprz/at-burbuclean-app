@@ -33,6 +33,11 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
         <div className="stack-sm">
           <SheetHeader title={newlySaved ? 'Pedido creado' : `Pedido #${order.folio}`} onClose={onClose} />
           <ReceiptCard order={order} settings={settings} showInternal />
+          {order.created_by_name && (
+            <div className="subtext" style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+              <Icon.user /> Atendió: <strong style={{ color: 'var(--text-2)' }}>{order.created_by_name}</strong>
+            </div>
+          )}
           <div className="stack-xs">
             <button type="button" className="btn btn-primary btn-full" onClick={() => onOpenPng(order)}>
               <Icon.image /> <span>Ver nota en imagen</span>
