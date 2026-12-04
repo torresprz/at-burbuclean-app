@@ -144,10 +144,13 @@ function mapOrder(r: OrderRow): Order {
   };
 }
 
-export function useOrders() {
+/**
+ * Realtime: cualquier cambio en pedidos refresca la lista en todos los dispositivos.
+ * Montar UNA sola vez (StaffLayout): un canal con el mismo nombre no admite
+ * registrar callbacks después de `subscribe()`.
+ */
+export function useOrdersRealtime() {
   const qc = useQueryClient();
-
-  // Realtime: cualquier cambio en pedidos refresca la lista en todos los dispositivos.
   useEffect(() => {
     const channel = supabase
       .channel('orders-changes')
@@ -159,7 +162,9 @@ export function useOrders() {
       void supabase.removeChannel(channel);
     };
   }, [qc]);
+}
 
+export function useOrders() {
   return useQuery({
     queryKey: qk.orders,
     queryFn: async (): Promise<Order[]> => {
