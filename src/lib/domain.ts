@@ -120,6 +120,7 @@ export interface Order extends ReceiptOrder {
   internal_notes: string;
   discount_pct: number;
   created_by: StaffRole | null;
+  created_by_name: string;
   created_at: string;
   updated_at: string;
   events: Partial<Record<OrderStatus, string>>;
