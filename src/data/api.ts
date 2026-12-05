@@ -246,7 +246,7 @@ export function useStaffOverview(enabled: boolean) {
 export function useTrackOrder(folio: number, code: string) {
   return useQuery({
     queryKey: qk.track(folio, code),
-    enabled: Number.isInteger(folio) && folio > 0 && /^[A-Z0-9]{4}$/.test(code),
+    enabled: Number.isInteger(folio) && folio > 0 && /^([A-Z0-9]{4}|[A-Z0-9]{6})$/.test(code),
     queryFn: async (): Promise<TrackedOrder | null> => {
       const { data, error } = await supabase.rpc('track_order', { p_folio: folio, p_code: code });
       if (error) throw error;

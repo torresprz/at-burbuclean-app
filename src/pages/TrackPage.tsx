@@ -36,7 +36,7 @@ export function TrackPage() {
       <div className="card" style={{ textAlign: 'center', padding: '28px 16px' }}>
         <h2 className="h2">{error ? 'No pudimos consultar tu orden' : 'Orden no encontrada'}</h2>
         <p className="subtext" style={{ marginBottom: 14 }}>
-          {error ? errorMessage(error) : 'Revisa tu número de folio y clave de 4 caracteres.'}
+          {error ? errorMessage(error) : 'Revisa tu número de folio y clave.'}
         </p>
         <button type="button" className="btn btn-primary btn-full" onClick={() => navigate('/cliente')}>Volver</button>
       </div>

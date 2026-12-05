@@ -20,7 +20,7 @@ export function ClientLookupPage() {
         <div className="card stack-md">
           <div>
             <h2 className="h2">Rastrear mi orden</h2>
-            <p className="subtext">Ingresa el folio y la clave de 4 caracteres de tu nota.</p>
+            <p className="subtext">Ingresa el folio y la clave de tu nota.</p>
           </div>
           <form onSubmit={submit} className="stack-sm">
             <div className="field">
