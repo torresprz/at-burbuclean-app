@@ -192,6 +192,9 @@ export type Database = {
       orders: {
         Row: {
           advance_paid: number
+          cancel_reason: string
+          cancelled_at: string | null
+          cancelled_by_name: string
           code: string
           created_at: string
           created_by: Database["public"]["Enums"]["staff_role"] | null
@@ -220,6 +223,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           advance_paid?: number
+          cancel_reason?: string
+          cancelled_at?: string | null
+          cancelled_by_name?: string
           code: string
           created_at?: string
           created_by?: Database["public"]["Enums"]["staff_role"] | null
@@ -247,6 +253,9 @@ export type Database = {
         }
         Update: {
           advance_paid?: number
+          cancel_reason?: string
+          cancelled_at?: string | null
+          cancelled_by_name?: string
           code?: string
           created_at?: string
           created_by?: Database["public"]["Enums"]["staff_role"] | null
@@ -379,9 +388,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cancel_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
       create_order: { Args: { p_input: Json }; Returns: Json }
       delete_customer: { Args: { p_id: string }; Returns: undefined }
-      delete_order: { Args: { p_order_id: string }; Returns: undefined }
       generate_recovery_codes: {
         Args: Record<PropertyKey, never>
         Returns: string[]
