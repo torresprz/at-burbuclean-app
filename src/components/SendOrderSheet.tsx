@@ -14,7 +14,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Paso 2 del pedido: revisar la nota y deslizar para enviarla al cliente. */
+/** Paso 2 de la orden: revisar la nota y deslizar para enviarla al cliente. */
 export function SendOrderSheet({ order, settings, onClose }: Props) {
   const toast = useToast();
   const [asset, setAsset] = useState<PngAsset | null>(null);

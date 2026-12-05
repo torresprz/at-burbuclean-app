@@ -32,7 +32,7 @@ export function StaffLayout() {
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
-  const tabs = isAdmin ? ['/app/nueva', '/app/pedidos', '/app/resumen', '/app/ajustes', '/app/cuenta'] : ['/app/nueva', '/app/pedidos', '/app/cuenta'];
+  const tabs = isAdmin ? ['/app/nueva', '/app/ordenes', '/app/resumen', '/app/ajustes', '/app/cuenta'] : ['/app/nueva', '/app/ordenes', '/app/cuenta'];
   const activeIndex = tabs.findIndex((t) => pathname.startsWith(t));
 
   const item = (to: string, icon: ReactNode, label: string, badge = 0) => (
@@ -50,8 +50,8 @@ export function StaffLayout() {
         <nav className={'bottom-nav glass ' + (isAdmin ? 'cols-5' : 'cols-3')} aria-label="Menú principal"
           data-active={activeIndex} style={{ '--active': Math.max(activeIndex, 0) } as CSSProperties}>
           <span className="nav-lens" aria-hidden="true" />
-          {item('/app/nueva', <Icon.note />, 'Nuevo')}
-          {item('/app/pedidos', <Icon.list />, 'Órdenes', active)}
+          {item('/app/nueva', <Icon.note />, 'Nueva')}
+          {item('/app/ordenes', <Icon.list />, 'Órdenes', active)}
           {isAdmin && item('/app/resumen', <Icon.chart />, 'Resumen')}
           {isAdmin && item('/app/ajustes', <Icon.cog />, 'Ajustes')}
           {item('/app/cuenta', <Icon.user />, 'Cuenta')}

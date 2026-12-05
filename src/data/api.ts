@@ -155,7 +155,7 @@ function mapOrder(r: OrderRow): Order {
 }
 
 /**
- * Realtime: cualquier cambio en pedidos refresca la lista en todos los dispositivos.
+ * Realtime: cualquier cambio en órdenes refresca la lista en todos los dispositivos.
  * Montar UNA sola vez (StaffLayout): un canal con el mismo nombre no admite
  * registrar callbacks después de `subscribe()`.
  */

@@ -43,7 +43,7 @@ export function CustomerPicker({ value, onChange, label = 'Nombre', placeholder 
 
   const selected = value.customerId ? customers.find((c) => c.id === value.customerId) : undefined;
   const query = value.name;
-  // Sin texto: solo clientes con pedidos (la lista ya viene ordenada por última visita).
+  // Sin texto: solo clientes con órdenes (la lista ya viene ordenada por última visita).
   const results = useMemo(
     () => (query.trim() ? searchCustomers(customers, query, MAX_RESULTS) : customers.filter((c) => c.last_order_at).slice(0, MAX_RESULTS)),
     [customers, query],

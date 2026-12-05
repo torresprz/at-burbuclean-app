@@ -105,7 +105,7 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
           onError: (e) => toast(errorMessage(e), true),
         })}
       >
-        Se quitará <strong>{toDelete?.name}</strong> del catálogo. Las notas existentes no cambian.
+        Se quitará <strong>{toDelete?.name}</strong> del catálogo. Las órdenes existentes no cambian.
       </ConfirmSheet>
       <ConfirmSheet
         open={confirmRestore}
@@ -118,7 +118,7 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
           onError: (e) => toast(errorMessage(e), true),
         })}
       >
-        Se reemplazarán todos los servicios por los 59 originales. Las notas existentes no cambian.
+        Se reemplazarán todos los servicios por los 59 originales. Las órdenes existentes no cambian.
       </ConfirmSheet>
     </div>
   );

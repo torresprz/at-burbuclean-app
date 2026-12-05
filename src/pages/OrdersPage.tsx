@@ -72,7 +72,7 @@ export function OrdersPage() {
       <PageHeader
         title="Órdenes"
         hint={active === 1 ? '1 orden en proceso' : `${active} órdenes en proceso`}
-        action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/app/nueva')}><Icon.plus /> <span>Nuevo</span></button>}
+        action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/app/nueva')}><Icon.plus /> <span>Nueva</span></button>}
       />
 
       <div className="stack-sm">
@@ -92,7 +92,7 @@ export function OrdersPage() {
       <div className="stack-sm">
         {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 150 }} /></div>)}
         {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
-        {!isLoading && !error && !list.length && <div className="card empty-state">{search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nuevo».'}</div>}
+        {!isLoading && !error && !list.length && <div className="card empty-state">{search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nueva».'}</div>}
         {list.map((o) => {
           const currIdx = STAGES.indexOf(o.status);
           const bal = orderBalance(o);
@@ -159,7 +159,7 @@ export function OrdersPage() {
         onConfirm={confirmCancel}
         onClose={() => setToCancel(null)}
       >
-        <p>La nota de <strong>{toCancel?.customer_name}</strong> saldrá de la lista y del resumen. Se conserva su folio y queda en la bitácora.</p>
+        <p>La orden de <strong>{toCancel?.customer_name}</strong> saldrá de la lista y del resumen. Se conserva su folio y queda en la bitácora.</p>
         <label className="label" htmlFor="cancel-reason" style={{ marginTop: 10 }}>Motivo (opcional)</label>
         <input id="cancel-reason" type="text" className="input" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej. Error de captura" />
       </ConfirmSheet>
