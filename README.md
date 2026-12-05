@@ -62,7 +62,7 @@ npx supabase functions deploy staff-auth --no-verify-jwt
 `staff-auth` es pública a propósito (`verify_jwt = false`). La protegen WebAuthn y el bloqueo por intentos, y solo acepta los orígenes de `ALLOWED_ORIGINS`.
 
 **Primer arranque:**
-1. Entra con el PIN temporal del Propietario (`2026`).
+1. Entra con el PIN temporal del Propietario (te lo da quien instaló la app; cámbialo en **Ajustes → Accesos**).
 2. Ve a **Ajustes → Accesos → Vincular este dispositivo**.
 3. Sal y vuelve a entrar con Face ID.
 4. Vincula a las demás personas con su QR.

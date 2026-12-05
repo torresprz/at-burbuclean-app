@@ -11,7 +11,7 @@ export function ClientLookupPage() {
     e.preventDefault();
     const f = folio.replace(/\D/g, '');
     const c = code.trim().toUpperCase();
-    if (f && c.length === 4) navigate(`/seguimiento/${f}/${c}`);
+    if (f && (c.length === 4 || c.length === 6)) navigate(`/seguimiento/${f}/${c}`);
   };
 
   return (
@@ -28,8 +28,8 @@ export function ClientLookupPage() {
               <input id="cl-folio" type="text" inputMode="numeric" autoComplete="off" className="input mono" placeholder="Ej. 1048" value={folio} onChange={(e) => setFolio(e.target.value.replace(/\D/g, ''))} required />
             </div>
             <div className="field">
-              <label className="label" htmlFor="cl-code">Clave de 4 caracteres</label>
-              <input id="cl-code" type="text" maxLength={4} autoComplete="off" autoCapitalize="characters" className="input mono" style={{ textTransform: 'uppercase' }} placeholder="Ej. B8K4" value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())} required minLength={4} />
+              <label className="label" htmlFor="cl-code">Clave de la nota</label>
+              <input id="cl-code" type="text" maxLength={6} autoComplete="off" autoCapitalize="characters" className="input mono" style={{ textTransform: 'uppercase' }} placeholder="Ej. B8K4QX" value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())} required minLength={4} />
             </div>
             <button type="submit" className="btn btn-primary btn-full">Ver mi orden</button>
           </form>
