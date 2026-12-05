@@ -9,7 +9,7 @@ import { PaymentSheet } from '../components/PaymentSheet';
 import { PngSheet } from '../components/PngSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCancelOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
-import { SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, STATUS_SHORT, orderBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
+import { PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, STATUS_SHORT, orderBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
@@ -111,7 +111,7 @@ export function OrdersPage() {
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <div className="mono" style={{ fontSize: 15.5, fontWeight: 800 }}>{fmtMoney(o.total)}</div>
                   <button type="button" className={`pill pill-${o.payment_status}`} style={{ marginTop: 4 }} onClick={() => setPayment(o)}>
-                    {o.payment_status === 'pendiente' ? 'Por cobrar' : o.payment_status === 'anticipo' ? `Saldo ${fmtMoney(bal)}` : 'Pagado'}
+                    {o.payment_status === 'anticipo' ? `Anticipo · Saldo ${fmtMoney(bal)}` : PAYMENT_SHORT[o.payment_status]}
                   </button>
                 </div>
               </div>

@@ -8,7 +8,7 @@ import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices } from '../data/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, todayISO } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
@@ -67,11 +67,7 @@ const blankDraft = (): Draft => ({
 
 const DRAFT_KEY = 'burbuclean-draft';
 const FEE_PRESETS = ['15', '20', '30'];
-const PAYMENTS: { value: PaymentStatus; label: string }[] = [
-  { value: 'pagado', label: 'Pagado' },
-  { value: 'anticipo', label: 'Anticipo' },
-  { value: 'pendiente', label: 'Contra entrega' },
-];
+const PAYMENTS = PAYMENT_STATUSES.map((value) => ({ value, label: PAYMENT_SHORT[value] }));
 const DELIVERY: { value: ServiceType; label: string }[] = [
   { value: 'mostrador', label: 'Sucursal' },
   { value: 'domicilio', label: 'Domicilio' },
@@ -297,7 +293,7 @@ export function NewOrderPage() {
                 <input type="text" inputMode="decimal" className="input mono" aria-label="Monto del anticipo" value={d.advancePaid} placeholder="Monto del anticipo"
                   onChange={(e) => set('advancePaid', onlyNumber(e.target.value, true))} />
               </div>
-              {tot.balance > 0 && <span className="field-help">Saldo por cobrar: <strong className="mono">{fmtMoney(tot.balance)}</strong></span>}
+              {tot.balance > 0 && <span className="field-help">Saldo: <strong className="mono">{fmtMoney(tot.balance)}</strong></span>}
             </>
           )}
           {d.paymentStatus !== 'pendiente' && (
