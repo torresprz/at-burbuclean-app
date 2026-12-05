@@ -36,9 +36,19 @@ export function TrackPage() {
       <div className="card" style={{ textAlign: 'center', padding: '28px 16px' }}>
         <h2 className="h2">{error ? 'No pudimos consultar tu orden' : 'Orden no encontrada'}</h2>
         <p className="subtext" style={{ marginBottom: 14 }}>
-          {error ? errorMessage(error) : 'Revisa tu número de folio y clave de 4 caracteres.'}
+          {error ? errorMessage(error) : 'Revisa tu número de folio y clave.'}
         </p>
         <button type="button" className="btn btn-primary btn-full" onClick={() => navigate('/cliente')}>Volver</button>
+      </div>
+    );
+  } else if (order.cancelled) {
+    body = (
+      <div className="card" style={{ textAlign: 'center', padding: '28px 16px' }}>
+        <h2 className="h2">Esta nota fue cancelada</h2>
+        <p className="subtext" style={{ marginBottom: 14 }}>La orden #{order.folio} ya no está activa. Si tienes dudas, escríbenos.</p>
+        {s.whatsapp && (
+          <a href={`https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, consulto sobre mi orden #${order.folio} (Clave ${order.code}), aparece como cancelada.`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Escribir por WhatsApp</span></a>
+        )}
       </div>
     );
   } else {

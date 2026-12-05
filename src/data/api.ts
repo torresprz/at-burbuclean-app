@@ -75,6 +75,7 @@ const trackedSchema = z.object({
   status: stageEnum,
   created_at: z.string(),
   updated_at: z.string(),
+  cancelled: z.boolean().default(false),
   items: z.array(itemSchema),
   events: z.record(z.string(), z.string()),
 });
@@ -175,6 +176,7 @@ export function useOrders() {
       const { data, error } = await supabase
         .from('orders')
         .select('*, items:order_items(name, unit, qty, unit_price, subtotal, breakdown, position), events:order_status_events(status, at)')
+        .is('cancelled_at', null)
         .order('created_at', { ascending: false })
         .limit(500);
       if (error) throw error;
@@ -246,7 +248,7 @@ export function useStaffOverview(enabled: boolean) {
 export function useTrackOrder(folio: number, code: string) {
   return useQuery({
     queryKey: qk.track(folio, code),
-    enabled: Number.isInteger(folio) && folio > 0 && /^[A-Z0-9]{4}$/.test(code),
+    enabled: Number.isInteger(folio) && folio > 0 && /^([A-Z0-9]{4}|[A-Z0-9]{6})$/.test(code),
     queryFn: async (): Promise<TrackedOrder | null> => {
       const { data, error } = await supabase.rpc('track_order', { p_folio: folio, p_code: code });
       if (error) throw error;
@@ -324,11 +326,11 @@ export function useSetOrderPayment() {
   });
 }
 
-export function useDeleteOrder() {
+export function useCancelOrder() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc('delete_order', { p_order_id: id });
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const { error } = await supabase.rpc('cancel_order', { p_order_id: id, p_reason: reason });
       if (error) throw error;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: qk.orders }),

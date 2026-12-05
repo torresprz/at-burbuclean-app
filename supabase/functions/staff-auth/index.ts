@@ -93,8 +93,8 @@ function sessionIdFromJwt(token: string): string {
 
 interface Member { id: string; display_name: string; role: string; auth_user_id: string | null }
 
-/** Rota la contraseña del usuario técnico de la persona, inicia sesión y registra la sesión. */
-async function issueSession(memberId: string, method: "passkey" | "pin" | "recovery", passkeyId: string | null) {
+/** Rota la contraseña del usuario técnico, inicia sesión y regresa la sesión de Supabase. */
+async function signInMember(memberId: string) {
   const member = await rpc<Member | null>("svc_member", { p_member_id: memberId });
   if (!member) throw new HttpError(403, "Esta cuenta está desactivada.");
 
@@ -114,14 +114,32 @@ async function issueSession(memberId: string, method: "passkey" | "pin" | "recov
   const anon = createClient(SUPABASE_URL, PUBLIC_KEY, clientOpts);
   const { data, error } = await anon.auth.signInWithPassword({ email, password });
   if (error || !data.session) throw error ?? new Error("Sin sesión");
+  return { member, session: data.session };
+}
+
+/** Reintenta signInMember si otro inicio simultáneo de la misma persona
+ *  (p. ej. el PIN compartido) rotó la contraseña o creó el usuario entre pasos. */
+async function signInWithRetry(memberId: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await signInMember(memberId);
+    } catch (err) {
+      if (err instanceof HttpError || attempt >= 3) throw err;
+      await new Promise((r) => setTimeout(r, 100 + Math.random() * 300));
+    }
+  }
+}
+
+async function issueSession(memberId: string, method: "passkey" | "pin" | "recovery", passkeyId: string | null) {
+  const { member, session } = await signInWithRetry(memberId);
 
   await rpc<null>("svc_session_open", {
-    p_session_id: sessionIdFromJwt(data.session.access_token),
+    p_session_id: sessionIdFromJwt(session.access_token),
     p_member_id: member.id, p_passkey_id: passkeyId, p_method: method,
   });
   return {
-    access_token: data.session.access_token,
-    refresh_token: data.session.refresh_token,
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
     display_name: member.display_name,
     role: member.role,
   };
