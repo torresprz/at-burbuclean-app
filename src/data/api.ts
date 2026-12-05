@@ -262,7 +262,7 @@ export function useTrackOrder(folio: number, code: string) {
 // ---------------------------------------------------------------------------
 // Mutaciones
 // ---------------------------------------------------------------------------
-export interface NewOrderInput {
+export type NewOrderInput = {
   customer_name: string;
   customer_phone: string;
   service_type: ServiceType;
@@ -275,7 +275,7 @@ export interface NewOrderInput {
   advance_paid: number;
   customer_notes: string;
   internal_notes: string;
-}
+};
 
 export function useCreateOrder() {
   const qc = useQueryClient();
@@ -457,7 +457,7 @@ function useCustomerMutation<TVars, TResult = void>(fn: (vars: TVars) => Promise
 
 export const useSaveCustomer = () =>
   useCustomerMutation(async (c: { id: string | null; name: string; phone: string; notes: string }) => {
-    const { data, error } = await supabase.rpc('save_customer', { p_id: c.id, p_name: c.name, p_phone: c.phone, p_notes: c.notes });
+    const { data, error } = await supabase.rpc('save_customer', { p_id: c.id as string /* null = cliente nuevo; el generador no marca args nulos */, p_name: c.name, p_phone: c.phone, p_notes: c.notes });
     if (error) throw error;
     return z.string().parse(data);
   });
