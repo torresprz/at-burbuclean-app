@@ -3,6 +3,7 @@
 export type StaffRole = 'employee' | 'admin' | 'owner';
 export type OrderStatus = 'recibido' | 'lavando' | 'planchando' | 'listo' | 'entregado';
 export type PaymentStatus = 'pendiente' | 'anticipo' | 'pagado';
+export type PaymentMethod = 'efectivo' | 'tarjeta' | 'transferencia';
 export type ServiceUnit = 'kg' | 'pza';
 export type ServiceType = 'mostrador' | 'domicilio';
 export type DiscountKey = 'none' | 'loyalty3' | 'loyalty5';
@@ -46,6 +47,33 @@ export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
   anticipo: 'Anticipo',
   pagado: 'Pagado',
 };
+
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['efectivo', 'tarjeta', 'transferencia'];
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  efectivo: 'Efectivo',
+  tarjeta: 'Tarjeta',
+  transferencia: 'Transferencia',
+};
+
+export interface OrderPayment {
+  id: string;
+  amount: number;
+  method: PaymentMethod | null;
+  received_at: string;
+  received_by_name: string;
+  voided_at: string | null;
+  voided_by_name: string;
+}
+
+export interface SalesSummary {
+  sold: number;
+  orders: number;
+  avg_ticket: number;
+  collected: number;
+  by_method: Record<PaymentMethod | 'sin_metodo', number>;
+  pending: number;
+  stages: Partial<Record<OrderStatus, number>>;
+}
 
 export const SERVICE_TYPE_LABEL: Record<ServiceType, string> = {
   mostrador: 'En sucursal',

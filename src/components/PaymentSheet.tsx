@@ -1,60 +1,135 @@
 import { useState } from 'react';
-import { useSetOrderPayment } from '../data/api';
-import { PAYMENT_LABEL, type Order, type PaymentStatus } from '../lib/domain';
-import { fmtMoney } from '../lib/format';
+import { useAuth } from '../auth/AuthProvider';
+import { useAddPayment, useOrderPayments, useVoidPayment } from '../data/api';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, isAdminRole, orderBalance, round2, type Order, type PaymentMethod } from '../lib/domain';
+import { fmtMoney, fmtTimestamp } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
 
+/** Solo dígitos y un punto con hasta 2 decimales. */
+const moneyInput = (v: string) => {
+  const [int, ...rest] = v.replace(/[^\d.]/g, '').split('.');
+  return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int ?? '';
+};
+
 export function PaymentSheet({ order, onClose }: { order: Order | null; onClose: () => void }) {
   return (
-    <Sheet open={!!order} onClose={onClose} label="Actualizar pago">
-      {order && <PaymentForm key={order.id} order={order} onClose={onClose} />}
+    <Sheet open={!!order} onClose={onClose} label="Pagos de la orden">
+      {order && <PaymentPanel key={order.id} order={order} onClose={onClose} />}
     </Sheet>
   );
 }
 
-function PaymentForm({ order, onClose }: { order: Order; onClose: () => void }) {
+function PaymentPanel({ order, onClose }: { order: Order; onClose: () => void }) {
   const toast = useToast();
-  const mutation = useSetOrderPayment();
-  const [status, setStatus] = useState<PaymentStatus>(order.payment_status);
-  const [advance, setAdvance] = useState(order.advance_paid ? String(order.advance_paid) : '');
+  const { role } = useAuth();
+  const { data: payments = [], isLoading } = useOrderPayments(order.id);
+  const add = useAddPayment();
+  const voidPay = useVoidPayment();
+  const balance = orderBalance(order);
+  const [amount, setAmount] = useState(balance > 0 ? String(balance) : '');
+  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [confirmVoid, setConfirmVoid] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    mutation.mutate(
-      { id: order.id, status, advance: Number(advance) || 0 },
-      {
-        onSuccess: () => {
-          toast(`Pago de #${order.folio}: ${PAYMENT_LABEL[status]}`);
-          onClose();
-        },
-        onError: (err) => toast(errorMessage(err), true),
+    const value = round2(Number(amount) || 0);
+    if (value <= 0) return toast('Escribe el monto del pago', true);
+    if (value > balance) return toast(`El pago es mayor al saldo (${fmtMoney(balance)})`, true);
+    if (!method) return toast('Elige el método de pago', true);
+    add.mutate({ orderId: order.id, amount: value, method }, {
+      onSuccess: () => {
+        toast(`Pago de ${fmtMoney(value)} registrado · #${order.folio}`);
+        onClose();
       },
-    );
+      onError: (err) => toast(errorMessage(err), true),
+    });
+  };
+
+  const doVoid = (id: string) => {
+    voidPay.mutate(id, {
+      onSuccess: () => { toast('Pago anulado'); setConfirmVoid(null); },
+      onError: (err) => toast(errorMessage(err), true),
+    });
   };
 
   return (
-    <form onSubmit={submit} className="stack-sm">
-      <SheetHeader title={`Actualizar pago #${order.folio}`} onClose={onClose} />
-      <p className="subtext">Total de la orden: <strong className="mono">{fmtMoney(order.total)}</strong></p>
-      <div className="field">
-        <label className="label" htmlFor="pm-status">Estado de pago</label>
-        <select id="pm-status" className="select" value={status} onChange={(e) => setStatus(e.target.value as PaymentStatus)}>
-          <option value="pendiente">Pendiente</option>
-          <option value="anticipo">Anticipo</option>
-          <option value="pagado">Pagado</option>
-        </select>
+    <div className="stack-sm">
+      <SheetHeader title={`Pagos · Orden #${order.folio}`} subtitle={order.customer_name} onClose={onClose} />
+
+      <div className="stack-xs" style={{ padding: 12, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+        <div className="row-between subtext"><span>Total</span><span className="mono">{fmtMoney(order.total)}</span></div>
+        <div className="row-between subtext"><span>Pagado</span><span className="mono">{fmtMoney(round2(order.total - balance))}</span></div>
+        <div className="row-between" style={{ paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+          <strong>Saldo</strong>
+          <strong className="mono" style={{ color: balance > 0 ? 'var(--warn)' : 'var(--ok)' }}>{fmtMoney(balance)}</strong>
+        </div>
       </div>
-      {status === 'anticipo' && (
-        <div className="field">
-          <label className="label" htmlFor="pm-adv">Anticipo recibido ($ MXN)</label>
-          <input id="pm-adv" type="number" inputMode="decimal" step="0.5" min="0" max={order.total} className="input mono" value={advance} onChange={(e) => setAdvance(e.target.value)} placeholder="Ej. 100" />
+
+      {(isLoading || payments.length > 0) && (
+        <div className="stack-xs">
+          <span className="label">Pagos registrados</span>
+          {isLoading && <div className="skeleton" style={{ height: 44 }} />}
+          {payments.map((p) => {
+            const voided = !!p.voided_at;
+            return (
+              <div key={p.id} className="row-between" style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', gap: 8, opacity: voided ? 0.55 : 1 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+                    <span className="mono" style={{ textDecoration: voided ? 'line-through' : undefined }}>{fmtMoney(p.amount)}</span>
+                    {' · '}{p.method ? PAYMENT_METHOD_LABEL[p.method] : 'Sin especificar'}
+                  </div>
+                  <div className="field-help">
+                    {fmtTimestamp(p.received_at)}{p.received_by_name ? ` · cobró ${p.received_by_name}` : ''}
+                    {voided && ` · Anulado${p.voided_by_name ? ` por ${p.voided_by_name}` : ''}`}
+                  </div>
+                </div>
+                {!voided && isAdminRole(role) && (
+                  confirmVoid === p.id ? (
+                    <button type="button" className="btn btn-danger btn-xs" disabled={voidPay.isPending} onClick={() => doVoid(p.id)}>¿Anular?</button>
+                  ) : (
+                    <button type="button" className="btn btn-ghost btn-xs" onClick={() => setConfirmVoid(p.id)}>Anular</button>
+                  )
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
-      <button type="submit" className="btn btn-primary btn-full" disabled={mutation.isPending}>
-        {mutation.isPending ? 'Guardando…' : 'Guardar estatus de pago'}
-      </button>
-    </form>
+
+      {balance > 0 ? (
+        <form onSubmit={submit} className="stack-sm">
+          <div className="field">
+            <label className="label" htmlFor="pm-amount">Monto recibido</label>
+            <div className="input-affix">
+              <span aria-hidden="true">$</span>
+              <input id="pm-amount" type="text" inputMode="decimal" autoComplete="off" className="input mono" value={amount}
+                onChange={(e) => setAmount(moneyInput(e.target.value))} placeholder="0.00" />
+            </div>
+            {Number(amount) !== balance && (
+              <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setAmount(String(balance))}>
+                Saldo completo · {fmtMoney(balance)}
+              </button>
+            )}
+          </div>
+          <div className="field">
+            <span className="label">Método de pago</span>
+            <div className="seg seg-3" role="group" aria-label="Método de pago">
+              {PAYMENT_METHODS.map((m) => (
+                <button key={m} type="button" className={'seg-btn' + (method === m ? ' active' : '')} aria-pressed={method === m} onClick={() => setMethod(m)}>
+                  {PAYMENT_METHOD_LABEL[m]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button type="submit" className="btn btn-primary btn-full" disabled={add.isPending}>
+            {add.isPending ? 'Guardando…' : `Registrar pago${Number(amount) > 0 ? ` · ${fmtMoney(round2(Number(amount)))}` : ''}`}
+          </button>
+        </form>
+      ) : (
+        <p className="subtext" style={{ textAlign: 'center', color: 'var(--ok)', fontWeight: 700 }}>Orden pagada por completo</p>
+      )}
+    </div>
   );
 }

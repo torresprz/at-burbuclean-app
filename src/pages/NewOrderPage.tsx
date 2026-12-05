@@ -8,7 +8,7 @@ import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices } from '../data/api';
-import { type DiscountKey, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, todayISO } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
@@ -38,6 +38,7 @@ interface Draft {
   items: DraftItem[];
   discountKey: DiscountKey;
   paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod | null;
   advancePaid: string;
   customerNotes: string;
   internalNotes: string;
@@ -58,6 +59,7 @@ const blankDraft = (): Draft => ({
   items: [],
   discountKey: 'none',
   paymentStatus: 'pendiente',
+  paymentMethod: null,
   advancePaid: '',
   customerNotes: '',
   internalNotes: '',
@@ -147,6 +149,8 @@ export function NewOrderPage() {
   const save = () => {
     if (!d.customerName.trim()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return toast('Escribe el nombre del cliente', true); }
     if (!d.items.length) return toast('Agrega al menos un servicio', true);
+    const paysNow = tot.advancePaid > 0;
+    if (paysNow && !d.paymentMethod) return toast('Elige el método de pago', true);
     createOrder.mutate(
       {
         customer_name: d.customerName.trim(),
@@ -158,6 +162,7 @@ export function NewOrderPage() {
         items: d.items.map((i) => ({ service_id: i.service_id, qty: i.qty })),
         discount_key: d.discountKey,
         payment_status: d.paymentStatus,
+        payment_method: paysNow ? d.paymentMethod : null,
         advance_paid: Number(d.advancePaid) || 0,
         customer_notes: d.customerNotes.trim(),
         internal_notes: d.internalNotes.trim(),
@@ -294,6 +299,15 @@ export function NewOrderPage() {
               </div>
               {tot.balance > 0 && <span className="field-help">Saldo por cobrar: <strong className="mono">{fmtMoney(tot.balance)}</strong></span>}
             </>
+          )}
+          {d.paymentStatus !== 'pendiente' && (
+            <div className="seg seg-3" role="group" aria-label="Método de pago">
+              {PAYMENT_METHODS.map((m) => (
+                <button key={m} type="button" className={'seg-btn' + (d.paymentMethod === m ? ' active' : '')} aria-pressed={d.paymentMethod === m} onClick={() => set('paymentMethod', m)}>
+                  {PAYMENT_METHOD_LABEL[m]}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

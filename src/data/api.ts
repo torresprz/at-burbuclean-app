@@ -10,7 +10,10 @@ import {
   type Order,
   type OrderItem,
   type OrderStatus,
+  type OrderPayment,
+  type PaymentMethod,
   type PaymentStatus,
+  type SalesSummary,
   type PublicSettings,
   type Service,
   type ServiceType,
@@ -26,6 +29,8 @@ export const qk = {
   audit: ['audit'] as const,
   staff: ['staff-overview'] as const,
   customers: ['customers'] as const,
+  payments: (orderId: string) => ['payments', orderId] as const,
+  summary: (from: string | null, to: string | null) => ['summary', from, to] as const,
   track: (folio: number, code: string) => ['track', folio, code] as const,
 };
 
@@ -161,6 +166,8 @@ export function useOrdersRealtime() {
       .channel('orders-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
         void qc.invalidateQueries({ queryKey: qk.orders });
+        void qc.invalidateQueries({ queryKey: ['payments'] });
+        void qc.invalidateQueries({ queryKey: ['summary'] });
       })
       .subscribe();
     return () => {
@@ -274,6 +281,7 @@ export type NewOrderInput = {
   items: { service_id: string; qty: number }[];
   discount_key: DiscountKey;
   payment_status: PaymentStatus;
+  payment_method: PaymentMethod | null;
   advance_paid: number;
   customer_notes: string;
   internal_notes: string;
@@ -315,14 +323,63 @@ export function useSetOrderStatus() {
   });
 }
 
-export function useSetOrderPayment() {
+export function useOrderPayments(orderId: string | null) {
+  return useQuery({
+    queryKey: qk.payments(orderId ?? ''),
+    enabled: !!orderId,
+    queryFn: async (): Promise<OrderPayment[]> => {
+      const { data, error } = await supabase
+        .from('order_payments')
+        .select('id, amount, method, received_at, received_by_name, voided_at, voided_by_name')
+        .eq('order_id', orderId!)
+        .order('received_at');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+function usePaymentMutation<T>(fn: (v: T) => Promise<void>) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, status, advance }: { id: string; status: PaymentStatus; advance: number }) => {
-      const { error } = await supabase.rpc('set_order_payment', { p_order_id: id, p_status: status, p_advance: advance });
-      if (error) throw error;
+    mutationFn: fn,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.orders });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
+      void qc.invalidateQueries({ queryKey: ['summary'] });
+      void qc.invalidateQueries({ queryKey: qk.audit });
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.orders }),
+  });
+}
+
+export const useAddPayment = () =>
+  usePaymentMutation(async ({ orderId, amount, method }: { orderId: string; amount: number; method: PaymentMethod }) => {
+    const { error } = await supabase.rpc('add_order_payment', { p_order_id: orderId, p_amount: amount, p_method: method });
+    if (error) throw error;
+  });
+
+export const useVoidPayment = () =>
+  usePaymentMutation(async (paymentId: string) => {
+    const { error } = await supabase.rpc('void_order_payment', { p_payment_id: paymentId });
+    if (error) throw error;
+  });
+
+const money = z.number();
+const summarySchema = z.object({
+  sold: money, orders: z.number(), avg_ticket: money, collected: money, pending: money,
+  by_method: z.object({ efectivo: money, tarjeta: money, transferencia: money, sin_metodo: money }),
+  stages: z.record(z.string(), z.number()),
+});
+
+/** Resumen calculado en el servidor. from/to en ISO; null = sin límite. */
+export function useSalesSummary(from: string | null, to: string | null) {
+  return useQuery({
+    queryKey: qk.summary(from, to),
+    queryFn: async (): Promise<SalesSummary> => {
+      const { data, error } = await supabase.rpc('sales_summary', { p_from: from as string, p_to: to as string });
+      if (error) throw error;
+      return summarySchema.parse(data) as SalesSummary;
+    },
   });
 }
 
