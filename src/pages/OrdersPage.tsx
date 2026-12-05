@@ -8,7 +8,7 @@ import { OrderDetailSheet } from '../components/OrderDetailSheet';
 import { PaymentSheet } from '../components/PaymentSheet';
 import { PngSheet } from '../components/PngSheet';
 import { useToast } from '../components/Toast';
-import { DEFAULT_PUBLIC_SETTINGS, useDeleteOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
+import { DEFAULT_PUBLIC_SETTINGS, useCancelOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
 import { SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, STATUS_SHORT, orderBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
@@ -22,13 +22,14 @@ export function OrdersPage() {
   const { data: s = DEFAULT_PUBLIC_SETTINGS } = usePublicSettings();
   const { data: orders = [], isLoading, error } = useOrders();
   const setStatus = useSetOrderStatus();
-  const deleteOrder = useDeleteOrder();
+  const cancelOrder = useCancelOrder();
 
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('todos');
   const [detail, setDetail] = useState<Order | null>(null);
   const [payment, setPayment] = useState<Order | null>(null);
-  const [toDelete, setToDelete] = useState<Order | null>(null);
+  const [toCancel, setToCancel] = useState<Order | null>(null);
+  const [reason, setReason] = useState('');
   const [png, setPng] = useState<ReceiptOrder | null>(null);
 
   const q = search.trim().toLowerCase();
@@ -50,12 +51,17 @@ export function OrdersPage() {
     );
   };
 
-  const confirmDelete = () => {
-    if (!toDelete) return;
-    deleteOrder.mutate(toDelete.id, {
+  const askCancel = (o: Order) => {
+    setReason('');
+    setToCancel(o);
+  };
+
+  const confirmCancel = () => {
+    if (!toCancel) return;
+    cancelOrder.mutate({ id: toCancel.id, reason }, {
       onSuccess: () => {
-        toast('Orden eliminada');
-        setToDelete(null);
+        toast(`Orden #${toCancel.folio} cancelada`);
+        setToCancel(null);
       },
       onError: (err) => toast(errorMessage(err), true),
     });
@@ -133,7 +139,7 @@ export function OrdersPage() {
                   <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDetail(o)}><Icon.eye /> Ver detalle</button>
                 </div>
                 {isAdminRole(role) && (
-                  <button type="button" className="btn-icon danger" aria-label={`Eliminar orden #${o.folio}`} onClick={() => setToDelete(o)}><Icon.trash /></button>
+                  <button type="button" className="btn-icon danger" aria-label={`Cancelar orden #${o.folio}`} onClick={() => askCancel(o)}><Icon.trash /></button>
                 )}
               </div>
             </article>
@@ -145,14 +151,17 @@ export function OrdersPage() {
       <PaymentSheet order={payment} onClose={() => setPayment(null)} />
       <PngSheet order={png} settings={s} onClose={() => setPng(null)} />
       <ConfirmSheet
-        open={!!toDelete}
-        title={`¿Eliminar orden #${toDelete?.folio ?? ''}?`}
-        confirmLabel="Eliminar"
-        busy={deleteOrder.isPending}
-        onConfirm={confirmDelete}
-        onClose={() => setToDelete(null)}
+        open={!!toCancel}
+        title={`¿Cancelar orden #${toCancel?.folio ?? ''}?`}
+        confirmLabel="Cancelar orden"
+        cancelLabel="Volver"
+        busy={cancelOrder.isPending}
+        onConfirm={confirmCancel}
+        onClose={() => setToCancel(null)}
       >
-        Se borrará la nota de <strong>{toDelete?.customer_name}</strong>. Esta acción no se puede deshacer.
+        <p>La nota de <strong>{toCancel?.customer_name}</strong> saldrá de la lista y del resumen. Se conserva su folio y queda en la bitácora.</p>
+        <label className="label" htmlFor="cancel-reason" style={{ marginTop: 10 }}>Motivo (opcional)</label>
+        <input id="cancel-reason" type="text" className="input" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej. Error de captura" />
       </ConfirmSheet>
     </>
   );

@@ -132,6 +132,7 @@ export interface TrackedOrder extends ReceiptOrder {
   id: string;
   created_at: string;
   updated_at: string;
+  cancelled: boolean;
   events: Partial<Record<OrderStatus, string>>;
 }
 
