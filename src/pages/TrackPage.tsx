@@ -26,7 +26,7 @@ export function TrackPage() {
   const { data: order, isLoading, error } = useTrackOrder(folio, code);
   const [pngOrder, setPngOrder] = useState<TrackedOrder | null>(null);
 
-  const exit = () => navigate(adminPreview ? '/app/pedidos' : '/');
+  const exit = () => navigate(adminPreview ? '/app/ordenes' : '/');
 
   let body;
   if (isLoading) {
@@ -44,7 +44,7 @@ export function TrackPage() {
   } else if (order.cancelled) {
     body = (
       <div className="card" style={{ textAlign: 'center', padding: '28px 16px' }}>
-        <h2 className="h2">Esta nota fue cancelada</h2>
+        <h2 className="h2">Esta orden fue cancelada</h2>
         <p className="subtext" style={{ marginBottom: 14 }}>La orden #{order.folio} ya no está activa. Si tienes dudas, escríbenos.</p>
         {s.whatsapp && (
           <a href={`https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, consulto sobre mi orden #${order.folio} (Clave ${order.code}), aparece como cancelada.`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Escribir por WhatsApp</span></a>

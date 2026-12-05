@@ -13,7 +13,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { EnrollPage } from '../pages/EnrollPage';
 import { LegacyTrackRedirect } from './LegacyTrackRedirect';
 
-// Las pantallas del personal se cargan bajo demanda: el cliente que rastrea su pedido no las descarga.
+// Las pantallas del personal se cargan bajo demanda: el cliente que rastrea su orden no las descarga.
 const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const SummaryPage = lazy(() => import('../pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
@@ -45,7 +45,8 @@ export function App() {
                 <Route path="/app" element={<RequireRole roles={['employee', 'admin', 'owner']}><StaffLayout /></RequireRole>}>
                   <Route index element={<Navigate to="nueva" replace />} />
                   <Route path="nueva" element={<NewOrderPage />} />
-                  <Route path="pedidos" element={<OrdersPage />} />
+                  <Route path="ordenes" element={<OrdersPage />} />
+                  <Route path="pedidos" element={<Navigate to="/app/ordenes" replace />} />
                   <Route path="resumen" element={<RequireRole roles={['admin', 'owner']}><SummaryPage /></RequireRole>} />
                   <Route path="cuenta" element={<AccountPage />} />
                   <Route path="ajustes" element={<RequireRole roles={['admin', 'owner']}><SettingsPage /></RequireRole>} />

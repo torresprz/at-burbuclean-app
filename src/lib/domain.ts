@@ -98,7 +98,7 @@ export type Category = (typeof CATEGORIES)[number];
 
 export const ROLE_LABEL: Record<StaffRole, string> = { employee: 'Empleado', admin: 'Administrador', owner: 'Propietario' };
 
-/** Administrador y Propietario ven resumen, bitácora, eliminan pedidos y editan precios. */
+/** Administrador y Propietario ven resumen, bitácora, cancelan órdenes y editan precios. */
 export const isAdminRole = (r: StaffRole | null | undefined): boolean => r === 'admin' || r === 'owner';
 
 export interface Service {
@@ -120,7 +120,7 @@ export interface OrderItem {
   breakdown: string;
 }
 
-/** Campos comunes a un pedido guardado, un pedido rastreado y un borrador (para recibo/PNG/WhatsApp). */
+/** Campos comunes a una orden guardada, una orden rastreada y un borrador (para recibo/PNG/WhatsApp). */
 export interface ReceiptOrder {
   folio: number;
   /** Fecha de recepción (cuando se creó la orden). */
