@@ -1,6 +1,6 @@
 // Genera la nota de servicio como imagen PNG (2x) con Canvas nativo.
 // Nunca incluye notas internas: solo datos visibles para el cliente.
-import { PAYMENT_LABEL, SERVICE_TYPE_LABEL, orderBalance, type PublicSettings, type ReceiptOrder } from './domain';
+import { PAYMENT_SHORT, SERVICE_TYPE_LABEL, orderBalance, type PublicSettings, type ReceiptOrder } from './domain';
 import { fmtDateLabel, fmtDayLabel, fmtMoney, fmtPhone } from './format';
 
 export interface PngAsset {
@@ -259,7 +259,7 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
     text(`Saldo: ${fmtMoney(bal)}`, ix + iw - 12, ty, `700 11px ${F_MONO}`, '#D97706', 'right');
   }
   ty += 18;
-  text(`PAGO: ${PAYMENT_LABEL[order.payment_status].toUpperCase()}`, ix + 12, ty, `700 10px ${F_SANS}`,
+  text(`PAGO: ${PAYMENT_SHORT[order.payment_status].toUpperCase()}`, ix + 12, ty, `700 10px ${F_SANS}`,
     order.payment_status === 'pagado' ? '#059669' : '#B45309');
   if (s.whatsapp) text(`WA ${fmtPhone(s.whatsapp)}`, ix + iw - 12, ty, `700 10px ${F_MONO}`, '#0B4FA8', 'right');
   y += totalsH;

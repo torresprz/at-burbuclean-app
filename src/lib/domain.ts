@@ -42,8 +42,15 @@ export const STAGE_COLOR: Record<OrderStatus, string> = {
   entregado: '#0B4FA8',
 };
 
+/** Estados de pago: un solo nombre neutral en toda la app (lo leen personal y cliente). */
+export const PAYMENT_STATUSES: readonly PaymentStatus[] = ['pendiente', 'anticipo', 'pagado'];
 export const PAYMENT_LABEL: Record<PaymentStatus, string> = {
-  pendiente: 'Contra entrega',
+  pendiente: 'Pendiente de pago',
+  anticipo: 'Anticipo',
+  pagado: 'Pagado',
+};
+export const PAYMENT_SHORT: Record<PaymentStatus, string> = {
+  pendiente: 'Pendiente',
   anticipo: 'Anticipo',
   pagado: 'Pagado',
 };

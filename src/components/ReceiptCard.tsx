@@ -84,7 +84,7 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           {order.payment_status === 'anticipo' && (
             <div className="row-between" style={{ fontSize: 12 }}>
               <span>Anticipo: <strong className="mono">{fmtMoney(order.advance_paid)}</strong></span>
-              <span style={{ color: 'var(--warn)', fontWeight: 700 }}>Resta: <span className="mono">{fmtMoney(bal)}</span></span>
+              <span style={{ color: 'var(--warn)', fontWeight: 700 }}>Saldo: <span className="mono">{fmtMoney(bal)}</span></span>
             </div>
           )}
           <div className="row-between" style={{ paddingTop: 5, justifyContent: 'flex-end' }}>
