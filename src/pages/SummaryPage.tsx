@@ -1,7 +1,24 @@
-import { useAudit, useOrders } from '../data/api';
-import { ROLE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL, orderBalance, round2 } from '../lib/domain';
+import { useMemo, useState } from 'react';
+import { useAudit, useSalesSummary } from '../data/api';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, ROLE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL } from '../lib/domain';
 import { PageHeader } from '../components/Section';
 import { fmtMoney, fmtTimestamp } from '../lib/format';
+
+type Period = 'hoy' | 'semana' | 'mes' | 'todo';
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 'hoy', label: 'Hoy' },
+  { value: 'semana', label: 'Semana' },
+  { value: 'mes', label: 'Mes' },
+  { value: 'todo', label: 'Todo' },
+];
+
+/** Inicio del periodo en la hora local del celular (semana desde el lunes). */
+function periodStart(p: Period, now = new Date()): string | null {
+  if (p === 'todo') return null;
+  const d = new Date(now.getFullYear(), now.getMonth(), p === 'mes' ? 1 : now.getDate());
+  if (p === 'semana') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toISOString();
+}
 
 function Kpi({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
@@ -13,29 +30,52 @@ function Kpi({ label, value, color }: { label: string; value: string; color?: st
 }
 
 export function SummaryPage() {
-  const { data: all = [] } = useOrders();
+  const [period, setPeriod] = useState<Period>('hoy');
+  const from = useMemo(() => periodStart(period), [period]);
+  const { data: sum, isLoading, error } = useSalesSummary(from, null);
   const { data: audit = [] } = useAudit(true);
 
-  const totalRev = all.reduce((a, o) => a + o.total, 0);
-  const pendingRev = all.reduce((a, o) => a + orderBalance(o), 0);
-  const collected = Math.max(0, round2(totalRev - pendingRev));
-  const avg = all.length ? round2(totalRev / all.length) : 0;
-  const counts = STAGES.map((st) => all.filter((o) => o.status === st).length);
+  const counts = STAGES.map((st) => sum?.stages[st] ?? 0);
   const max = Math.max(1, ...counts);
+  const methods = [
+    ...PAYMENT_METHODS.map((m) => ({ key: m, label: PAYMENT_METHOD_LABEL[m], value: sum?.by_method[m] ?? 0 })),
+    ...(sum?.by_method.sin_metodo ? [{ key: 'sin_metodo', label: 'Sin especificar', value: sum.by_method.sin_metodo }] : []),
+  ];
+  const show = (n: number | undefined) => (isLoading ? '—' : fmtMoney(n ?? 0));
 
   return (
     <>
-      <PageHeader title="Resumen" hint="Ventas y actividad del negocio" />
+      <PageHeader title="Resumen" hint="Ventas y cobros del negocio" />
+
+      <div className="seg seg-4" role="group" aria-label="Periodo">
+        {PERIODS.map((p) => (
+          <button key={p.value} type="button" className={'seg-btn' + (period === p.value ? ' active' : '')} aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      {error && <div className="card empty-state">No se pudo cargar el resumen.</div>}
 
       <div className="grid-2">
-        <Kpi label="Ventas totales" value={fmtMoney(totalRev)} color="var(--brand-blue)" />
-        <Kpi label="Cobrado" value={fmtMoney(collected)} color="var(--ok)" />
-        <Kpi label="Por cobrar" value={fmtMoney(pendingRev)} color="var(--warn)" />
-        <Kpi label="Ticket promedio" value={fmtMoney(avg)} />
+        <Kpi label="Vendido" value={show(sum?.sold)} color="var(--brand-blue)" />
+        <Kpi label="Cobrado" value={show(sum?.collected)} color="var(--ok)" />
+        <Kpi label="Por cobrar (total)" value={show(sum?.pending)} color="var(--warn)" />
+        <Kpi label="Ticket promedio" value={show(sum?.avg_ticket)} />
       </div>
 
       <div className="card stack-sm">
-        <div className="section-title"><span>Órdenes por etapa</span><span>{all.length} en total</span></div>
+        <div className="section-title"><span>Cobrado por método</span><span>{show(sum?.collected)}</span></div>
+        {methods.map((m) => (
+          <div key={m.key} className="row-between" style={{ fontSize: 13.5 }}>
+            <span style={{ fontWeight: 600, color: 'var(--text-2)' }}>{m.label}</span>
+            <span className="mono" style={{ fontWeight: 700 }}>{show(m.value)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="card stack-sm">
+        <div className="section-title"><span>Órdenes por etapa</span><span>{sum?.orders ?? 0} en el periodo</span></div>
         {STAGES.map((st, i) => (
           <div key={st} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ width: 76, fontSize: 12.5, fontWeight: 600, color: 'var(--text-2)' }}>{STATUS_LABEL[st]}</span>

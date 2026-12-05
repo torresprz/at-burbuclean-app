@@ -104,6 +104,50 @@ export type Database = {
         }
         Relationships: []
       }
+      order_payments: {
+        Row: {
+          amount: number
+          id: string
+          method: Database["public"]["Enums"]["payment_method"] | null
+          order_id: string
+          received_at: string
+          received_by_member: string | null
+          received_by_name: string
+          voided_at: string | null
+          voided_by_name: string
+        }
+        Insert: {
+          amount: number
+          id?: string
+          method?: Database["public"]["Enums"]["payment_method"] | null
+          order_id: string
+          received_at?: string
+          received_by_member?: string | null
+          received_by_name?: string
+          voided_at?: string | null
+          voided_by_name?: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          method?: Database["public"]["Enums"]["payment_method"] | null
+          order_id?: string
+          received_at?: string
+          received_by_member?: string | null
+          received_by_name?: string
+          voided_at?: string | null
+          voided_by_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           breakdown: string
@@ -408,12 +452,20 @@ export type Database = {
         Args: { p_id: string; p_name: string; p_notes: string; p_phone: string }
         Returns: string
       }
-      set_order_payment: {
+      add_order_payment: {
         Args: {
-          p_advance: number
+          p_amount: number
+          p_method: Database["public"]["Enums"]["payment_method"]
           p_order_id: string
-          p_status: Database["public"]["Enums"]["payment_status"]
         }
+        Returns: undefined
+      }
+      sales_summary: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      void_order_payment: {
+        Args: { p_payment_id: string }
         Returns: undefined
       }
       set_order_status: {
@@ -523,6 +575,7 @@ export type Database = {
         | "planchando"
         | "listo"
         | "entregado"
+      payment_method: "efectivo" | "tarjeta" | "transferencia"
       payment_status: "pendiente" | "anticipo" | "pagado"
       service_type: "mostrador" | "domicilio"
       service_unit: "kg" | "pza"
@@ -659,6 +712,7 @@ export const Constants = {
     Enums: {
       discount_key: ["none", "loyalty3", "loyalty5"],
       order_status: ["recibido", "lavando", "planchando", "listo", "entregado"],
+      payment_method: ["efectivo", "tarjeta", "transferencia"],
       payment_status: ["pendiente", "anticipo", "pagado"],
       service_type: ["mostrador", "domicilio"],
       service_unit: ["kg", "pza"],
