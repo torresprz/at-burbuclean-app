@@ -36,10 +36,23 @@ jobs:
         with:
           path: dist
 
+  db-tests:
+    name: Pruebas de la BD (pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx supabase db start
+      - run: npx supabase test db
+
   deploy:
     name: Publicar en GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: verify
+    needs: [verify, db-tests]
     runs-on: ubuntu-latest
     permissions:
       pages: write
