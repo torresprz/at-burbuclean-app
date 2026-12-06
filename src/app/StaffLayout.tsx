@@ -3,9 +3,9 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-route
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { useOrders, useOrdersRealtime } from '../data/api';
-import { ROLE_LABEL, isAdminRole, type StaffRole } from '../lib/domain';
+import { ROLE_LABEL, isAdminRole, workForToday, type StaffRole } from '../lib/domain';
 import { useToast } from '../components/Toast';
-import { initials } from '../lib/format';
+import { initials, todayISO } from '../lib/format';
 import { Shell } from './Shell';
 
 /** Protege rutas por rol. La seguridad real la aplica RLS en el servidor; esto es UX. */
@@ -32,9 +32,12 @@ export function StaffLayout() {
   useNavVisibility();
   const { data: orders } = useOrders();
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
+  const work = workForToday(orders ?? [], todayISO(0));
+  const dueToday = work.late.length + work.today.length;
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
   const tabs: NavTab[] = [
+    { to: '/app/hoy', icon: <Icon.navWasher />, label: 'Hoy', badge: dueToday },
     { to: '/app/nueva', icon: <Icon.navNew />, label: 'Nueva orden' },
     { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: active },
     ...(isAdmin ? [
@@ -154,7 +157,7 @@ function BottomNav({ tabs }: { tabs: NavTab[] }) {
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
       <span className="nav-lens" aria-hidden="true" />
       {tabs.map((t, i) => (
-        <NavLink key={t.to} to={t.to} aria-label={t.badge ? `${t.label}, ${t.badge} en proceso` : t.label} title={t.label}
+        <NavLink key={t.to} to={t.to} aria-label={t.badge ? `${t.label}, ${t.badge} pendientes` : t.label} title={t.label}
           className={({ isActive }) => 'nav-btn' + ((hover === -1 ? isActive : hover === i) ? ' active' : '')}
           onClick={() => window.scrollTo({ top: 0 })}>
           {t.icon}
