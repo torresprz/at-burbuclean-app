@@ -63,7 +63,7 @@ export function StaffLayout() {
 
 /**
  * Muestra u oculta el menú inferior (y mueve la barra de cobro) con un atributo en <html>:
- * - "hidden": al bajar con el dedo; vuelve al subir, cerca del inicio o del final de la página, o al cambiar de pantalla.
+ * - "compact": al bajar con el dedo el menú se encoge; recupera su tamaño al subir, cerca del inicio o del final de la página, o al cambiar de pantalla.
  * - "keyboard": mientras se escribe en un campo, para que no tape el teclado.
  */
 function useNavVisibility() {
@@ -75,7 +75,7 @@ function useNavVisibility() {
     let typing = false;
     const apply = () => {
       if (typing) root.dataset.nav = 'keyboard';
-      else if (hidden) root.dataset.nav = 'hidden';
+      else if (hidden) root.dataset.nav = 'compact';
       else delete root.dataset.nav;
     };
     const onScroll = () => {

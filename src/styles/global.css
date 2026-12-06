@@ -1012,10 +1012,12 @@ img {
   isolation: isolate;
 }
 .bottom-nav, .checkout-bar { transition: transform 0.32s var(--spring), opacity 0.2s ease; }
-/* Oculto al bajar: el menú sale por abajo y la barra de cobro ocupa su lugar. */
-html[data-nav='hidden'] .bottom-nav,
+/* Al bajar: el menú se encoge (sin desaparecer) y la barra de cobro baja lo que él se reduce. */
+.bottom-nav { transform-origin: 50% 100%; }
+html[data-nav='compact'] .bottom-nav { transform: translateX(-50%) scale(0.8); }
+html[data-nav='compact'] .checkout-bar { transform: translate(-50%, calc(var(--nav-h) * 0.2)); }
+/* Escribiendo: el menú se aparta para no tapar el teclado. */
 html[data-nav='keyboard'] .bottom-nav { transform: translate(-50%, calc(100% + var(--nav-gap) + env(safe-area-inset-bottom, 0px))); opacity: 0; pointer-events: none; }
-html[data-nav='hidden'] .checkout-bar { transform: translate(-50%, calc(var(--nav-h) + var(--nav-gap))); }
 /* Escribiendo: nada flotante encima del teclado. */
 html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--nav-h) * 2 + var(--nav-gap) * 3)); opacity: 0; pointer-events: none; }
 .bottom-nav.cols-2 { --count: 2; }
