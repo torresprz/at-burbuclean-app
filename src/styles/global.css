@@ -1607,3 +1607,17 @@ html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--
 @media (prefers-reduced-motion: reduce) {
   .wordmark span, .wordmark-tag { animation: none; }
 }
+
+/* ---------- Encabezado como píldora flotante (mismo vidrio que el menú inferior) ---------- */
+.top-bar.glass {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  width: calc(100% - 28px);
+  max-width: 452px;
+  margin: calc(8px + env(safe-area-inset-top, 0px)) auto 0;
+  padding: 7px 7px 7px 12px;
+  border-radius: 999px;
+  background: linear-gradient(150deg, var(--glass-tint-strong), var(--glass-tint));
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow), var(--glass-inner);
+}
+.top-bar.glass .today-label { padding-right: 2px; }
