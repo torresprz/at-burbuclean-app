@@ -43,11 +43,8 @@ export function CustomerPicker({ value, onChange, label = 'Nombre', placeholder 
 
   const selected = value.customerId ? customers.find((c) => c.id === value.customerId) : undefined;
   const query = value.name;
-  // Sin texto: solo clientes con órdenes (la lista ya viene ordenada por última visita).
-  const results = useMemo(
-    () => (query.trim() ? searchCustomers(customers, query, MAX_RESULTS) : customers.filter((c) => c.last_order_at).slice(0, MAX_RESULTS)),
-    [customers, query],
-  );
+  // Sin texto no se sugiere nada: la lista aparece solo al escribir.
+  const results = useMemo(() => (query.trim() ? searchCustomers(customers, query, MAX_RESULTS) : []), [customers, query]);
   const exact = results.some((c) => foldText(c.name) === foldText(query));
   const showNew = query.trim().length > 0 && !exact;
   const optionCount = results.length + (showNew ? 1 : 0);
@@ -160,7 +157,6 @@ export function CustomerPicker({ value, onChange, label = 'Nombre', placeholder 
         {open && optionCount > 0 && (
           // onPointerDown evita que el input pierda el foco antes del clic (móvil y escritorio).
           <ul id={listId} role="listbox" className="combo-list" onPointerDown={keepFocus} onMouseDown={keepFocus}>
-            {!query.trim() && <li className="combo-caption" role="presentation">Recientes</li>}
             {results.map((c, i) => (
               <li key={c.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
                 className={'combo-opt' + (i === active ? ' active' : '')} onMouseEnter={() => setActive(i)} onClick={() => pick(c)}>
