@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../components/Toast';
-import { WasherHero } from '../components/WasherHero';
+import logotipo from '../assets/brand/burbuclean-logotipo.svg';
+import { Mascot, type MascotMood } from '../components/Mascot';
 import { loginWithPasskey, passkeyErrorMessage, prepareLogin, supportsPasskeys, type LoginChallenge } from '../lib/staffAuth';
 
-const WORDMARK = [...'BurbuClean'];
-const UNSUPPORTED = 'Abre la app desde Safari o desde el ícono de Burbuclean en tu pantalla de inicio.';
+const UNSUPPORTED = 'Abre la app desde Safari o desde el ícono de BurbuClean en tu pantalla de inicio.';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -15,6 +15,7 @@ export function LoginPage() {
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
   const [prepError, setPrepError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mood, setMood] = useState<MascotMood>('idle');
   const supported = supportsPasskeys();
 
   useEffect(() => {
@@ -47,8 +48,12 @@ export function LoginPage() {
     setBusy(true);
     setChallenge(null);
     loginWithPasskey(challenge)
+      // Burbu celebra un instante antes de entrar.
+      .then((session) => { setMood('happy'); return new Promise<typeof session>((r) => window.setTimeout(() => r(session), 650)); })
       .then(acceptSession)
       .catch((err: unknown) => {
+        setMood('sad');
+        window.setTimeout(() => setMood('idle'), 2600);
         toast(passkeyErrorMessage(err), true);
         prepare();
       })
@@ -57,18 +62,23 @@ export function LoginPage() {
 
   const waiting = supported && !challenge && !prepError;
   return (
-    <div className="login-screen">
-      <WasherHero />
-      <div className="login-copy">
-        <p className="login-welcome">Bienvenido a</p>
-        <h1 className="wordmark" aria-label="BurbuClean">
-          {WORDMARK.map((ch, i) => <span key={i} aria-hidden="true" style={{ '--i': i } as CSSProperties}>{ch}</span>)}
-        </h1>
-        <p className="wordmark-tag">Lavandería &amp; Planchaduría</p>
+    <div className="login-screen login-hero">
+      <div className="login-bubbles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <span key={i} />)}</div>
+      <div className="login-center">
+        {/* Burbu sube desde abajo como una burbuja. Tocarla también entra. */}
+        <button type="button" className="mascot-stage" disabled={busy || waiting} onClick={enter} aria-label="Acceder">
+          <span className="mascot-flight">
+            <Mascot mood={mood} className="mascot-hero" />
+          </span>
+        </button>
+        <button type="button" className="btn btn-lg login-glass" disabled={busy || waiting} onClick={enter}>
+          {busy ? 'Verificando…' : 'Acceder'}
+        </button>
       </div>
-      <button type="button" className="btn btn-primary btn-full btn-lg login-cta" disabled={busy || waiting} onClick={enter}>
-        {busy ? 'Verificando…' : 'Acceder'}
-      </button>
+      <footer className="login-brand">
+        <h1 className="wordmark-logo"><img src={logotipo} alt="BurbuClean" /></h1>
+        <p>Lavandería &amp; Planchaduría</p>
+      </footer>
     </div>
   );
 }

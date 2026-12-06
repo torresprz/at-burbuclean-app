@@ -259,7 +259,7 @@ function EnrollmentSheet({ enrollment, isMe, onClose }: { enrollment: Enrollment
           <button type="button" className="btn btn-outline btn-sm" disabled={!left} onClick={async () => toast((await copyText(url)) ? 'Enlace copiado' : 'No se pudo copiar')}>
             <Icon.copy /> Copiar enlace
           </button>
-          <a className="btn btn-wa btn-sm" href={`https://wa.me/?text=${encodeURIComponent(`Vincula tu iPhone a Burbuclean (vence en 10 min): ${url}`)}`} target="_blank" rel="noopener noreferrer">
+          <a className="btn btn-wa btn-sm" href={`https://wa.me/?text=${encodeURIComponent(`Vincula tu iPhone a BurbuClean (vence en 10 min): ${url}`)}`} target="_blank" rel="noopener noreferrer">
             <Icon.wa /> WhatsApp
           </a>
         </div>

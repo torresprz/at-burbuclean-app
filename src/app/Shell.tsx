@@ -21,7 +21,7 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
   return (
     <div className="app-shell">
       {showBar && (
-        <header className="top-bar">
+        <header className="top-bar glass">
           <div className="brand-lockup">
             <Logo size={30} />
             <div className="brand-text">
@@ -32,7 +32,7 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
                 </>
               ) : (
                 <>
-                  <div className="brand-name">{s?.short_name || 'Burbuclean'}</div>
+                  <div className="brand-name">{s?.short_name || 'BurbuClean'}</div>
                   <div className="brand-role"><span className="live-dot" /><span>{roleLabel}</span></div>
                 </>
               )}

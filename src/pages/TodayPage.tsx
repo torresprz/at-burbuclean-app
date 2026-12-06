@@ -1,4 +1,5 @@
 import { Icon } from '../components/icons';
+import { Mascot } from '../components/Mascot';
 import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
 import { useOrders, useSetOrderStatus } from '../data/api';
@@ -19,7 +20,11 @@ export function TodayPage() {
       {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 110 }} /></div>)}
       {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
       {!isLoading && !error && total === 0 && (
-        <div className="card empty-state">No hay nada pendiente para hoy ni atrasado.</div>
+        <div className="card today-empty">
+          <Mascot mood="happy" />
+          <strong>¡Todo al día!</strong>
+          <span>No hay nada pendiente para hoy ni atrasado.</span>
+        </div>
       )}
 
       {late.length > 0 && <TodayGroup title="Atrasadas" tone="late" orders={late} />}
