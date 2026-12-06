@@ -9,11 +9,13 @@ interface ShellProps {
   /** Nombre de la sesión: reemplaza la marca por un saludo personalizado. */
   userName?: string;
   onSwitchRole?: () => void;
+  /** Acceso a la cuenta (círculo con iniciales) a la derecha del encabezado. */
+  account?: ReactNode;
   nav?: ReactNode;
   children: ReactNode;
 }
 
-export function Shell({ roleLabel, userName, onSwitchRole, nav, children }: ShellProps) {
+export function Shell({ roleLabel, userName, onSwitchRole, account, nav, children }: ShellProps) {
   const { data: s } = usePublicSettings();
   const showBar = !!(roleLabel || userName);
   return (
@@ -38,6 +40,7 @@ export function Shell({ roleLabel, userName, onSwitchRole, nav, children }: Shel
           </div>
           <div className="top-bar-end">
             {userName && <TodayLabel />}
+            {account}
             {onSwitchRole && (
               <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">
                 <Icon.logout /> <span>Salir</span>

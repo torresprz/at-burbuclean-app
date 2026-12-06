@@ -60,3 +60,7 @@ export function fmtRelative(iso: string | null | undefined): string {
   const years = Math.floor(months / 12);
   return years === 1 ? 'hace 1 año' : `hace ${years} años`;
 }
+
+/** Iniciales para avatares: «Abraham Torres» → «AT». */
+export const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
