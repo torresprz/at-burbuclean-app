@@ -7,9 +7,10 @@ import { PageHeader } from '../components/Section';
 import { OrderDetailSheet } from '../components/OrderDetailSheet';
 import { PaymentSheet } from '../components/PaymentSheet';
 import { PngSheet } from '../components/PngSheet';
+import { Sheet, SheetHeader } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCancelOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
-import { PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, STATUS_SHORT, orderBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
+import { PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
@@ -31,6 +32,7 @@ export function OrdersPage() {
   const [toCancel, setToCancel] = useState<Order | null>(null);
   const [reason, setReason] = useState('');
   const [png, setPng] = useState<ReceiptOrder | null>(null);
+  const [stageFor, setStageFor] = useState<Order | null>(null);
 
   const q = search.trim().toLowerCase();
   const list = orders.filter((o) => {
@@ -94,7 +96,7 @@ export function OrdersPage() {
         {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
         {!isLoading && !error && !list.length && <div className="card empty-state">{search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nueva».'}</div>}
         {list.map((o) => {
-          const currIdx = STAGES.indexOf(o.status);
+          const next = STAGES[STAGES.indexOf(o.status) + 1];
           const bal = orderBalance(o);
           return (
             <article key={o.id} className="card stack-sm">
@@ -120,17 +122,15 @@ export function OrdersPage() {
                 {o.items.map((i) => `${i.qty} ${i.unit} ${i.name}`).join(' · ')}
               </div>
 
-              <div className="stage-grid" role="group" aria-label="Etapa de la orden">
-                {STAGES.map((st, idx) => {
-                  let cls = 'stage-btn';
-                  if (idx === currIdx) cls += ` curr-${STATUS_LABEL[st]}`;
-                  else if (idx < currIdx) cls += ' done';
-                  return (
-                    <button key={st} type="button" className={cls} aria-pressed={idx === currIdx} onClick={() => changeStage(o, st)}>
-                      {STATUS_SHORT[st]}
-                    </button>
-                  );
-                })}
+              <div className="stage-row">
+                <button type="button" className={`pill stage-current pill-${STATUS_LABEL[o.status]}`} aria-label={`Etapa: ${STATUS_LABEL[o.status]}. Cambiar etapa`} onClick={() => setStageFor(o)}>
+                  <span className="stage-dot" aria-hidden="true" />{STATUS_LABEL[o.status]}<Icon.chevR />
+                </button>
+                {next && (
+                  <button type="button" className="btn btn-primary btn-sm" disabled={setStatus.isPending} onClick={() => changeStage(o, next)}>
+                    Pasar a {STATUS_LABEL[next]} <Icon.arrowR />
+                  </button>
+                )}
               </div>
 
               <div className="row-wrap order-actions">
@@ -150,6 +150,24 @@ export function OrdersPage() {
       <OrderDetailSheet order={detail} settings={s} onClose={() => setDetail(null)} onOpenPng={(o) => setPng(o)} />
       <PaymentSheet order={payment} onClose={() => setPayment(null)} />
       <PngSheet order={png} settings={s} onClose={() => setPng(null)} />
+      <Sheet open={!!stageFor} onClose={() => setStageFor(null)} label="Cambiar etapa">
+        {stageFor && (
+          <div className="stack-sm">
+            <SheetHeader title={`Etapa · Orden #${stageFor.folio}`} subtitle={stageFor.customer_name} onClose={() => setStageFor(null)} />
+            <div className="stack-xs" role="group" aria-label="Etapa de la orden">
+              {STAGES.map((st, idx) => {
+                const curr = st === stageFor.status;
+                return (
+                  <button key={st} type="button" className={'stage-option' + (curr ? ' active' : '')} aria-pressed={curr}
+                    onClick={() => { changeStage(stageFor, st); setStageFor(null); }}>
+                    <span className="mono">{idx + 1}</span>{STATUS_LABEL[st]}{curr && <small>Actual</small>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </Sheet>
       <ConfirmSheet
         open={!!toCancel}
         title={`¿Cancelar orden #${toCancel?.folio ?? ''}?`}
