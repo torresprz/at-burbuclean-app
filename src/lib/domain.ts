@@ -208,3 +208,17 @@ export function orderBalance(o: Pick<ReceiptOrder, 'payment_status' | 'total' | 
 }
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/** Etapas en las que la ropa todavía está por lavar o planchar. */
+const IN_WORK: readonly OrderStatus[] = ['recibido', 'lavando', 'planchando'];
+
+/**
+ * Trabajo del día: órdenes aún sin terminar cuya entrega es hoy o ya pasó.
+ * Ordenadas por fecha y hora de entrega (las más atrasadas primero).
+ */
+export function workForToday(orders: Order[], today: string): { late: Order[]; today: Order[] } {
+  const pending = orders
+    .filter((o) => IN_WORK.includes(o.status) && !!o.delivery_date && o.delivery_date <= today)
+    .sort((a, b) => `${a.delivery_date} ${a.delivery_time ?? '99'}`.localeCompare(`${b.delivery_date} ${b.delivery_time ?? '99'}`));
+  return { late: pending.filter((o) => o.delivery_date! < today), today: pending.filter((o) => o.delivery_date === today) };
+}

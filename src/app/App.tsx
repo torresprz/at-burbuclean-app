@@ -15,6 +15,7 @@ import { LegacyTrackRedirect } from './LegacyTrackRedirect';
 
 // Las pantallas del personal se cargan bajo demanda: el cliente que rastrea su orden no las descarga.
 const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
+const TodayPage = lazy(() => import('../pages/TodayPage').then((m) => ({ default: m.TodayPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const SummaryPage = lazy(() => import('../pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -44,6 +45,7 @@ export function App() {
                 <Route path="/acceso/*" element={<Navigate to="/" replace />} />
                 <Route path="/app" element={<RequireRole roles={['employee', 'admin', 'owner']}><StaffLayout /></RequireRole>}>
                   <Route index element={<Navigate to="nueva" replace />} />
+                  <Route path="hoy" element={<TodayPage />} />
                   <Route path="nueva" element={<NewOrderPage />} />
                   <Route path="ordenes" element={<OrdersPage />} />
                   <Route path="pedidos" element={<Navigate to="/app/ordenes" replace />} />
