@@ -28,6 +28,7 @@ export function StaffLayout() {
     toast('Sesión bloqueada por inactividad');
   }, [logout, navigate, toast]);
   useIdleLock(lock);
+  useNavVisibility();
   const { data: orders } = useOrders();
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const isAdmin = isAdminRole(role);
@@ -63,6 +64,52 @@ export function StaffLayout() {
       </div>
     </Shell>
   );
+}
+
+/**
+ * Muestra u oculta el menú inferior (y mueve la barra de cobro) con un atributo en <html>:
+ * - "hidden": al bajar con el dedo; vuelve al subir, cerca del inicio o del final de la página, o al cambiar de pantalla.
+ * - "keyboard": mientras se escribe en un campo, para que no tape el teclado.
+ */
+function useNavVisibility() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const root = document.documentElement;
+    let lastY = window.scrollY;
+    let hidden = false;
+    let typing = false;
+    const apply = () => {
+      if (typing) root.dataset.nav = 'keyboard';
+      else if (hidden) root.dataset.nav = 'hidden';
+      else delete root.dataset.nav;
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 40;
+      if (y < 60 || nearBottom) hidden = false;
+      else if (y - lastY > 8) hidden = true;
+      else if (lastY - y > 8) hidden = false;
+      else return;
+      lastY = y;
+      apply();
+    };
+    const isField = (el: EventTarget | null) =>
+      el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement ||
+      (el instanceof HTMLInputElement && !['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'date', 'time'].includes(el.type));
+    const onFocusIn = (e: FocusEvent) => { if (isField(e.target)) { typing = true; apply(); } };
+    // Al pasar de un campo a otro llega focusout y luego focusin: esperamos un instante para no parpadear.
+    const onFocusOut = () => window.setTimeout(() => { typing = isField(document.activeElement); apply(); }, 50);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    apply();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      delete root.dataset.nav;
+    };
+  }, [pathname]);
 }
 
 const IDLE_MS = 15 * 60_000;

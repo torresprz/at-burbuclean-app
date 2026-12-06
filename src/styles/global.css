@@ -1008,6 +1008,13 @@ img {
   gap: 0;
   isolation: isolate;
 }
+.bottom-nav, .checkout-bar { transition: transform 0.32s var(--spring), opacity 0.2s ease; }
+/* Oculto al bajar: el menú sale por abajo y la barra de cobro ocupa su lugar. */
+html[data-nav='hidden'] .bottom-nav,
+html[data-nav='keyboard'] .bottom-nav { transform: translate(-50%, calc(100% + var(--nav-gap) + env(safe-area-inset-bottom, 0px))); opacity: 0; pointer-events: none; }
+html[data-nav='hidden'] .checkout-bar { transform: translate(-50%, calc(var(--nav-h) + var(--nav-gap))); }
+/* Escribiendo: nada flotante encima del teclado. */
+html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--nav-h) * 2 + var(--nav-gap) * 3)); opacity: 0; pointer-events: none; }
 .bottom-nav.cols-2 { --count: 2; }
 .bottom-nav.cols-4 { --count: 4; }
 /* Brillo especular superior */
@@ -1130,7 +1137,7 @@ img {
   .app-shell::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav-lens, .checkout-bar, .modal-sheet, .toast, .page-enter { transition: none; animation: none; }
+  .nav-lens, .bottom-nav, .checkout-bar, .modal-sheet, .toast, .page-enter { transition: none; animation: none; }
   .btn:active, .chip:active, .role-card:active { transform: none; }
 }
 .page { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
