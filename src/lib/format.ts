@@ -39,6 +39,15 @@ export function todayISO(offsetDays = 0): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** true si la fecha YYYY-MM-DD cae en domingo (día sin entregas). */
+export const isSunday = (iso: string) => new Date(`${iso}T12:00:00`).getDay() === 0;
+
+/** Siguiente día con entregas a partir de hoy + N días (salta domingos). */
+export function nextDeliveryISO(offsetDays = 1): string {
+  const iso = todayISO(offsetDays);
+  return isSunday(iso) ? todayISO(offsetDays + 1) : iso;
+}
+
 /** "hoy", "ayer", "hace 3 días", "hace 2 meses". */
 export function fmtRelative(iso: string | null | undefined): string {
   if (!iso) return '';
