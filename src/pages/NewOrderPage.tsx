@@ -9,7 +9,7 @@ import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
-import { fmtDateLabel, fmtMoney, todayISO } from '../lib/format';
+import { fmtDateLabel, fmtMoney, isSunday, nextDeliveryISO, todayISO } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
 
@@ -51,7 +51,7 @@ const blankDraft = (): Draft => ({
   serviceType: 'mostrador',
   deliveryFee: '',
   feeOther: false,
-  deliveryDate: todayISO(1),
+  deliveryDate: nextDeliveryISO(1),
   deliveryTime: '',
   serviceSearch: '',
   selectedServiceId: '',
@@ -147,6 +147,7 @@ export function NewOrderPage() {
     if (!d.items.length) return toast('Agrega al menos un servicio', true);
     const paysNow = tot.advancePaid > 0;
     if (paysNow && !d.paymentMethod) return toast('Elige el método de pago', true);
+    if (isSunday(d.deliveryDate)) return toast('No hay entregas en domingo. Cambia la fecha de entrega.', true);
     createOrder.mutate(
       {
         customer_name: d.customerName.trim(),
@@ -269,7 +270,12 @@ export function NewOrderPage() {
           </span>
           <Icon.chevR />
           <input type="date" aria-label="Fecha estimada de entrega" min={todayISO(0)} value={d.deliveryDate}
-            onChange={(e) => e.target.value && set('deliveryDate', e.target.value)} />
+            onChange={(e) => {
+              const v = e.target.value;
+              if (!v) return;
+              if (isSunday(v)) return toast('No hay entregas en domingo. Elige otro día.', true);
+              set('deliveryDate', v);
+            }} />
         </label>
 
         <div className="order-total">
