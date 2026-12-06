@@ -5,6 +5,7 @@ import { Icon } from '../components/icons';
 import { useOrders, useOrdersRealtime } from '../data/api';
 import { ROLE_LABEL, isAdminRole, type StaffRole } from '../lib/domain';
 import { useToast } from '../components/Toast';
+import { initials } from '../lib/format';
 import { Shell } from './Shell';
 
 /** Protege rutas por rol. La seguridad real la aplica RLS en el servidor; esto es UX. */
@@ -32,7 +33,8 @@ export function StaffLayout() {
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
-  const tabs = isAdmin ? ['/app/nueva', '/app/ordenes', '/app/resumen', '/app/ajustes', '/app/cuenta'] : ['/app/nueva', '/app/ordenes', '/app/cuenta'];
+  const tabs = isAdmin ? ['/app/nueva', '/app/ordenes', '/app/resumen', '/app/ajustes'] : ['/app/nueva', '/app/ordenes'];
+  const userName = member?.display_name || (role ? ROLE_LABEL[role] : '');
   const activeIndex = tabs.findIndex((t) => pathname.startsWith(t));
 
   const item = (to: string, icon: ReactNode, label: string, badge = 0) => (
@@ -45,16 +47,20 @@ export function StaffLayout() {
 
   return (
     <Shell
-      userName={member?.display_name || (role ? ROLE_LABEL[role] : '')}
+      userName={userName}
+      account={
+        <NavLink to="/app/cuenta" className={({ isActive }) => 'avatar-btn' + (isActive ? ' active' : '')} aria-label="Mi cuenta" onClick={() => window.scrollTo({ top: 0 })}>
+          {initials(userName)}
+        </NavLink>
+      }
       nav={
-        <nav className={'bottom-nav glass ' + (isAdmin ? 'cols-5' : 'cols-3')} aria-label="Menú principal"
+        <nav className={'bottom-nav glass ' + (isAdmin ? 'cols-4' : 'cols-2')} aria-label="Menú principal"
           data-active={activeIndex} style={{ '--active': Math.max(activeIndex, 0) } as CSSProperties}>
           <span className="nav-lens" aria-hidden="true" />
           {item('/app/nueva', <Icon.note />, 'Nueva')}
           {item('/app/ordenes', <Icon.list />, 'Órdenes', active)}
           {isAdmin && item('/app/resumen', <Icon.chart />, 'Resumen')}
           {isAdmin && item('/app/ajustes', <Icon.cog />, 'Ajustes')}
-          {item('/app/cuenta', <Icon.user />, 'Cuenta')}
         </nav>
       }
     >

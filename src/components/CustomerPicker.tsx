@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useCustomers } from '../data/api';
 import type { Customer } from '../lib/domain';
-import { fmtRelative } from '../lib/format';
+import { fmtRelative, initials } from '../lib/format';
 import { formatPhone, isValidPhone, normalizePhone } from '../lib/phone';
 import { foldText, searchCustomers } from '../lib/search';
 import { Icon } from './icons';
@@ -191,8 +191,7 @@ export function CustomerPicker({ value, onChange, label = 'Nombre', placeholder 
 }
 
 function Avatar({ name, small }: { name: string; small?: boolean }) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
-  return <span className={'avatar' + (small ? ' small' : '')} aria-hidden="true">{initials}</span>;
+  return <span className={'avatar' + (small ? ' small' : '')} aria-hidden="true">{initials(name)}</span>;
 }
 
 function SearchIcon() {

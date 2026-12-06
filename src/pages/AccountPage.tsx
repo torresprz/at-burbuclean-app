@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { PageHeader, Section } from '../components/Section';
 import { ROLE_LABEL } from '../lib/domain';
+import { initials } from '../lib/format';
 import { setThemePref, themePref, type ThemePref } from '../lib/theme';
 
 const THEMES: { value: ThemePref; label: string }[] = [
@@ -11,8 +12,6 @@ const THEMES: { value: ThemePref; label: string }[] = [
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Oscuro' },
 ];
-
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 
 export function AccountPage() {
   const { member, logout } = useAuth();
@@ -26,7 +25,7 @@ export function AccountPage() {
 
   return (
     <>
-      <PageHeader title="Cuenta" />
+      <PageHeader title="Mi cuenta" />
 
       {member && (
         <div className="card account-card">
