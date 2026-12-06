@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
@@ -34,17 +34,15 @@ export function StaffLayout() {
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
-  const tabs = isAdmin ? ['/app/nueva', '/app/ordenes', '/app/resumen', '/app/ajustes'] : ['/app/nueva', '/app/ordenes'];
+  const tabs: NavTab[] = [
+    { to: '/app/nueva', icon: <Icon.navNew />, label: 'Nueva orden' },
+    { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: active },
+    ...(isAdmin ? [
+      { to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' },
+      { to: '/app/ajustes', icon: <Icon.navSettings />, label: 'Ajustes' },
+    ] : []),
+  ];
   const userName = member?.display_name || (role ? ROLE_LABEL[role] : '');
-  const activeIndex = tabs.findIndex((t) => pathname.startsWith(t));
-
-  const item = (to: string, icon: ReactNode, label: string, badge = 0) => (
-    <NavLink to={to} className={({ isActive }) => 'nav-btn' + (isActive ? ' active' : '')} onClick={() => window.scrollTo({ top: 0 })}>
-      {icon}
-      <span>{label}</span>
-      {badge > 0 && <span className="nav-badge">{badge}</span>}
-    </NavLink>
-  );
 
   return (
     <Shell
@@ -54,16 +52,7 @@ export function StaffLayout() {
           {initials(userName)}
         </NavLink>
       }
-      nav={
-        <nav className={'bottom-nav glass ' + (isAdmin ? 'cols-4' : 'cols-2')} aria-label="Menú principal"
-          data-active={activeIndex} style={{ '--active': Math.max(activeIndex, 0) } as CSSProperties}>
-          <span className="nav-lens" aria-hidden="true" />
-          {item('/app/nueva', <Icon.note />, 'Nueva')}
-          {item('/app/ordenes', <Icon.list />, 'Órdenes', active)}
-          {isAdmin && item('/app/resumen', <Icon.chart />, 'Resumen')}
-          {isAdmin && item('/app/ajustes', <Icon.cog />, 'Ajustes')}
-        </nav>
-      }
+      nav={<BottomNav tabs={tabs} />}
     >
       <div key={pathname} className="page page-enter">
         <Outlet />
@@ -116,6 +105,64 @@ function useNavVisibility() {
       delete root.dataset.nav;
     };
   }, [pathname]);
+}
+
+interface NavTab { to: string; icon: ReactNode; label: string; badge?: number }
+
+/**
+ * Menú inferior solo con íconos. Se usa tocando o deslizando el dedo:
+ * la lente sigue al dedo y al soltar abre la opción que quedó debajo.
+ */
+function BottomNav({ tabs }: { tabs: NavTab[] }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const activeIndex = tabs.findIndex((t) => pathname.startsWith(t.to));
+  const [drag, setDrag] = useState<number | null>(null);
+  const start = useRef<{ x: number; id: number } | null>(null);
+
+  // Posición del dedo → índice continuo (0 … n-1) para que la lente lo siga.
+  const indexAt = (el: HTMLElement, clientX: number) => {
+    const r = el.getBoundingClientRect();
+    const slot = (r.width - 12) / tabs.length;
+    return Math.min(Math.max((clientX - r.left - 6) / slot - 0.5, 0), tabs.length - 1);
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLElement>) => { start.current = { x: e.clientX, id: e.pointerId }; };
+  const onPointerMove = (e: PointerEvent<HTMLElement>) => {
+    if (!start.current || start.current.id !== e.pointerId) return;
+    if (drag === null) {
+      if (Math.abs(e.clientX - start.current.x) < 8) return;
+      // Desde aquí es un deslizamiento: capturamos el dedo y el toque ya no cuenta como clic en el ícono.
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    setDrag(indexAt(e.currentTarget, e.clientX));
+  };
+  const onPointerEnd = (e: PointerEvent<HTMLElement>) => {
+    if (drag !== null) {
+      const tab = tabs[Math.round(indexAt(e.currentTarget, e.clientX))];
+      if (tab && !pathname.startsWith(tab.to)) { navigate(tab.to); window.scrollTo({ top: 0 }); }
+    }
+    start.current = null;
+    setDrag(null);
+  };
+
+  const lens = drag ?? Math.max(activeIndex, 0);
+  const hover = drag === null ? -1 : Math.round(drag);
+  return (
+    <nav className={`bottom-nav glass cols-${tabs.length}` + (drag !== null ? ' dragging' : '')} aria-label="Menú principal"
+      data-active={drag === null ? activeIndex : hover} style={{ '--active': lens } as CSSProperties}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
+      <span className="nav-lens" aria-hidden="true" />
+      {tabs.map((t, i) => (
+        <NavLink key={t.to} to={t.to} aria-label={t.badge ? `${t.label}, ${t.badge} en proceso` : t.label} title={t.label}
+          className={({ isActive }) => 'nav-btn' + ((hover === -1 ? isActive : hover === i) ? ' active' : '')}
+          onClick={() => window.scrollTo({ top: 0 })}>
+          {t.icon}
+          {!!t.badge && <span className="nav-badge" aria-hidden="true">{t.badge}</span>}
+        </NavLink>
+      ))}
+    </nav>
+  );
 }
 
 const IDLE_MS = 15 * 60_000;
