@@ -1159,6 +1159,9 @@ img {
 
 /* Saludo */
 .greet-sub { font-size: 12px; font-weight: 600; color: var(--text-muted); line-height: 1.2; }
+.top-bar-end { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.today-label { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.today-date { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.2; white-space: nowrap; }
 .greet-name { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Tarjetas y secciones */

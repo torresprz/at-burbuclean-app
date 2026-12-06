@@ -36,11 +36,14 @@ export function Shell({ roleLabel, userName, onSwitchRole, nav, children }: Shel
               )}
             </div>
           </div>
-          {onSwitchRole && (
-            <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">
-              <Icon.logout /> <span>Salir</span>
-            </button>
-          )}
+          <div className="top-bar-end">
+            {userName && <TodayLabel />}
+            {onSwitchRole && (
+              <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">
+                <Icon.logout /> <span>Salir</span>
+              </button>
+            )}
+          </div>
         </header>
       )}
       <main className={'main-content' + (nav ? '' : ' no-nav')} style={showBar ? undefined : { padding: 0 }}>
@@ -48,6 +51,17 @@ export function Shell({ roleLabel, userName, onSwitchRole, nav, children }: Shel
       </main>
       {nav}
     </div>
+  );
+}
+
+/** Fecha de hoy en dos líneas, alineada a la derecha: «Sábado» / «5 de diciembre». */
+function TodayLabel({ now = new Date() }: { now?: Date }) {
+  const weekday = now.toLocaleDateString('es-MX', { weekday: 'long' });
+  return (
+    <time className="today-label" dateTime={now.toISOString().slice(0, 10)}>
+      <span className="greet-sub">{weekday.charAt(0).toUpperCase() + weekday.slice(1)}</span>
+      <span className="today-date">{now.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}</span>
+    </time>
   );
 }
 
