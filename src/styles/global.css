@@ -671,35 +671,15 @@ img {
 /* =========================================================================
    STAGE STEPPER & CLIENT LIVE PROGRESS TIMELINE
    ========================================================================= */
-.stage-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  width: 100%;
-}
-
-.stage-btn {
-  min-height: 36px;
-  padding: 6px 2px;
-  border-radius: 9px;
-  font-size: 10.5px;
-  font-weight: 700;
-  text-align: center;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.stage-btn.done { background: var(--brand-ice); color: var(--brand-blue); border-color: var(--brand-ice-border); }
-.stage-btn.curr-Recibido { background: var(--st-recibido-fg); color: #FFF; border-color: var(--st-recibido-fg); }
-.stage-btn.curr-Lavando { background: var(--st-lavando-fg); color: #FFF; border-color: var(--st-lavando-fg); }
-.stage-btn.curr-Planchando { background: var(--st-planchando-fg); color: #FFF; border-color: var(--st-planchando-fg); }
-.stage-btn.curr-Listo { background: var(--st-listo-fg); color: #FFF; border-color: var(--st-listo-fg); }
-.stage-btn.curr-Entregado { background: var(--st-entregado-fg); color: #FFF; border-color: var(--st-entregado-fg); }
+.stage-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.stage-current { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 8px 6px 11px; font-size: 13px; font-weight: 700; border: 0; cursor: pointer; }
+.stage-current svg { width: 14px; height: 14px; opacity: 0.7; }
+.stage-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.stage-row .btn svg { width: 16px; height: 16px; }
+.stage-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); font-size: 15px; font-weight: 600; text-align: left; color: var(--text); cursor: pointer; }
+.stage-option .mono { color: var(--text-muted); font-size: 13px; }
+.stage-option small { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--brand-blue); }
+.stage-option.active { border-color: var(--brand-blue); background: var(--brand-ice); }
 
 .timeline {
   display: flex;
@@ -892,7 +872,7 @@ img {
 /* =========================================================================
    ADICIONES DE LA APP (fuera del mockup)
    ========================================================================= */
-.btn:disabled, .seg-btn:disabled, .stage-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled, .seg-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .pin-pad .pin-key:disabled { opacity: 0.5; }
 .banner-warn {
   padding: 10px 12px;
@@ -1121,9 +1101,9 @@ img {
 @keyframes toastIn { from { transform: translateY(-12px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- Respuesta táctil y transiciones ---------- */
-.btn, .chip, .seg-btn, .stage-btn, .role-card, .nav-btn, .combo-opt, .pin-key { -webkit-tap-highlight-color: transparent; }
-.btn:active:not(:disabled), .chip:active, .role-card:active, .pin-key:active:not(:disabled), .stage-btn:active { transform: scale(0.97); }
-.btn, .chip, .role-card, .pin-key, .stage-btn { transition: transform 0.16s var(--spring), background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
+.btn, .chip, .seg-btn, .stage-option, .role-card, .nav-btn, .combo-opt, .pin-key { -webkit-tap-highlight-color: transparent; }
+.btn:active:not(:disabled), .chip:active, .role-card:active, .pin-key:active:not(:disabled), .stage-option:active { transform: scale(0.97); }
+.btn, .chip, .role-card, .pin-key, .stage-option { transition: transform 0.16s var(--spring), background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
 .page-enter { animation: pageIn 0.28s ease-out; }
 @keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -1312,7 +1292,6 @@ img {
 .order-meta { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; }
 .order-items { font-size: 13px; color: var(--text-2); background: var(--field-bg); padding: 10px 12px; border-radius: 14px; line-height: 1.4; }
 .order-actions { padding-top: 12px; border-top: 1px solid var(--divider); justify-content: space-between; }
-.stage-btn { border-radius: 10px; }
 
 /* -----------------------------------------------------------------------------
    Login: lavadora animada + bienvenida + botón
@@ -1467,7 +1446,6 @@ img {
 [data-theme='dark'] .btn-ghost { background: rgba(255, 255, 255, 0.06); }
 [data-theme='dark'] .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
 [data-theme='dark'] .btn-sky { background: #0B1826; }
-[data-theme='dark'] .stage-btn[class*='curr-'] { color: #000; }
 [data-theme='dark'] .role-tag.owner { background: var(--ok-bg); color: var(--ok); }
 [data-theme='dark'] .role-tag.employee, [data-theme='dark'] .avatar.new { background: #262626; }
 [data-theme='dark'] .combo-name mark { background: #5C4410; }

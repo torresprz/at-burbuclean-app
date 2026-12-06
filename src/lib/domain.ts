@@ -18,14 +18,6 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   entregado: 'Entregado',
 };
 
-export const STATUS_SHORT: Record<OrderStatus, string> = {
-  recibido: 'Recibido',
-  lavando: 'Lavando',
-  planchando: 'Planch.',
-  listo: 'Listo',
-  entregado: 'Entreg.',
-};
-
 export const STAGE_DESC: Record<OrderStatus, string> = {
   recibido: 'Tus prendas fueron registradas y etiquetadas en sucursal.',
   lavando: 'Tu ropa está en ciclo de lavado y secado controlado.',
