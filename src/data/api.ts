@@ -86,8 +86,8 @@ const trackedSchema = z.object({
 });
 
 export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
-  business_name: 'Burbuclean Lavandería & Planchaduría',
-  short_name: 'Burbuclean',
+  business_name: 'BurbuClean Lavandería & Planchaduría',
+  short_name: 'BurbuClean',
   address: '',
   whatsapp: '',
   catalog_url: '',

@@ -261,12 +261,12 @@ function BusinessForm({ settings }: { settings: Settings }) {
     e.preventDefault();
     const clabe = f.bank_clabe.replace(/\D/g, '');
     if (clabe && clabe.length !== 18) return toast('La CLABE debe tener 18 dígitos', true);
-    const businessName = f.business_name.trim() || 'Burbuclean Lavandería & Planchaduría';
+    const businessName = f.business_name.trim() || 'BurbuClean Lavandería & Planchaduría';
     const nextFolio = parseInt(f.next_folio, 10);
     save.mutate(
       {
         business_name: businessName,
-        short_name: businessName.split(' ')[0] || 'Burbuclean',
+        short_name: businessName.split(' ')[0] || 'BurbuClean',
         address: f.address.trim(),
         whatsapp: f.whatsapp.replace(/\D/g, ''),
         hours: f.hours.trim(),
