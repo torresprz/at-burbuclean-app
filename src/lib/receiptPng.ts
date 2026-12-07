@@ -180,7 +180,7 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
     ctx.stroke();
   };
 
-  text(s.short_name || 'Burbuclean', ix + 48, y + 17, `800 16px ${F_SANS}`, '#0B4FA8');
+  text(s.short_name || 'BurbuClean', ix + 48, y + 17, `800 16px ${F_SANS}`, '#0B4FA8');
   text('LAVANDERÍA & PLANCHADURÍA', ix + 48, y + 30, `700 8.5px ${F_SANS}`, '#475569');
   text('ORDEN DE SERVICIO', ix + iw, y + 12, `700 8.5px ${F_SANS}`, '#64748B', 'right');
   text(`#${order.folio}`, ix + iw, y + 31, `800 17px ${F_MONO}`, '#0B4FA8', 'right');
@@ -285,5 +285,5 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
   text(s.hours, ix + iw / 2, y, `500 9.5px ${F_SANS}`, '#64748B', 'center');
 
   const blob = await toBlob(canvas);
-  return { dataUrl: canvas.toDataURL('image/png'), blob, filename: `Burbuclean-Orden-${order.folio}.png` };
+  return { dataUrl: canvas.toDataURL('image/png'), blob, filename: `BurbuClean-Orden-${order.folio}.png` };
 }

@@ -6,13 +6,13 @@ export function Logo({ size = 34 }: { size?: number }) {
     return (
       <img
         src={data.logo_data_url}
-        alt={data.short_name || 'Burbuclean'}
+        alt={data.short_name || 'BurbuClean'}
         style={{ height: size, width: 'auto', maxWidth: Math.round(size * 1.9), objectFit: 'contain', borderRadius: 6 }}
       />
     );
   }
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" role="img" aria-label="Burbuclean">
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" role="img" aria-label="BurbuClean">
       <rect x="8" y="6" width="48" height="52" rx="11" fill="#1C92E8" stroke="#0B4FA8" strokeWidth="3.2" />
       <rect x="14" y="12" width="12" height="3.6" rx="1.8" fill="#0B4FA8" />
       <circle cx="47" cy="13.8" r="2.8" fill="#0B4FA8" />
