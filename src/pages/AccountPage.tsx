@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { PageHeader, Section } from '../components/Section';
 import { ROLE_LABEL } from '../lib/domain';
-import { initials } from '../lib/format';
+import { Mascot } from '../components/Mascot';
 import { setThemePref, themePref, type ThemePref } from '../lib/theme';
 
 const THEMES: { value: ThemePref; label: string }[] = [
@@ -29,7 +29,7 @@ export function AccountPage() {
 
       {member && (
         <div className="card account-card">
-          <div className="account-avatar" aria-hidden="true">{initials(member.display_name)}</div>
+          <div className="account-avatar" aria-hidden="true"><Mascot className="mascot-mini" /></div>
           <div style={{ minWidth: 0 }}>
             <div className="account-name">{member.display_name}</div>
             <div className="account-role">{ROLE_LABEL[member.role]}</div>

@@ -5,7 +5,8 @@ import { Icon } from '../components/icons';
 import { useOrders, useOrdersRealtime } from '../data/api';
 import { ROLE_LABEL, isAdminRole, workForToday, type StaffRole } from '../lib/domain';
 import { useToast } from '../components/Toast';
-import { initials, todayISO } from '../lib/format';
+import { todayISO } from '../lib/format';
+import { Mascot } from '../components/Mascot';
 import { Shell } from './Shell';
 
 /** Protege rutas por rol. La seguridad real la aplica RLS en el servidor; esto es UX. */
@@ -52,7 +53,7 @@ export function StaffLayout() {
       userName={userName}
       account={
         <NavLink to="/app/cuenta" className={({ isActive }) => 'avatar-btn' + (isActive ? ' active' : '')} aria-label="Mi cuenta" onClick={() => window.scrollTo({ top: 0 })}>
-          {initials(userName)}
+          <Mascot className="mascot-mini" />
         </NavLink>
       }
       nav={<BottomNav tabs={tabs} />}
