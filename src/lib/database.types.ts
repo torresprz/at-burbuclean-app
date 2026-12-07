@@ -70,6 +70,109 @@ export type Database = {
         }
         Relationships: []
       }
+      cash_movements: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by_member: string | null
+          created_by_name: string
+          id: string
+          kind: Database["public"]["Enums"]["cash_movement_kind"]
+          reason: string
+          session_id: string
+          voided_at: string | null
+          voided_by_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by_member?: string | null
+          created_by_name?: string
+          id?: string
+          kind: Database["public"]["Enums"]["cash_movement_kind"]
+          reason?: string
+          session_id: string
+          voided_at?: string | null
+          voided_by_name?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by_member?: string | null
+          created_by_name?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["cash_movement_kind"]
+          reason?: string
+          session_id?: string
+          voided_at?: string | null
+          voided_by_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_movements_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cash_sessions: {
+        Row: {
+          business_date: string
+          cash_out: number | null
+          cash_sales: number | null
+          closed_at: string | null
+          closed_by_member: string | null
+          closed_by_name: string
+          counted_amount: number | null
+          difference: number | null
+          expected_amount: number | null
+          id: string
+          notes: string
+          opened_at: string
+          opened_by_member: string | null
+          opened_by_name: string
+          opening_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          business_date: string
+          cash_out?: number | null
+          cash_sales?: number | null
+          closed_at?: string | null
+          closed_by_member?: string | null
+          closed_by_name?: string
+          counted_amount?: number | null
+          difference?: number | null
+          expected_amount?: number | null
+          id?: string
+          notes?: string
+          opened_at?: string
+          opened_by_member?: string | null
+          opened_by_name?: string
+          opening_amount: number
+        }
+        Update: {
+          business_date?: string
+          cash_out?: number | null
+          cash_sales?: number | null
+          closed_at?: string | null
+          closed_by_member?: string | null
+          closed_by_name?: string
+          counted_amount?: number | null
+          difference?: number | null
+          expected_amount?: number | null
+          id?: string
+          notes?: string
+          opened_at?: string
+          opened_by_member?: string | null
+          opened_by_name?: string
+          opening_amount?: number
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           created_at: string
@@ -433,6 +536,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_cash_movement: {
+        Args: {
+          p_amount: number
+          p_kind: Database["public"]["Enums"]["cash_movement_kind"]
+          p_reason: string
+        }
+        Returns: undefined
+      }
       add_order_payment: {
         Args: {
           p_amount: number
@@ -445,6 +556,11 @@ export type Database = {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
       }
+      cash_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      close_cash: {
+        Args: { p_counted: number; p_notes: string }
+        Returns: Json
+      }
       create_order: { Args: { p_input: Json }; Returns: Json }
       delete_customer: { Args: { p_id: string }; Returns: undefined }
       generate_recovery_codes: {
@@ -453,6 +569,7 @@ export type Database = {
       }
       get_public_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       import_customers: { Args: { p_rows: Json }; Returns: Json }
+      open_cash: { Args: { p_amount: number }; Returns: undefined }
       restore_default_catalog: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -560,9 +677,11 @@ export type Database = {
         Returns: undefined
       }
       track_order: { Args: { p_code: string; p_folio: number }; Returns: Json }
+      void_cash_movement: { Args: { p_id: string }; Returns: undefined }
       void_order_payment: { Args: { p_payment_id: string }; Returns: undefined }
     }
     Enums: {
+      cash_movement_kind: "gasto" | "retiro"
       discount_key: "none" | "loyalty3" | "loyalty5"
       order_status:
         | "recibido"
@@ -705,6 +824,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      cash_movement_kind: ["gasto", "retiro"],
       discount_key: ["none", "loyalty3", "loyalty5"],
       order_status: ["recibido", "lavando", "planchando", "listo", "entregado"],
       payment_method: ["efectivo", "tarjeta", "transferencia"],

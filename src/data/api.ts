@@ -34,6 +34,7 @@ export const qk = {
   summary: (from: string | null, to: string | null) => ['summary', from, to] as const,
   track: (folio: number, code: string) => ['track', folio, code] as const,
   myDay: (memberId: string) => ['my-day', memberId] as const,
+  cash: ['cash'] as const,
 };
 
 // ---------------------------------------------------------------------------
@@ -169,6 +170,7 @@ export function useOrdersRealtime() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
         void qc.invalidateQueries({ queryKey: qk.orders });
         void qc.invalidateQueries({ queryKey: ['payments'] });
+      void qc.invalidateQueries({ queryKey: qk.cash });
         void qc.invalidateQueries({ queryKey: ['summary'] });
       })
       .subscribe();
@@ -301,6 +303,7 @@ export function useCreateOrder() {
       void qc.invalidateQueries({ queryKey: qk.orders });
       void qc.invalidateQueries({ queryKey: qk.settings });
       void qc.invalidateQueries({ queryKey: qk.customers });
+      void qc.invalidateQueries({ queryKey: qk.cash });
     },
   });
 }
@@ -344,6 +347,77 @@ export function useMyDay(memberId: string | undefined) {
     },
   });
 }
+
+// -----------------------------------------------------------------------------
+// Caja: apertura con fondo, gastos/retiros y corte (una caja por día para el local)
+// -----------------------------------------------------------------------------
+const cashMovementSchema = z.object({
+  id: z.string(), kind: z.enum(['gasto', 'retiro']), amount: z.coerce.number(), reason: z.string(),
+  created_at: z.string(), created_by_name: z.string(), voided_at: z.string().nullable(),
+});
+const cashStatusSchema = z.object({
+  state: z.enum(['none', 'open', 'closed']),
+  today: z.string(),
+  session: z.object({
+    id: z.string(), business_date: z.string(), opening_amount: z.coerce.number(),
+    opened_at: z.string(), opened_by_name: z.string(),
+    closed_at: z.string().nullable(), closed_by_name: z.string(),
+    counted_amount: z.coerce.number().nullable(), difference: z.coerce.number().nullable(), notes: z.string(),
+  }).optional(),
+  cash_sales: z.coerce.number().default(0),
+  cash_out: z.coerce.number().default(0),
+  expected: z.coerce.number().default(0),
+  movements: z.array(cashMovementSchema).default([]),
+});
+export type CashStatus = z.infer<typeof cashStatusSchema>;
+export type CashMovement = z.infer<typeof cashMovementSchema>;
+
+export function useCashStatus() {
+  return useQuery({
+    queryKey: qk.cash,
+    queryFn: async (): Promise<CashStatus> => {
+      const { data, error } = await supabase.rpc('cash_status');
+      if (error) throw error;
+      return cashStatusSchema.parse(data);
+    },
+  });
+}
+
+function useCashMutation<T, R = void>(fn: (v: T) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.cash });
+      void qc.invalidateQueries({ queryKey: qk.audit });
+    },
+  });
+}
+
+export const useOpenCash = () =>
+  useCashMutation(async (amount: number) => {
+    const { error } = await supabase.rpc('open_cash', { p_amount: amount });
+    if (error) throw error;
+  });
+
+export const useAddCashMovement = () =>
+  useCashMutation(async ({ kind, amount, reason }: { kind: CashMovement['kind']; amount: number; reason: string }) => {
+    const { error } = await supabase.rpc('add_cash_movement', { p_kind: kind, p_amount: amount, p_reason: reason });
+    if (error) throw error;
+  });
+
+export const useVoidCashMovement = () =>
+  useCashMutation(async (id: string) => {
+    const { error } = await supabase.rpc('void_cash_movement', { p_id: id });
+    if (error) throw error;
+  });
+
+export const useCloseCash = () =>
+  useCashMutation(async ({ counted, notes }: { counted: number; notes: string }) => {
+    const { data, error } = await supabase.rpc('close_cash', { p_counted: counted, p_notes: notes });
+    if (error) throw error;
+    return z.object({ expected: z.coerce.number(), counted: z.coerce.number(), difference: z.coerce.number() }).parse(data);
+  });
 
 export function useOrderPayments(orderId: string | null) {
   return useQuery({
