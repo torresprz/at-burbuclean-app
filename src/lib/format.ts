@@ -64,3 +64,9 @@ export function fmtRelative(iso: string | null | undefined): string {
 /** Iniciales para avatares: «Abraham Torres» → «AT». */
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
+
+/** Para campos de dinero: solo dígitos y un punto con hasta 2 decimales. */
+export const moneyInput = (v: string) => {
+  const [int, ...rest] = v.replace(/[^\d.]/g, '').split('.');
+  return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int ?? '';
+};

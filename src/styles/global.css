@@ -1722,3 +1722,18 @@ html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--
 .myday-tile strong { font-size: 22px; font-weight: 800; color: var(--brand-blue); }
 .myday-tile strong.ok { color: var(--ok); }
 [data-theme='dark'] .myday-tile { background: #1C1C1C; border-color: rgba(255, 255, 255, 0.06); }
+
+/* ---------- Caja (pantalla Hoy) ---------- */
+.cash-title { display: flex; align-items: center; gap: 8px; color: var(--brand-blue); font-size: 15px; }
+.cash-title svg { width: 20px; height: 20px; }
+.cash-breakdown { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 13.5px; color: var(--text-2); }
+.cash-in { color: var(--ok); }
+.cash-out { color: var(--danger); }
+.cash-total { padding-top: 6px; border-top: 1px solid var(--border); color: var(--text); font-size: 15px; }
+.cash-mov { padding: 8px 0; border-bottom: 1px solid var(--divider); gap: 8px; }
+.cash-alert { padding: 10px 12px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); font-size: 13px; font-weight: 600; }
+.cash-diff { padding: 10px 12px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 15px; }
+.cash-diff.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+.cash-diff.over { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+.cash-diff.short { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+[data-theme='dark'] .cash-breakdown { background: #1C1C1C; border-color: rgba(255, 255, 255, 0.06); }

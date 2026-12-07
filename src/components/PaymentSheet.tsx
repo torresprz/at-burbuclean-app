@@ -2,16 +2,10 @@ import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { useAddPayment, useOrderPayments, useVoidPayment } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, isAdminRole, orderBalance, round2, type Order, type PaymentMethod } from '../lib/domain';
-import { fmtMoney, fmtTimestamp } from '../lib/format';
+import { fmtMoney, fmtTimestamp, moneyInput } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
-
-/** Solo dígitos y un punto con hasta 2 decimales. */
-const moneyInput = (v: string) => {
-  const [int, ...rest] = v.replace(/[^\d.]/g, '').split('.');
-  return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int ?? '';
-};
 
 export function PaymentSheet({ order, onClose }: { order: Order | null; onClose: () => void }) {
   return (

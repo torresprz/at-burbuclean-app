@@ -433,6 +433,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_cash_movement: {
+        Args: {
+          p_amount: number
+          p_kind: Database["public"]["Enums"]["cash_movement_kind"]
+          p_reason: string
+        }
+        Returns: undefined
+      }
+      cash_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      close_cash: { Args: { p_counted: number; p_notes: string }; Returns: Json }
+      open_cash: { Args: { p_amount: number }; Returns: undefined }
+      void_cash_movement: { Args: { p_id: string }; Returns: undefined }
       add_order_payment: {
         Args: {
           p_amount: number
@@ -563,6 +575,7 @@ export type Database = {
       void_order_payment: { Args: { p_payment_id: string }; Returns: undefined }
     }
     Enums: {
+      cash_movement_kind: "gasto" | "retiro"
       discount_key: "none" | "loyalty3" | "loyalty5"
       order_status:
         | "recibido"
@@ -708,6 +721,7 @@ export const Constants = {
       discount_key: ["none", "loyalty3", "loyalty5"],
       order_status: ["recibido", "lavando", "planchando", "listo", "entregado"],
       payment_method: ["efectivo", "tarjeta", "transferencia"],
+      cash_movement_kind: ["gasto", "retiro"],
       payment_status: ["pendiente", "anticipo", "pagado"],
       service_type: ["mostrador", "domicilio"],
       service_unit: ["kg", "pza"],

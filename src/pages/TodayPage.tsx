@@ -1,3 +1,4 @@
+import { CashCard } from '../components/CashCard';
 import { Icon } from '../components/icons';
 import { Mascot } from '../components/Mascot';
 import { PageHeader } from '../components/Section';
@@ -16,6 +17,8 @@ export function TodayPage() {
   return (
     <>
       <PageHeader title="Hoy" hint={isLoading ? 'Cargando…' : total === 0 ? 'Todo al día' : `${total} ${total === 1 ? 'orden' : 'órdenes'} por terminar`} />
+
+      <CashCard />
 
       {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 110 }} /></div>)}
       {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
