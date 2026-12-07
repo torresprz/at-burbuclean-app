@@ -1715,3 +1715,10 @@ html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--
 .avatar-btn.active { background: radial-gradient(circle at 35% 30%, #fff, var(--brand-ice) 70%); border-color: var(--brand-blue); box-shadow: 0 0 0 2px var(--brand-blue); }
 .avatar-btn:active { transform: scale(0.94); }
 [data-theme='dark'] .avatar-btn, [data-theme='dark'] .account-avatar { background: radial-gradient(circle at 35% 30%, #1F3A57, #0B1826 75%); border-color: rgba(255, 255, 255, 0.12); }
+
+/* ---------- Mi día (Mi cuenta) ---------- */
+.myday-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--surface-alt); border: 1px solid var(--border); min-width: 0; }
+.myday-tile span { font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.myday-tile strong { font-size: 22px; font-weight: 800; color: var(--brand-blue); }
+.myday-tile strong.ok { color: var(--ok); }
+[data-theme='dark'] .myday-tile { background: #1C1C1C; border-color: rgba(255, 255, 255, 0.06); }

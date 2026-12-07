@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase';
+import { todayISO } from '../lib/format';
 import {
   CATEGORIES,
   type AuditEntry,
@@ -32,6 +33,7 @@ export const qk = {
   payments: (orderId: string) => ['payments', orderId] as const,
   summary: (from: string | null, to: string | null) => ['summary', from, to] as const,
   track: (folio: number, code: string) => ['track', folio, code] as const,
+  myDay: (memberId: string) => ['my-day', memberId] as const,
 };
 
 // ---------------------------------------------------------------------------
@@ -320,6 +322,26 @@ export function useSetOrderStatus() {
     },
     onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(qk.orders, ctx.prev),
     onSettled: () => qc.invalidateQueries({ queryKey: qk.orders }),
+  });
+}
+
+/** «Mi día»: notas que creó y lo que cobró este miembro desde las 00:00 locales. */
+export function useMyDay(memberId: string | undefined) {
+  return useQuery({
+    queryKey: qk.myDay(memberId ?? ''),
+    enabled: !!memberId,
+    queryFn: async () => {
+      const since = new Date(`${todayISO()}T00:00:00`).toISOString();
+      const [orders, pays] = await Promise.all([
+        supabase.from('orders').select('id', { count: 'exact', head: true })
+          .eq('created_by_member', memberId!).is('cancelled_at', null).gte('created_at', since),
+        supabase.from('order_payments').select('amount')
+          .eq('received_by_member', memberId!).is('voided_at', null).gte('received_at', since),
+      ]);
+      if (orders.error) throw orders.error;
+      if (pays.error) throw pays.error;
+      return { notes: orders.count ?? 0, collected: pays.data.reduce((s, p) => s + Number(p.amount), 0), payments: pays.data.length };
+    },
   });
 }
 
