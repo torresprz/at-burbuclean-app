@@ -5,6 +5,8 @@ import { Icon } from '../components/icons';
 import { PageHeader, Section } from '../components/Section';
 import { ROLE_LABEL } from '../lib/domain';
 import { Mascot } from '../components/Mascot';
+import { useMyDay } from '../data/api';
+import { fmtMoney } from '../lib/format';
 import { setThemePref, themePref, type ThemePref } from '../lib/theme';
 
 const THEMES: { value: ThemePref; label: string }[] = [
@@ -17,6 +19,8 @@ export function AccountPage() {
   const { member, logout } = useAuth();
   const navigate = useNavigate();
   const [pref, setPref] = useState(themePref);
+  const day = useMyDay(member?.member_id);
+  const show = (v: string) => (day.isLoading ? '…' : day.error ? '—' : v);
 
   const choose = (p: ThemePref) => {
     setThemePref(p);
@@ -35,6 +39,21 @@ export function AccountPage() {
             <div className="account-role">{ROLE_LABEL[member.role]}</div>
           </div>
         </div>
+      )}
+
+      {member && (
+        <Section icon={<Icon.calendar />} title="Mi día" hint="Lo que llevas hoy desde las 12 de la noche">
+          <div className="grid-2">
+            <div className="myday-tile">
+              <span>Notas creadas</span>
+              <strong className="mono">{show(String(day.data?.notes ?? 0))}</strong>
+            </div>
+            <div className="myday-tile">
+              <span>Cobrado{day.data?.payments ? ` · ${day.data.payments} ${day.data.payments === 1 ? 'pago' : 'pagos'}` : ''}</span>
+              <strong className="mono ok">{show(fmtMoney(day.data?.collected ?? 0))}</strong>
+            </div>
+          </div>
+        </Section>
       )}
 
       <Section icon={<Icon.moon />} title="Apariencia" hint="Sistema sigue el modo claro u oscuro de tu iPhone">
