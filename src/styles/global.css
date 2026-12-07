@@ -1701,3 +1701,17 @@ html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--
   .mascot-eyes, .mascot-wave, .mascot-happy, .mascot-sad, .mascot-tear { animation: none; }
   .login-bubbles { display: none; }
 }
+
+/* ---------- Burbu como avatar (encabezado y Mi cuenta), la misma para todos ---------- */
+.avatar-btn, .account-avatar {
+  overflow: hidden; padding: 0;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--brand-ice) 70%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-inner), 0 2px 8px -3px rgba(11, 79, 168, 0.35);
+}
+.mascot-mini { width: 118%; height: 118%; margin-top: 8%; }
+/* Pequeña: solo parpadea, sin saludar */
+.mascot-mini .mascot-wave { animation: none; }
+.avatar-btn.active { background: radial-gradient(circle at 35% 30%, #fff, var(--brand-ice) 70%); border-color: var(--brand-blue); box-shadow: 0 0 0 2px var(--brand-blue); }
+.avatar-btn:active { transform: scale(0.94); }
+[data-theme='dark'] .avatar-btn, [data-theme='dark'] .account-avatar { background: radial-gradient(circle at 35% 30%, #1F3A57, #0B1826 75%); border-color: rgba(255, 255, 255, 0.12); }
