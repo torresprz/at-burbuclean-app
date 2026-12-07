@@ -51,6 +51,8 @@ export function AccountPage() {
         onClick={async () => { await logout(); navigate('/', { replace: true }); }}>
         <Icon.logout /> <span>Cerrar sesión</span>
       </button>
+
+      <p className="app-version">Versión {__APP_VERSION__}</p>
     </>
   );
 }
