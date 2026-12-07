@@ -77,7 +77,7 @@ export function OrdersPage() {
         action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/app/nueva')}><Icon.plus /> <span>Nueva</span></button>}
       />
 
-      <div className="stack-sm">
+      <div className="stack-sm filter-bar glass">
         <div className="combo">
           <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
           <input type="search" className="input combo-input search-elevated" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cliente, folio o clave" aria-label="Buscar órdenes" />
