@@ -209,11 +209,22 @@ export function orderBalance(o: Pick<ReceiptOrder, 'payment_status' | 'total' | 
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-/** Órdenes terminadas que el cliente no ha recogido, de la entrega más vieja a la más nueva (sin fecha al final). */
-export function readyForPickup(orders: Order[]): Order[] {
+const byDelivery = (a: Order, b: Order) =>
+  `${a.delivery_date ?? '9999'} ${a.delivery_time ?? '99'}`.localeCompare(`${b.delivery_date ?? '9999'} ${b.delivery_time ?? '99'}`);
+
+/**
+ * Órdenes listas que toca entregar hoy: entrega hoy, ya pasada o sin fecha.
+ * Las que se entregan otro día aparecen cuando llegue su día. La más vieja primero, sin fecha al final.
+ */
+export function readyForPickup(orders: Order[], today: string): Order[] {
   return orders
-    .filter((o) => o.status === 'listo')
-    .sort((a, b) => `${a.delivery_date ?? '9999'} ${a.delivery_time ?? '99'}`.localeCompare(`${b.delivery_date ?? '9999'} ${b.delivery_time ?? '99'}`));
+    .filter((o) => o.status === 'listo' && (!o.delivery_date || o.delivery_date <= today))
+    .sort(byDelivery);
+}
+
+/** Órdenes sin entregar con entrega después de hoy, en orden de entrega (para planear). */
+export function upcomingOrders(orders: Order[], today: string): Order[] {
+  return orders.filter((o) => o.status !== 'entregado' && !!o.delivery_date && o.delivery_date > today).sort(byDelivery);
 }
 
 /** Etapas en las que la ropa todavía está por lavar o planchar. */
