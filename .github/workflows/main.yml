@@ -49,10 +49,40 @@ jobs:
       - run: npx supabase db start
       - run: npx supabase test db
 
+  e2e:
+    name: Flujo completo en navegador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Supabase local con la Edge Function
+        run: |
+          npx supabase start -x studio,imgproxy,logflare,vector,mailpit,supavisor
+          npx supabase status -o env > .supa.env
+          url=$(grep -E '^API_URL=' .supa.env | cut -d= -f2- | tr -d '"')
+          key=$(grep -E '^(ANON_KEY|PUBLISHABLE_KEY)=' .supa.env | head -1 | cut -d= -f2- | tr -d '"')
+          test -n "$url" && test -n "$key" || { cat .supa.env | cut -d= -f1; exit 1; }
+          echo "VITE_SUPABASE_URL=$url" >> "$GITHUB_ENV"
+          echo "VITE_SUPABASE_ANON_KEY=$key" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - if: failure()
+        run: npx supabase logs --help >/dev/null 2>&1; docker ps --format '{{.Names}}' | grep -i edge | xargs -r docker logs --tail 80
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
   deploy:
     name: Publicar en GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [verify, db-tests]
+    needs: [verify, db-tests, e2e]
     runs-on: ubuntu-latest
     permissions:
       pages: write

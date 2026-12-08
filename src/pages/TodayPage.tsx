@@ -65,10 +65,11 @@ function TodayCard({ order: o, late }: { order: Order; late: boolean }) {
 
   const advance = () => {
     if (!next) return;
-    setStatus.mutate({ id: o.id, status: next }, {
-      onSuccess: () => toast(`#${o.folio} ahora está en ${STATUS_LABEL[next]}`),
-      onError: (err) => toast(errorMessage(err), true),
-    });
+    // mutateAsync: la tarjeta se va en cuanto cambia la etapa y los callbacks de mutate() ya no correrían.
+    setStatus.mutateAsync({ id: o.id, status: next }).then(
+      () => toast(`#${o.folio} ahora está en ${STATUS_LABEL[next]}`),
+      (err: unknown) => toast(errorMessage(err), true),
+    );
   };
 
   return (
@@ -108,10 +109,10 @@ function ReadyCard({ order: o, onCharge }: { order: Order; onCharge: () => void 
   const balance = orderBalance(o);
   const wa = readyWhatsAppUrl(o);
 
-  const deliver = () => setStatus.mutate({ id: o.id, status: 'entregado' }, {
-    onSuccess: () => toast(`#${o.folio} entregada`),
-    onError: (err) => toast(errorMessage(err), true),
-  });
+  const deliver = () => setStatus.mutateAsync({ id: o.id, status: 'entregado' }).then(
+    () => toast(`#${o.folio} entregada`),
+    (err: unknown) => toast(errorMessage(err), true),
+  );
 
   return (
     <article className="card stack-sm">
