@@ -8,3 +8,7 @@ supabase/.branches/
 supabase/functions/.env*
 node_modules/.tmp/
 .vs/
+
+# Playwright
+/test-results/
+/playwright-report/
