@@ -85,10 +85,13 @@ test('el administrador ve el corte en Resumen', async ({ page }) => {
   await cobros.getByRole('button', { name: 'Tarjeta' }).click();
   await expect(cobros.getByText('No hay cobros con este filtro.')).toBeVisible();
 
-  // Rango de fechas de un solo día (hoy) da lo mismo que Hoy
-  await page.getByRole('group', { name: 'Periodo' }).getByRole('button', { name: 'Fechas' }).click();
-  await expect(page.locator('#sum-desde')).toBeVisible();
+  // Un solo filtro de fechas: rango de un día (hoy) da lo mismo que Hoy; Ayer no trae el cobro.
   await cobros.getByRole('button', { name: 'Todos' }).click();
+  await page.getByRole('button', { name: /Filtrar por fechas/ }).click();
+  await page.getByRole('dialog', { name: 'Fechas' }).getByRole('button', { name: 'Ayer' }).click();
+  await expect(cobros.getByText('No hay cobros con este filtro.')).toBeVisible();
+  await page.getByRole('button', { name: /Filtrar por fechas: Ayer/ }).click();
+  await page.getByRole('button', { name: 'Ver estas fechas' }).click();
   await expect(cobros.getByText(CLIENTE)).toBeVisible();
 
 });

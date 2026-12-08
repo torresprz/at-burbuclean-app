@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { PERIODS, periodRange, type Period } from '../lib/period';
+import { QUICK_PERIODS, periodLabel, periodRange, type Period } from '../lib/period';
+import { Sheet, SheetHeader } from '../components/Sheet';
 import { fetchCashCuts, fetchOrdersForExport, fetchPaymentsForExport, useAudit, useCashCuts, useClientErrors, usePaymentsInRange, useSalesSummary, type CashCut, type PaymentRow } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, ROLE_LABEL, SERVICE_TYPE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL } from '../lib/domain';
 import { PageHeader } from '../components/Section';
@@ -22,6 +23,7 @@ function Kpi({ label, value, color }: { label: string; value: string; color?: st
 export function SummaryPage() {
   const [period, setPeriod] = useState<Period>('hoy');
   const [custom, setCustom] = useState({ desde: todayISO(0), hasta: todayISO(0) });
+  const [picking, setPicking] = useState(false);
   const range = useMemo(() => periodRange(period, custom), [period, custom]);
   const { from, to, fromDate, toDate } = range;
   const { data: sum, isLoading, error } = useSalesSummary(from, to);
@@ -39,29 +41,21 @@ export function SummaryPage() {
 
   return (
     <>
-      <PageHeader title="Resumen" hint="Ventas y cobros del negocio" />
-
-      <div className="chip-scroll" role="group" aria-label="Periodo">
-        {PERIODS.map((p) => (
-          <button key={p.value} type="button" className={'chip' + (period === p.value ? ' active' : '')} aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
-            {p.label}
+      <PageHeader
+        title="Resumen"
+        hint="Ventas y cobros del negocio"
+        action={
+          <button type="button" className="btn btn-outline btn-sm date-filter" aria-label={`Filtrar por fechas: ${periodLabel(period, custom)}`} onClick={() => setPicking(true)}>
+            <Icon.calendar /> <span>{periodLabel(period, custom)}</span>
           </button>
-        ))}
-      </div>
-      {period === 'fechas' && (
-        <div className="card grid-2">
-          <div className="field">
-            <label className="label" htmlFor="sum-desde">Desde</label>
-            <input id="sum-desde" type="date" className="input" value={custom.desde} max={todayISO(0)}
-              onChange={(e) => e.target.value && setCustom((c) => ({ ...c, desde: e.target.value }))} />
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="sum-hasta">Hasta</label>
-            <input id="sum-hasta" type="date" className="input" value={custom.hasta} max={todayISO(0)}
-              onChange={(e) => e.target.value && setCustom((c) => ({ ...c, hasta: e.target.value }))} />
-          </div>
-        </div>
-      )}
+        }
+      />
+      <Sheet open={picking} onClose={() => setPicking(false)} label="Fechas">
+        {picking && (
+          <DateFilterPanel period={period} custom={custom} onClose={() => setPicking(false)}
+            onPick={(p, c) => { setPeriod(p); if (c) setCustom(c); setPicking(false); }} />
+        )}
+      </Sheet>
 
       {error && <div className="card empty-state">No se pudo cargar el resumen.</div>}
 
@@ -97,7 +91,7 @@ export function SummaryPage() {
 
       <PaymentsList from={from} to={to} />
       <CashCuts cuts={cuts} />
-      <ExportCard period={period} range={range} />
+      <ExportCard period={period} range={{ ...range, custom }} />
 
       {appErrors.length > 0 && (
         <div className="card stack-sm">
@@ -181,7 +175,7 @@ function CashCuts({ cuts }: { cuts: CashCut[] }) {
 const dt = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('sv').slice(0, 16) : '');
 
 /** Descarga órdenes, cobros o cortes del periodo como CSV para Excel o el contador. */
-function ExportCard({ period, range }: { period: Period; range: { from: string | null; to: string | null; fromDate: string | null; toDate: string | null } }) {
+function ExportCard({ period, range }: { period: Period; range: { from: string | null; to: string | null; fromDate: string | null; toDate: string | null; custom: { desde: string; hasta: string } } }) {
   const { from, to, fromDate, toDate } = range;
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -225,7 +219,7 @@ function ExportCard({ period, range }: { period: Period; range: { from: string |
 
   return (
     <div className="card stack-sm">
-      <div className="section-title"><span>Exportar a Excel</span><span>{PERIODS.find((p) => p.value === period)?.label}</span></div>
+      <div className="section-title"><span>Exportar a Excel</span><span>{periodLabel(period, range.custom)}</span></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
         {btn('ordenes', 'Órdenes', orders)}
         {btn('cobros', 'Cobros', payments)}
@@ -290,6 +284,42 @@ function PaymentsList({ from, to }: { from: string | null; to: string | null }) 
           {all ? 'Ver menos' : `Ver los ${list.length}`}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Un solo filtro de fechas: atajos y, si hace falta, un rango a mano. */
+function DateFilterPanel({ period, custom, onPick, onClose }: {
+  period: Period;
+  custom: { desde: string; hasta: string };
+  onPick: (p: Period, custom?: { desde: string; hasta: string }) => void;
+  onClose: () => void;
+}) {
+  const [desde, setDesde] = useState(custom.desde);
+  const [hasta, setHasta] = useState(custom.hasta);
+  const today = todayISO(0);
+  return (
+    <div className="stack-sm">
+      <SheetHeader title="Fechas" subtitle="¿Qué periodo quieres ver?" onClose={onClose} />
+      <div className="stack-xs" role="group" aria-label="Periodos rápidos">
+        {QUICK_PERIODS.map((q) => (
+          <button key={q.value} type="button" className={'date-option' + (period === q.value ? ' active' : '')} aria-pressed={period === q.value} onClick={() => onPick(q.value)}>
+            <span>{q.label}</span>{period === q.value && <Icon.check />}
+          </button>
+        ))}
+      </div>
+      <span className="label">Elegir fechas</span>
+      <div className="grid-2">
+        <div className="field">
+          <label className="label" htmlFor="sum-desde">Desde</label>
+          <input id="sum-desde" type="date" className="input" value={desde} max={today} onChange={(e) => e.target.value && setDesde(e.target.value)} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="sum-hasta">Hasta</label>
+          <input id="sum-hasta" type="date" className="input" value={hasta} max={today} onChange={(e) => e.target.value && setHasta(e.target.value)} />
+        </div>
+      </div>
+      <button type="button" className="btn btn-primary btn-full" onClick={() => onPick('fechas', { desde, hasta })}>Ver estas fechas</button>
     </div>
   );
 }

@@ -1485,6 +1485,12 @@ html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--
 .bottom-nav.cols-5 { --count: 5; }
 .today-late { color: var(--danger); }
 .today-ready { color: var(--ok); }
+/* Filtro de fechas de Resumen */
+.date-filter { flex-shrink: 0; }
+.date-filter svg { width: 16px; height: 16px; }
+.date-option { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); font: inherit; font-weight: 600; font-size: 14.5px; text-align: left; cursor: pointer; }
+.date-option.active { border-color: var(--brand-blue); color: var(--brand-blue); background: var(--brand-ice); }
+.date-option svg { width: 18px; height: 18px; }
 .today-card-late { border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 .today-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .today-items li { display: flex; gap: 10px; font-size: 14px; color: var(--text); }

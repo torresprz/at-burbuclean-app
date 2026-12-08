@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { periodRange } from './period';
+import { periodLabel, periodRange } from './period';
 
 const now = new Date(2026, 11, 9, 15, 30); // miércoles 9 de diciembre de 2026, 3:30 p. m.
 const c = { desde: '2026-12-01', hasta: '2026-12-03' };
@@ -21,5 +21,13 @@ describe('periodRange', () => {
 
   it('todo sin límites', () => {
     expect(periodRange('todo', c, now)).toEqual({ from: null, to: null, fromDate: null, toDate: null });
+  });
+});
+
+describe('periodLabel', () => {
+  it('atajos por nombre y rangos cortos', () => {
+    expect(periodLabel('mes', c)).toBe('Este mes');
+    expect(periodLabel('fechas', { desde: '2026-12-05', hasta: '2026-12-05' })).toBe('5 dic');
+    expect(periodLabel('fechas', { desde: '2026-12-03', hasta: '2026-12-01' })).toBe('1 dic – 3 dic');
   });
 });
