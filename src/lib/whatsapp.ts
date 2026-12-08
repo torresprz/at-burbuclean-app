@@ -1,4 +1,5 @@
 import type { ReceiptOrder } from './domain';
+import { isValidPhone, normalizePhone } from './phone';
 
 /** Liga pública de seguimiento: <app>/#/seguimiento/<folio>/<clave> */
 export function trackUrl(o: Pick<ReceiptOrder, 'folio' | 'code'>): string {
@@ -8,9 +9,9 @@ export function trackUrl(o: Pick<ReceiptOrder, 'folio' | 'code'>): string {
 
 /** Liga de WhatsApp para avisar al cliente que su orden está lista. null si no hay teléfono válido. */
 export function readyWhatsAppUrl(o: Pick<ReceiptOrder, 'folio' | 'code' | 'customer_name' | 'customer_phone'>): string | null {
-  const digits = (o.customer_phone ?? '').replace(/\D/g, '');
-  if (digits.length < 10) return null;
-  const phone = digits.length === 10 ? `52${digits}` : digits;
+  const n = normalizePhone(o.customer_phone);
+  if (!isValidPhone(n)) return null;
+  const phone = n.length === 10 ? `52${n}` : n;
   const first = o.customer_name.trim().split(/\s+/)[0] ?? '';
   const text = `Hola${first ? ` ${first}` : ''}, tu orden #${o.folio} ya está lista para recoger. Puedes verla aquí: ${trackUrl(o)}`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

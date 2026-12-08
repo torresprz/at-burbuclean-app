@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { formatPhone, isValidPhone, normalizePhone } from './phone';
 
 describe('normalizePhone', () => {
@@ -23,5 +23,16 @@ describe('formatPhone / isValidPhone', () => {
   it('valida longitud', () => {
     expect(isValidPhone('5512345678')).toBe(true);
     expect(isValidPhone('551234')).toBe(false);
+  });
+});
+
+describe('readyWhatsAppUrl', () => {
+  it('usa la regla común de teléfonos y agrega 52 a los de México', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://app.test', pathname: '/' } });
+    const { readyWhatsAppUrl } = await import('./whatsapp');
+    const o = { folio: 7, code: 'abc', customer_name: 'Ana López' };
+    expect(readyWhatsAppUrl({ ...o, customer_phone: '+52 1 55 1234 5678' })).toMatch(/^https:\/\/wa\.me\/525512345678\?text=Hola%20Ana%2C/);
+    expect(readyWhatsAppUrl({ ...o, customer_phone: '12345' })).toBeNull();
+    vi.unstubAllGlobals();
   });
 });
