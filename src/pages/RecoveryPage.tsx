@@ -15,7 +15,7 @@ export function RecoveryPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (role) navigate('/app/nueva', { replace: true });
+    if (role) navigate('/app/hoy', { replace: true });
   }, [role, navigate]);
 
   const submit = (e: FormEvent) => {

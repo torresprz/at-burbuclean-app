@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Icon } from '../components/icons';
@@ -17,7 +16,6 @@ import { errorMessage } from '../lib/supabase';
 type Filter = 'todos' | OrderStatus;
 
 export function OrdersPage() {
-  const navigate = useNavigate();
   const toast = useToast();
   const { role } = useAuth();
   const { data: s = DEFAULT_PUBLIC_SETTINGS } = usePublicSettings();
@@ -74,7 +72,6 @@ export function OrdersPage() {
       <PageHeader
         title="Órdenes"
         hint={active === 1 ? '1 orden en proceso' : `${active} órdenes en proceso`}
-        action={<button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/app/nueva')}><Icon.plus /> <span>Nueva</span></button>}
       />
 
       <div className="stack-sm filter-bar glass">

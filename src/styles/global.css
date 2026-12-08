@@ -1464,6 +1464,7 @@ html[data-nav='keyboard'] .fab-new { transform: translateY(calc(100% + var(--nav
 .bottom-nav.cols-3 { --count: 3; }
 .bottom-nav.cols-5 { --count: 5; }
 .today-late { color: var(--danger); }
+.today-ready { color: var(--ok); }
 .today-card-late { border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 .today-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .today-items li { display: flex; gap: 10px; font-size: 14px; color: var(--text); }

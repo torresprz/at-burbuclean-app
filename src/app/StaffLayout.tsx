@@ -14,7 +14,7 @@ export function RequireRole({ roles, children }: { roles: StaffRole[]; children:
   const { ready, role } = useAuth();
   if (!ready) return null;
   if (!role) return <Navigate to="/" replace />;
-  if (!roles.includes(role)) return <Navigate to="/app/nueva" replace />;
+  if (!roles.includes(role)) return <Navigate to="/app/hoy" replace />;
   return <>{children}</>;
 }
 

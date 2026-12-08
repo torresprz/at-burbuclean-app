@@ -44,7 +44,7 @@ export function App() {
                 <Route path="/vincular/:token" element={<EnrollPage />} />
                 <Route path="/acceso/*" element={<Navigate to="/" replace />} />
                 <Route path="/app" element={<RequireRole roles={['employee', 'admin', 'owner']}><StaffLayout /></RequireRole>}>
-                  <Route index element={<Navigate to="nueva" replace />} />
+                  <Route index element={<Navigate to="hoy" replace />} />
                   <Route path="hoy" element={<TodayPage />} />
                   <Route path="nueva" element={<NewOrderPage />} />
                   <Route path="ordenes" element={<OrdersPage />} />
