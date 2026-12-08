@@ -209,6 +209,13 @@ export function orderBalance(o: Pick<ReceiptOrder, 'payment_status' | 'total' | 
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+/** Órdenes terminadas que el cliente no ha recogido, de la entrega más vieja a la más nueva (sin fecha al final). */
+export function readyForPickup(orders: Order[]): Order[] {
+  return orders
+    .filter((o) => o.status === 'listo')
+    .sort((a, b) => `${a.delivery_date ?? '9999'} ${a.delivery_time ?? '99'}`.localeCompare(`${b.delivery_date ?? '9999'} ${b.delivery_time ?? '99'}`));
+}
+
 /** Etapas en las que la ropa todavía está por lavar o planchar. */
 const IN_WORK: readonly OrderStatus[] = ['recibido', 'lavando', 'planchando'];
 

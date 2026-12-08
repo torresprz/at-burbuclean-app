@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workForToday, type Order } from './domain';
+import { readyForPickup, workForToday, type Order } from './domain';
 
 const o = (id: string, status: Order['status'], delivery_date: string | null, delivery_time: string | null = null) =>
   ({ id, status, delivery_date, delivery_time }) as Order;
@@ -19,5 +19,18 @@ describe('workForToday', () => {
   it('separa atrasadas y de hoy, solo las que faltan por lavar o planchar', () => {
     expect(r.late.map((x) => x.id)).toEqual(['atrasada']);
     expect(r.today.map((x) => x.id)).toEqual(['hoy-temprano', 'hoy-tarde']);
+  });
+});
+
+describe('readyForPickup', () => {
+  it('solo las listas, la entrega más vieja primero y sin fecha al final', () => {
+    const r = readyForPickup([
+      o('sin-fecha', 'listo', null),
+      o('reciente', 'listo', '2026-12-06'),
+      o('vieja', 'listo', '2026-12-01'),
+      o('lavando', 'lavando', '2026-12-01'),
+      o('entregada', 'entregado', '2026-12-01'),
+    ]);
+    expect(r.map((x) => x.id)).toEqual(['vieja', 'reciente', 'sin-fecha']);
   });
 });

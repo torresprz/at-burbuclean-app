@@ -74,7 +74,7 @@ export function EnrollPage() {
                   <span>Para usarla como app: en Safari toca <strong>Compartir</strong> → <strong>Agregar a pantalla de inicio</strong>, ábrela desde el ícono y toca <strong>Entrar</strong>.</span>
                 </div>
               )}
-              <button type="button" className="btn btn-primary btn-full btn-lg" style={{ marginTop: 10 }} onClick={() => navigate('/app/nueva', { replace: true })}>
+              <button type="button" className="btn btn-primary btn-full btn-lg" style={{ marginTop: 10 }} onClick={() => navigate('/app/hoy', { replace: true })}>
                 Continuar
               </button>
             </>

@@ -21,7 +21,7 @@ export function LoginPage() {
   useEffect(() => {
     if (role) {
       toast(`Hola, ${member?.display_name ?? ''}`.trim());
-      navigate('/app/nueva', { replace: true });
+      navigate('/app/hoy', { replace: true });
     }
   }, [role, member, navigate, toast]);
 
