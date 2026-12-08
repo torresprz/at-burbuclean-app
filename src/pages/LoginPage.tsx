@@ -4,6 +4,9 @@ import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../components/Toast';
 import logotipo from '../assets/brand/burbuclean-logotipo.svg';
 import { Mascot, type MascotMood } from '../components/Mascot';
+import { Icon } from '../components/icons';
+import { firstName, greeting } from '../lib/format';
+import { clearLastUser, getLastUser, setLastUser, unlockKind } from '../lib/lastUser';
 import { loginWithPasskey, passkeyErrorMessage, prepareLogin, supportsPasskeys, type LoginChallenge } from '../lib/staffAuth';
 
 const UNSUPPORTED = 'Abre la app desde Safari o desde el ícono de BurbuClean en tu pantalla de inicio.';
@@ -17,9 +20,13 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [mood, setMood] = useState<MascotMood>('idle');
   const supported = supportsPasskeys();
+  const [lastUser, setLast] = useState(getLastUser);
+  const unlock = unlockKind();
+  const UnlockIcon = unlock === 'faceId' ? Icon.faceId : unlock === 'fingerprint' ? Icon.fingerprint : Icon.key;
 
   useEffect(() => {
     if (role) {
+      if (member?.display_name) setLastUser(member.display_name);
       toast(`Hola, ${member?.display_name ?? ''}`.trim());
       navigate('/app/hoy', { replace: true });
     }
@@ -65,15 +72,21 @@ export function LoginPage() {
     <div className="login-screen login-hero">
       <div className="login-bubbles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <span key={i} />)}</div>
       <div className="login-center">
+        <h2 className="login-greeting">{greeting()}{lastUser ? `, ${firstName(lastUser)}` : ''}</h2>
         {/* Burbu sube desde abajo como una burbuja. Tocarla también entra. */}
-        <button type="button" className="mascot-stage" disabled={busy || waiting} onClick={enter} aria-label="Acceder">
+        <button type="button" className="mascot-stage" disabled={busy || waiting} onClick={enter} aria-label="Ingresar">
           <span className="mascot-flight">
             <Mascot mood={mood} className="mascot-hero" />
           </span>
         </button>
         <button type="button" className="btn btn-lg login-glass" disabled={busy || waiting} onClick={enter}>
-          {busy ? 'Verificando…' : 'Acceder'}
+          <UnlockIcon size={22} /> <span>{busy ? 'Verificando…' : 'Ingresar'}</span>
         </button>
+        {lastUser && (
+          <button type="button" className="login-switch" onClick={() => { clearLastUser(); setLast(null); }}>
+            No es mi cuenta
+          </button>
+        )}
       </div>
       <footer className="login-brand">
         <h1 className="wordmark-logo"><img src={logotipo} alt="BurbuClean" /></h1>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../components/icons';
 import { Logo } from '../components/Logo';
+import { firstName, greeting } from '../lib/format';
 import { usePublicSettings } from '../data/api';
 
 interface ShellProps {
@@ -68,9 +69,3 @@ function TodayLabel({ now = new Date() }: { now?: Date }) {
   );
 }
 
-function greeting(now = new Date()): string {
-  const h = now.getHours();
-  return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
-}
-
-const firstName = (full: string) => full.trim().split(/\s+/)[0] || full;

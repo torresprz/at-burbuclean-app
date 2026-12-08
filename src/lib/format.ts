@@ -79,3 +79,11 @@ export const moneyInput = (v: string) => {
   const [int, ...rest] = v.replace(/[^\d.]/g, '').split('.');
   return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int ?? '';
 };
+
+/** Saludo según la hora del celular. */
+export function greeting(now = new Date()): string {
+  const h = now.getHours();
+  return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+}
+
+export const firstName = (full: string) => full.trim().split(/\s+/)[0] || full;

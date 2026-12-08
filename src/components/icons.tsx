@@ -36,6 +36,7 @@ export const Icon = {
   back: () => svg(18, 2, <polyline points="15 18 9 12 15 6" />),
   info: () => svg(16, 2, <><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></>),
   faceId: ({ size = 34 }: { size?: number } = {}) => svg(size, 1.7, <><path d="M7 3H5a2 2 0 0 0-2 2v2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M17 21h2a2 2 0 0 0 2-2v-2" /><path d="M9 9v1" /><path d="M15 9v1" /><path d="M12 9v4h-1" /><path d="M9 16c1.6 1.3 4.4 1.3 6 0" /></>),
+  fingerprint: ({ size = 20 }: { size?: number } = {}) => svg(size, 1.8, <><path d="M12 11v3a8 8 0 0 1-1.2 4.2" /><path d="M8.5 21a12 12 0 0 0 1.4-3.3" /><path d="M14.9 20.4c.5-1.4.9-3.5 1-5.4V11a4 4 0 0 0-7.8-1.2" /><path d="M4.6 15.5c.3-1.4.4-2.9.4-4.5a7 7 0 0 1 12.3-4.6" /><path d="M19 9.6c.3 1.1.4 2.2.3 3.4 0 1-.1 2-.3 3" /><path d="M2.3 9.5c.4-1.4 1-2.7 1.9-3.8" /></>),
   key: () => svg(16, 2, <><circle cx="7.5" cy="15.5" r="4.5" /><path d="m10.7 12.3 9.3-9.3" /><path d="m16 7 3 3" /><path d="m19 4 2 2" /></>),
   lock: () => svg(16, 2, <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>),
   phone: () => svg(16, 2, <><rect x="6" y="2" width="12" height="20" rx="2.5" /><line x1="11" y1="18" x2="13" y2="18" /></>),
