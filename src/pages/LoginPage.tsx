@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../components/Toast';
 import logotipo from '../assets/brand/burbuclean-logotipo.svg';
-import { Mascot, type MascotMood } from '../components/Mascot';
+import { WasherHero } from '../components/WasherHero';
 import { Icon } from '../components/icons';
 import { firstName, greeting } from '../lib/format';
 import { clearLastUser, getLastUser, setLastUser, unlockKind } from '../lib/lastUser';
@@ -18,7 +18,6 @@ export function LoginPage() {
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
   const [prepError, setPrepError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [mood, setMood] = useState<MascotMood>('idle');
   const supported = supportsPasskeys();
   const [lastUser, setLast] = useState(getLastUser);
   const unlock = unlockKind();
@@ -56,11 +55,8 @@ export function LoginPage() {
     setChallenge(null);
     loginWithPasskey(challenge)
       // Burbu celebra un instante antes de entrar.
-      .then((session) => { setMood('happy'); return new Promise<typeof session>((r) => window.setTimeout(() => r(session), 650)); })
       .then(acceptSession)
       .catch((err: unknown) => {
-        setMood('sad');
-        window.setTimeout(() => setMood('idle'), 2600);
         toast(passkeyErrorMessage(err), true);
         prepare();
       })
@@ -74,10 +70,9 @@ export function LoginPage() {
       <div className="login-center">
         <h2 className="login-greeting">{greeting()}{lastUser ? `, ${firstName(lastUser)}` : ''}</h2>
         {/* Burbu sube desde abajo como una burbuja. Tocarla también entra. */}
-        <button type="button" className="mascot-stage" disabled={busy || waiting} onClick={enter} aria-label="Ingresar">
-          <span className="mascot-flight">
-            <Mascot mood={mood} className="mascot-hero" />
-          </span>
+        {/* La lavadora de la marca. Tocarla también entra. */}
+        <button type="button" className="washer-stage" disabled={busy || waiting} onClick={enter} aria-label="Ingresar">
+          <WasherHero />
         </button>
         <button type="button" className="btn btn-lg login-glass" disabled={busy || waiting} onClick={enter}>
           <UnlockIcon size={22} /> <span>{busy ? 'Verificando…' : 'Ingresar'}</span>
