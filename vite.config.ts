@@ -18,9 +18,9 @@ export default defineConfig({
         // tras un deploy solo se descarga el código de la app.
         codeSplitting: {
           groups: [
-            { name: 'react', test: /node_modules[\/](react|react-dom|scheduler|react-router)[\/]/, priority: 3 },
-            { name: 'supabase', test: /node_modules[\/](@supabase|iceberg-js|tslib)[\/]/, priority: 2 },
-            { name: 'vendor', test: /node_modules[\/](zod|@tanstack|@simplewebauthn)[\/]/, priority: 1 },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/, priority: 3 },
+            { name: 'supabase', test: /node_modules[\\/](@supabase|iceberg-js|tslib)[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/](zod|@tanstack|@simplewebauthn)[\\/]/, priority: 1 },
           ],
         },
       },
