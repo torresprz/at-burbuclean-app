@@ -1,13 +1,22 @@
 export type Period = 'hoy' | 'ayer' | 'semana' | 'mes' | 'fechas' | 'todo';
 
-export const PERIODS: { value: Period; label: string }[] = [
+/** Atajos del filtro de fechas (el rango a mano va aparte). */
+export const QUICK_PERIODS: { value: Exclude<Period, 'fechas'>; label: string }[] = [
   { value: 'hoy', label: 'Hoy' },
   { value: 'ayer', label: 'Ayer' },
-  { value: 'semana', label: 'Semana' },
-  { value: 'mes', label: 'Mes' },
-  { value: 'fechas', label: 'Fechas' },
+  { value: 'semana', label: 'Esta semana' },
+  { value: 'mes', label: 'Este mes' },
   { value: 'todo', label: 'Todo' },
 ];
+
+const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '');
+
+/** Texto del filtro: «Hoy», «Este mes», «5 dic» o «1 dic – 3 dic». */
+export function periodLabel(p: Period, custom: { desde: string; hasta: string }): string {
+  if (p !== 'fechas') return QUICK_PERIODS.find((q) => q.value === p)!.label;
+  const [a, b] = custom.desde <= custom.hasta ? [custom.desde, custom.hasta] : [custom.hasta, custom.desde];
+  return a === b ? short(a) : `${short(a)} – ${short(b)}`;
+}
 
 /** Rango de un periodo: momentos [from, to) en ISO y días [fromDate, toDate] inclusive. null = sin límite. */
 export interface Range { from: string | null; to: string | null; fromDate: string | null; toDate: string | null }
