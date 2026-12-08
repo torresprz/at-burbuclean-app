@@ -45,6 +45,8 @@ export function StaffLayout() {
       { to: '/app/ajustes', icon: <Icon.navSettings />, label: 'Ajustes' },
     ] : []),
   ];
+  // «Nueva orden» va al centro del menú como burbuja de vidrio.
+  tabs.splice(Math.floor(tabs.length / 2), 0, { to: '/app/nueva', icon: <Icon.plus />, label: 'Nueva orden', plus: true });
   const userName = member?.display_name || (role ? ROLE_LABEL[role] : '');
 
   return (
@@ -55,7 +57,7 @@ export function StaffLayout() {
           <Mascot className="mascot-mini" />
         </NavLink>
       }
-      nav={<><BottomNav tabs={tabs} /><NewOrderFab /></>}
+      nav={<BottomNav tabs={tabs} />}
     >
       <div key={pathname} className="page page-enter">
         <Outlet />
@@ -110,7 +112,7 @@ function useNavVisibility() {
   }, [pathname]);
 }
 
-interface NavTab { to: string; icon: ReactNode; label: string; badge?: number }
+interface NavTab { to: string; icon: ReactNode; label: string; badge?: number; plus?: boolean }
 
 /**
  * Menú inferior solo con íconos. Se usa tocando o deslizando el dedo:
@@ -152,29 +154,19 @@ function BottomNav({ tabs }: { tabs: NavTab[] }) {
   const lens = drag ?? Math.max(activeIndex, 0);
   const hover = drag === null ? -1 : Math.round(drag);
   return (
-    <nav className={`bottom-nav with-fab glass cols-${tabs.length}` + (drag !== null ? ' dragging' : '')} aria-label="Menú principal"
+    <nav className={`bottom-nav glass cols-${tabs.length}` + (drag !== null ? ' dragging' : '') + (tabs[drag === null ? activeIndex : hover]?.plus ? ' on-plus' : '')} aria-label="Menú principal"
       data-active={drag === null ? activeIndex : hover} style={{ '--active': lens } as CSSProperties}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
       <span className="nav-lens" aria-hidden="true" />
       {tabs.map((t, i) => (
         <NavLink key={t.to} to={t.to} aria-label={t.badge ? `${t.label}, ${t.badge} pendientes` : t.label} title={t.label}
-          className={({ isActive }) => 'nav-btn' + ((hover === -1 ? isActive : hover === i) ? ' active' : '')}
+          className={({ isActive }) => 'nav-btn' + (t.plus ? ' nav-plus' : '') + ((hover === -1 ? isActive : hover === i) ? ' active' : '')}
           onClick={() => window.scrollTo({ top: 0 })}>
-          {t.icon}
+          {t.plus ? <span className="nav-plus-bubble">{t.icon}</span> : t.icon}
           {!!t.badge && <span className="nav-badge" aria-hidden="true">{t.badge}</span>}
         </NavLink>
       ))}
     </nav>
-  );
-}
-
-/** Botón flotante junto al menú para crear una orden desde cualquier pantalla. */
-function NewOrderFab() {
-  return (
-    <NavLink to="/app/nueva" className={({ isActive }) => 'fab-new' + (isActive ? ' active' : '')} aria-label="Nueva orden" title="Nueva orden"
-      onClick={() => window.scrollTo({ top: 0 })}>
-      <Icon.plus />
-    </NavLink>
   );
 }
 
