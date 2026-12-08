@@ -1055,37 +1055,50 @@ html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--
 .bottom-nav.dragging .nav-lens { transition: none; }
 .nav-badge { top: 6px; right: calc(50% - 24px); }
 
-/* ---------- Botón flotante «Nueva orden» (a la derecha del menú) ---------- */
-.bottom-nav.with-fab {
-  --fab-space: calc(var(--nav-h) + 10px);
-  left: calc(50% - var(--fab-space) / 2);
-  width: calc(100% - 28px - var(--fab-space));
-  max-width: calc(452px - var(--fab-space));
-}
-.fab-new {
-  position: fixed;
-  z-index: 30;
-  bottom: calc(var(--nav-gap) + env(safe-area-inset-bottom, 0px));
-  left: calc(50% + min(100vw - 28px, 452px) / 2 - var(--nav-h));
-  width: var(--nav-h);
-  height: var(--nav-h);
-  border-radius: 999px;
+/* ---------- «Nueva orden»: burbuja de vidrio al centro del menú ---------- */
+.nav-plus-bubble {
+  position: relative;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: var(--primary-grad);
-  box-shadow: 0 10px 24px -10px rgba(11, 79, 168, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transform-origin: 50% 100%;
-  transition: transform 0.32s var(--spring), opacity 0.2s ease, filter 0.2s ease;
-  -webkit-tap-highlight-color: transparent;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--brand-blue);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.85), rgba(214, 236, 255, 0.45));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 18px -8px rgba(11, 79, 168, 0.55), inset 0 1px 0 #fff, inset 0 -6px 12px -6px rgba(11, 79, 168, 0.25), 0 0 0 1px rgba(196, 226, 252, 0.7);
+  transition: transform 0.3s var(--spring), box-shadow 0.2s ease;
 }
-.fab-new svg { width: 26px; height: 26px; stroke-width: 2.6; transition: transform 0.3s var(--spring); }
-.fab-new:active { transform: scale(0.92); }
-.fab-new.active svg { transform: rotate(90deg); }
-.fab-new.active { filter: brightness(0.92); }
-html[data-nav='compact'] .fab-new { transform: scale(0.8); }
-html[data-nav='keyboard'] .fab-new { transform: translateY(calc(100% + var(--nav-gap) + env(safe-area-inset-bottom, 0px))); opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .fab-new, .fab-new svg { transition: none; } }
+/* Brillo especular de la burbuja */
+.nav-plus-bubble::after {
+  content: '';
+  position: absolute;
+  inset: 2px 8px auto;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+/* En «Nueva orden» la burbuja ya marca dónde estás: sin lente detrás. */
+.bottom-nav.on-plus .nav-lens { opacity: 0; }
+.nav-btn.nav-plus svg { width: 24px; height: 24px; stroke-width: 2.6; fill-opacity: 0; transform: none; }
+.nav-btn.nav-plus:active .nav-plus-bubble { transform: scale(0.9); }
+.nav-btn.nav-plus.active .nav-plus-bubble { transform: scale(1.06); box-shadow: 0 10px 22px -8px rgba(11, 79, 168, 0.7), inset 0 1px 0 #fff, 0 0 0 2px rgba(11, 79, 168, 0.35); }
+.nav-btn.nav-plus.active svg { transform: rotate(90deg); transition: transform 0.3s var(--spring); }
+[data-theme='dark'] .nav-plus-bubble {
+  color: #8CC4FF;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(140, 196, 255, 0.08));
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(140, 196, 255, 0.18);
+}
+[data-theme='dark'] .nav-plus-bubble::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0)); }
+@media (prefers-reduced-motion: reduce) { .nav-plus-bubble, .nav-btn.nav-plus svg { transition: none; } }
 
 /* ---------- Barra flotante de cobro (Nueva Nota) ---------- */
 .checkout-bar {
