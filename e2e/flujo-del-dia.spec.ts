@@ -1,0 +1,81 @@
+import { expect, test } from '@playwright/test';
+import { loginAs } from './auth';
+
+// Un día completo en el mostrador: abrir caja, crear y cobrar una orden, llevarla a Listo,
+// entregarla y hacer el corte a ciegas. Luego el administrador revisa el corte en Resumen.
+test.describe.configure({ mode: 'serial' });
+
+const CLIENTE = 'Cliente Prueba E2E';
+const toast = (page: import('@playwright/test').Page, text: string | RegExp) =>
+  expect(page.locator('.toast').filter({ hasText: text }).first()).toBeVisible();
+
+test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
+  await loginAs(page, 'employee');
+  await page.goto('/#/app/hoy');
+
+  // Abrir caja
+  await page.locator('#cash-open').fill('500');
+  await page.getByRole('button', { name: 'Abrir caja' }).click();
+  await toast(page, 'Caja abierta con $500.00');
+  await expect(page.getByText('Caja abierta', { exact: true })).toBeVisible();
+
+  // Nueva orden desde el botón flotante
+  await page.getByRole('link', { name: 'Nueva orden' }).click();
+  await page.getByPlaceholder('Nombre o teléfono').fill(CLIENTE);
+  await page.getByRole('option', { name: new RegExp(`Registrar «${CLIENTE}»`) }).click();
+  await page.locator('#nc-phone').fill('5512345678');
+  await page.getByRole('button', { name: 'Agregar cliente' }).click();
+
+  await page.getByPlaceholder('Buscar en el catálogo').click();
+  await page.getByRole('option').first().click();
+  await page.locator('#dn-qty').fill('2');
+  await page.getByRole('button', { name: /Agregar servicio/ }).click();
+  await expect(page.getByRole('list', { name: 'Servicios de la orden' }).getByRole('listitem')).toHaveCount(1);
+
+  await page.getByRole('group', { name: 'Pago' }).getByRole('button', { name: 'Pagado' }).click();
+  await page.getByRole('group', { name: 'Método de pago' }).getByRole('button', { name: 'Efectivo' }).click();
+  await page.getByLabel(/Desliza para crear orden/).press('Enter');
+  await toast(page, /Orden #\d+ creada/);
+  await page.keyboard.press('Escape');
+
+  // Avanzar etapas en Órdenes
+  await page.goto('/#/app/ordenes');
+  const card = page.locator('article').filter({ hasText: CLIENTE });
+  for (const etapa of ['Lavando', 'Planchando', 'Listo']) {
+    await card.getByRole('button', { name: `Pasar a ${etapa}` }).click();
+    await toast(page, new RegExp(`ahora está en ${etapa}`));
+  }
+
+  // Entregar desde Hoy → Listas para entregar
+  await page.goto('/#/app/hoy');
+  const lista = page.locator('section').filter({ hasText: 'Listas para entregar' }).locator('article').filter({ hasText: CLIENTE });
+  await expect(lista.getByText('Pagada')).toBeVisible();
+  await lista.getByRole('button', { name: 'Entregar' }).click();
+  await toast(page, /entregada/);
+
+  // Corte a ciegas: el empleado no ve cuánto debe haber
+  await page.getByRole('button', { name: 'Corte' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Corte de caja' });
+  await expect(sheet.getByText('Debe haber')).toHaveCount(0);
+  await sheet.locator('#cash-counted').fill('500');
+  await expect(sheet.locator('.cash-diff')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Confirmar corte' }).click();
+  // Contó solo el fondo: falta lo cobrado en efectivo.
+  await toast(page, /Corte hecho · faltan \$/);
+  await expect(page.getByText(/Corte hecho/).first()).toBeVisible();
+});
+
+test('el administrador ve el corte en Resumen', async ({ page }) => {
+  await loginAs(page, 'admin');
+  await page.goto('/#/app/resumen');
+  const cortes = page.locator('.card').filter({ hasText: 'Cortes de caja' });
+  await expect(cortes.getByText(/Faltan \$/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Órdenes/ })).toBeVisible();
+
+});
+
+test('el empleado no puede entrar a Resumen', async ({ page }) => {
+  await loginAs(page, 'employee');
+  await page.goto('/#/app/resumen');
+  await expect(page).toHaveURL(/#\/app\/hoy/);
+});
