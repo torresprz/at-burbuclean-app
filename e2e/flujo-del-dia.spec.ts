@@ -65,14 +65,16 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await expect(page.getByText(/Corte hecho/).first()).toBeVisible();
 });
 
-test('el administrador ve el corte en Resumen y el empleado no entra a Resumen', async ({ page }) => {
+test('el administrador ve el corte en Resumen', async ({ page }) => {
   await loginAs(page, 'admin');
   await page.goto('/#/app/resumen');
   const cortes = page.locator('.card').filter({ hasText: 'Cortes de caja' });
   await expect(cortes.getByText(/Faltan \$/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Órdenes/ })).toBeVisible();
 
-  await page.evaluate(() => localStorage.clear());
+});
+
+test('el empleado no puede entrar a Resumen', async ({ page }) => {
   await loginAs(page, 'employee');
   await page.goto('/#/app/resumen');
   await expect(page).toHaveURL(/#\/app\/hoy/);
