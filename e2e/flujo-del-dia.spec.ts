@@ -78,6 +78,19 @@ test('el administrador ve el corte en Resumen', async ({ page }) => {
   await expect(cortes.getByText(/Faltan \$/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Órdenes/ })).toBeVisible();
 
+  // Cobros del día filtrados por método
+  const cobros = page.locator('.card').filter({ has: page.getByRole('group', { name: 'Filtrar por método de pago' }) });
+  await cobros.getByRole('button', { name: 'Efectivo' }).click();
+  await expect(cobros.getByText(CLIENTE)).toBeVisible();
+  await cobros.getByRole('button', { name: 'Tarjeta' }).click();
+  await expect(cobros.getByText('No hay cobros con este filtro.')).toBeVisible();
+
+  // Rango de fechas de un solo día (hoy) da lo mismo que Hoy
+  await page.getByRole('group', { name: 'Periodo' }).getByRole('button', { name: 'Fechas' }).click();
+  await expect(page.locator('#sum-desde')).toBeVisible();
+  await cobros.getByRole('button', { name: 'Todos' }).click();
+  await expect(cobros.getByText(CLIENTE)).toBeVisible();
+
 });
 
 test('el empleado no puede entrar a Resumen', async ({ page }) => {

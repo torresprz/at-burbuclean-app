@@ -446,39 +446,49 @@ export interface CashCut {
 
 const CASH_CUT_COLUMNS = 'id, business_date, opening_amount, cash_sales, cash_out, expected_amount, counted_amount, difference, opened_by_name, closed_by_name, closed_at, notes';
 
-/** Cortes de caja hechos desde una fecha (AAAA-MM-DD, o todos), el más reciente primero. */
-export async function fetchCashCuts(fromDate: string | null): Promise<CashCut[]> {
+/** Cortes de caja hechos entre dos días (AAAA-MM-DD, inclusive; null = sin límite), el más reciente primero. */
+export async function fetchCashCuts(fromDate: string | null, toDate: string | null = null): Promise<CashCut[]> {
   let q = supabase.from('cash_sessions').select(CASH_CUT_COLUMNS).not('closed_at', 'is', null).order('business_date', { ascending: false }).limit(1000);
   if (fromDate) q = q.gte('business_date', fromDate);
+  if (toDate) q = q.lte('business_date', toDate);
   const { data, error } = await q;
   if (error) throw error;
   return data;
 }
 
-export function useCashCuts(fromDate: string | null) {
-  return useQuery({ queryKey: [...qk.cash, 'cuts', fromDate], queryFn: () => fetchCashCuts(fromDate) });
+export function useCashCuts(fromDate: string | null, toDate: string | null = null) {
+  return useQuery({ queryKey: [...qk.cash, 'cuts', fromDate, toDate], queryFn: () => fetchCashCuts(fromDate, toDate) });
 }
 
-/** Cobros desde un momento (ISO), con folio y cliente de la orden; incluye anulados. */
-export async function fetchPaymentsForExport(fromISO: string | null) {
+/** Cobros en [desde, hasta) (ISO; null = sin límite), con folio y cliente de la orden; incluye anulados. */
+export async function fetchPaymentsForExport(fromISO: string | null, toISO: string | null = null) {
   let q = supabase.from('order_payments')
     .select('received_at, amount, method, received_by_name, voided_at, voided_by_name, orders(folio, customer_name)')
     .order('received_at').limit(10000);
   if (fromISO) q = q.gte('received_at', fromISO);
+  if (toISO) q = q.lt('received_at', toISO);
   const { data, error } = await q;
   if (error) throw error;
   return data;
 }
 
-/** Órdenes creadas desde un momento (ISO); incluye canceladas. */
-export async function fetchOrdersForExport(fromISO: string | null) {
+/** Órdenes creadas en [desde, hasta) (ISO; null = sin límite); incluye canceladas. */
+export async function fetchOrdersForExport(fromISO: string | null, toISO: string | null = null) {
   let q = supabase.from('orders')
     .select('folio, created_at, customer_name, customer_phone, service_type, total, discount_amount, delivery_fee, payment_status, advance_paid, status, delivery_date, created_by_name, cancelled_at, cancel_reason')
     .order('folio').limit(10000);
   if (fromISO) q = q.gte('created_at', fromISO);
+  if (toISO) q = q.lt('created_at', toISO);
   const { data, error } = await q;
   if (error) throw error;
   return data;
+}
+
+export type PaymentRow = Awaited<ReturnType<typeof fetchPaymentsForExport>>[number];
+
+/** Cobros de un rango para la lista de Resumen. */
+export function usePaymentsInRange(fromISO: string | null, toISO: string | null) {
+  return useQuery({ queryKey: ['payments', 'range', fromISO, toISO], queryFn: () => fetchPaymentsForExport(fromISO, toISO) });
 }
 
 export function useOrderPayments(orderId: string | null) {
