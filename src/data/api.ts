@@ -438,6 +438,49 @@ export const useCloseCash = () =>
     return z.object({ expected: z.coerce.number(), counted: z.coerce.number(), difference: z.coerce.number() }).parse(data);
   });
 
+export interface CashCut {
+  id: string; business_date: string; opening_amount: number; cash_sales: number | null; cash_out: number | null;
+  expected_amount: number | null; counted_amount: number | null; difference: number | null;
+  opened_by_name: string; closed_by_name: string; closed_at: string | null; notes: string;
+}
+
+const CASH_CUT_COLUMNS = 'id, business_date, opening_amount, cash_sales, cash_out, expected_amount, counted_amount, difference, opened_by_name, closed_by_name, closed_at, notes';
+
+/** Cortes de caja hechos desde una fecha (AAAA-MM-DD, o todos), el más reciente primero. */
+export async function fetchCashCuts(fromDate: string | null): Promise<CashCut[]> {
+  let q = supabase.from('cash_sessions').select(CASH_CUT_COLUMNS).not('closed_at', 'is', null).order('business_date', { ascending: false }).limit(1000);
+  if (fromDate) q = q.gte('business_date', fromDate);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data;
+}
+
+export function useCashCuts(fromDate: string | null) {
+  return useQuery({ queryKey: [...qk.cash, 'cuts', fromDate], queryFn: () => fetchCashCuts(fromDate) });
+}
+
+/** Cobros desde un momento (ISO), con folio y cliente de la orden; incluye anulados. */
+export async function fetchPaymentsForExport(fromISO: string | null) {
+  let q = supabase.from('order_payments')
+    .select('received_at, amount, method, received_by_name, voided_at, voided_by_name, orders(folio, customer_name)')
+    .order('received_at').limit(10000);
+  if (fromISO) q = q.gte('received_at', fromISO);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data;
+}
+
+/** Órdenes creadas desde un momento (ISO); incluye canceladas. */
+export async function fetchOrdersForExport(fromISO: string | null) {
+  let q = supabase.from('orders')
+    .select('folio, created_at, customer_name, customer_phone, service_type, total, discount_amount, delivery_fee, payment_status, advance_paid, status, delivery_date, created_by_name, cancelled_at, cancel_reason')
+    .order('folio').limit(10000);
+  if (fromISO) q = q.gte('created_at', fromISO);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data;
+}
+
 export function useOrderPayments(orderId: string | null) {
   return useQuery({
     queryKey: qk.payments(orderId ?? ''),

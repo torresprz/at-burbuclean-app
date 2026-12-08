@@ -19,7 +19,7 @@ jobs:
     name: Respaldar y cifrar
     runs-on: ubuntu-latest
     steps:
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: latest
       - name: Volcar esquema y datos
@@ -44,7 +44,7 @@ jobs:
             --symmetric --cipher-algo AES256 -o "$name.tar.gz.gpg"
           rm -rf respaldo
           ls -lh "$name.tar.gz.gpg"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}.tar.gz.gpg
