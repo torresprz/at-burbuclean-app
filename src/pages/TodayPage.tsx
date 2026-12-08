@@ -15,7 +15,7 @@ import { errorMessage } from '../lib/supabase';
 export function TodayPage() {
   const { data: orders = [], isLoading, error } = useOrders();
   const { late, today } = workForToday(orders, todayISO(0));
-  const ready = readyForPickup(orders);
+  const ready = readyForPickup(orders, todayISO(0));
   const total = late.length + today.length;
   const [payment, setPayment] = useState<Order | null>(null);
 

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { loginAs } from './auth';
 
-// Un día completo en el mostrador: abrir caja, crear y cobrar una orden, llevarla a Listo,
-// entregarla y hacer el corte a ciegas. Luego el administrador revisa el corte en Resumen.
+// Un día completo en el mostrador: abrir caja, crear y cobrar una orden (entrega otro día), llevarla a
+// Listo, verla en Próximos y no en Hoy, entregarla y hacer el corte a ciegas. Luego el administrador revisa el corte en Resumen.
 test.describe.configure({ mode: 'serial' });
 
 const CLIENTE = 'Cliente Prueba E2E';
@@ -46,13 +46,19 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
     await toast(page, new RegExp(`ahora está en ${etapa}`));
   }
 
-  // Entregar desde Hoy → Listas para entregar
+  // La entrega es otro día: no sale en Hoy, sí en Órdenes → Próximos.
   await page.goto('/#/app/hoy');
-  const lista = page.locator('section').filter({ hasText: 'Listas para entregar' }).locator('article').filter({ hasText: CLIENTE });
-  await expect(lista.getByText('Pagada')).toBeVisible();
-  await lista.getByRole('button', { name: 'Entregar' }).click();
-  await toast(page, /entregada/);
+  await expect(page.getByText('¡Todo al día!')).toBeVisible();
+  await expect(page.getByText(CLIENTE)).toHaveCount(0);
+  await page.goto('/#/app/ordenes');
+  await page.getByRole('button', { name: 'Próximos' }).click();
+  const proxima = page.locator('article').filter({ hasText: CLIENTE });
+  await expect(proxima).toBeVisible();
+  await expect(page.locator('.section-title').first()).toHaveText(/(Mañana|lunes|martes|miércoles|jueves|viernes|sábado)/i);
+  await proxima.getByRole('button', { name: 'Pasar a Entregado' }).click();
+  await toast(page, /ahora está en Entregado/);
 
+  await page.goto('/#/app/hoy');
   // Corte a ciegas: el empleado no ve cuánto debe haber
   await page.getByRole('button', { name: 'Corte' }).click();
   const sheet = page.getByRole('dialog', { name: 'Corte de caja' });

@@ -23,6 +23,15 @@ export function fmtDayLabel(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: 'short' });
 }
 
+/** Encabezado de día para planear: «Mañana» o «Miércoles 9 de diciembre». */
+export function fmtUpcomingDay(dateISO: string, todayISOStr: string): string {
+  const d = new Date(`${dateISO}T12:00:00`);
+  const t = new Date(`${todayISOStr}T12:00:00`);
+  if (Math.round((d.getTime() - t.getTime()) / 86_400_000) === 1) return 'Mañana';
+  const s = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function fmtTimestamp(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
