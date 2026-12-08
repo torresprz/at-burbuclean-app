@@ -39,7 +39,6 @@ export function StaffLayout() {
   const { pathname } = useLocation();
   const tabs: NavTab[] = [
     { to: '/app/hoy', icon: <Icon.navWasher />, label: 'Hoy', badge: dueToday },
-    { to: '/app/nueva', icon: <Icon.navNew />, label: 'Nueva orden' },
     { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: active },
     ...(isAdmin ? [
       { to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' },
@@ -56,7 +55,7 @@ export function StaffLayout() {
           <Mascot className="mascot-mini" />
         </NavLink>
       }
-      nav={<BottomNav tabs={tabs} />}
+      nav={<><BottomNav tabs={tabs} /><NewOrderFab /></>}
     >
       <div key={pathname} className="page page-enter">
         <Outlet />
@@ -153,7 +152,7 @@ function BottomNav({ tabs }: { tabs: NavTab[] }) {
   const lens = drag ?? Math.max(activeIndex, 0);
   const hover = drag === null ? -1 : Math.round(drag);
   return (
-    <nav className={`bottom-nav glass cols-${tabs.length}` + (drag !== null ? ' dragging' : '')} aria-label="Menú principal"
+    <nav className={`bottom-nav with-fab glass cols-${tabs.length}` + (drag !== null ? ' dragging' : '')} aria-label="Menú principal"
       data-active={drag === null ? activeIndex : hover} style={{ '--active': lens } as CSSProperties}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
       <span className="nav-lens" aria-hidden="true" />
@@ -166,6 +165,16 @@ function BottomNav({ tabs }: { tabs: NavTab[] }) {
         </NavLink>
       ))}
     </nav>
+  );
+}
+
+/** Botón flotante junto al menú para crear una orden desde cualquier pantalla. */
+function NewOrderFab() {
+  return (
+    <NavLink to="/app/nueva" className={({ isActive }) => 'fab-new' + (isActive ? ' active' : '')} aria-label="Nueva orden" title="Nueva orden"
+      onClick={() => window.scrollTo({ top: 0 })}>
+      <Icon.plus />
+    </NavLink>
   );
 }
 
