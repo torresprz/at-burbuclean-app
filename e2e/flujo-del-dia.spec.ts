@@ -13,11 +13,12 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await loginAs(page, 'employee');
   await page.goto('/#/app/hoy');
 
-  // Abrir caja
+  // Abrir caja: la caja es un solo botón en el encabezado
+  await page.getByRole('button', { name: 'Caja sin abrir' }).click();
   await page.locator('#cash-open').fill('500');
-  await page.getByRole('button', { name: 'Abrir caja' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Abrir caja' }).click();
   await toast(page, 'Caja abierta con $500.00');
-  await expect(page.getByText('Caja abierta', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Caja abierta' })).toBeVisible();
 
   // Nueva orden desde el botón flotante
   await page.getByRole('link', { name: 'Nueva orden' }).click();
@@ -60,7 +61,8 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
 
   await page.goto('/#/app/hoy');
   // Corte a ciegas: el empleado no ve cuánto debe haber
-  await page.getByRole('button', { name: 'Corte' }).click();
+  await page.getByRole('button', { name: 'Caja abierta' }).click();
+  await page.getByRole('button', { name: 'Hacer corte' }).click();
   const sheet = page.getByRole('dialog', { name: 'Corte de caja' });
   await expect(sheet.getByText('Debe haber')).toHaveCount(0);
   await sheet.locator('#cash-counted').fill('500');
@@ -68,7 +70,7 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Confirmar corte' }).click();
   // Contó solo el fondo: falta lo cobrado en efectivo.
   await toast(page, /Corte hecho · faltan \$/);
-  await expect(page.getByText(/Corte hecho/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Caja con corte' })).toBeVisible();
 });
 
 test('el administrador ve el corte en Resumen', async ({ page }) => {

@@ -14,64 +14,73 @@ import { useToast } from './Toast';
 const KIND_LABEL: Record<CashMovement['kind'], string> = { gasto: 'Gasto', retiro: 'Retiro' };
 
 /**
- * Caja del local en la pantalla Hoy. Sin abrir ocupa espacio porque es tarea pendiente;
- * abierta o cortada se reduce a una línea y el detalle se abre al tocarla.
+ * Caja del local: un solo botón en el encabezado de Hoy. Todo lo demás vive en una hoja.
+ * Se destaca solo cuando hay algo que hacer: abrir la caja del día o cortar una de otro día.
  * Corte a ciegas: con la caja abierta el empleado no recibe el esperado (expected = null).
  */
-export function CashCard() {
+export function CashButton() {
   const { data, isLoading, error } = useCashStatus();
-  const [sheet, setSheet] = useState<'out' | 'close' | null>(null);
+  const [view, setView] = useState<'main' | 'out' | 'close' | null>(null);
+  const close = () => setView(null);
 
-  if (isLoading) return <div className="card"><div className="skeleton" style={{ height: 56 }} /></div>;
-  if (error || !data) return <div className="card empty-state">{errorMessage(error, 'No se pudo cargar la caja.')}</div>;
+  const stale = data?.state === 'open' && data.session!.business_date !== data.today;
+  const todo = data?.state === 'none' || stale;
+  const label = isLoading ? 'Caja' : error || !data ? 'Caja' : data.state === 'none' ? 'Abrir caja' : stale ? 'Hacer corte' : 'Caja';
+  const hint = !data ? '' : data.state === 'none' ? 'sin abrir' : data.state === 'closed' ? 'con corte' : stale ? 'de otro día sin corte' : 'abierta';
 
   return (
     <>
-      {data.state === 'none' && <OpenCash />}
-      {data.state === 'open' && <OpenSession cash={data} onOut={() => setSheet('out')} onClose={() => setSheet('close')} />}
-      {data.state === 'closed' && <ClosedSession cash={data} />}
+      <button type="button" className={'btn btn-sm cash-btn ' + (todo ? 'btn-primary' : 'btn-outline')} aria-label={`Caja ${hint}`.trim()}
+        disabled={isLoading} onClick={() => setView('main')}>
+        <Icon.wallet /> <span>{label}</span>
+        {data?.state === 'closed' && <span className="cash-btn-ok" aria-hidden="true"><Icon.check /></span>}
+      </button>
 
-      <Sheet open={sheet === 'out'} onClose={() => setSheet(null)} label="Salida de caja">
-        {sheet === 'out' && <OutPanel onClose={() => setSheet(null)} />}
-      </Sheet>
-      <Sheet open={sheet === 'close'} onClose={() => setSheet(null)} label="Corte de caja">
-        {sheet === 'close' && <ClosePanel cash={data} onClose={() => setSheet(null)} />}
+      <Sheet open={view !== null} onClose={close} label={view === 'out' ? 'Salida de caja' : view === 'close' ? 'Corte de caja' : 'Caja'}>
+        {view === 'main' && (
+          error || !data
+            ? <div className="stack-sm"><SheetHeader title="Caja" onClose={close} /><div className="empty-state">{errorMessage(error, 'No se pudo cargar la caja.')}</div></div>
+            : <CashPanel cash={data} onClose={close} onOut={() => setView('out')} onCut={() => setView('close')} />
+        )}
+        {view === 'out' && <OutPanel onClose={() => setView('main')} />}
+        {view === 'close' && data && <ClosePanel cash={data} onClose={close} />}
       </Sheet>
     </>
   );
 }
 
-function CashTitle({ hint }: { hint: string }) {
-  return (
-    <div className="row-between">
-      <div className="cash-title"><Icon.wallet /> <strong>Caja</strong></div>
-      <span className="field-help">{hint}</span>
-    </div>
-  );
-}
-
-/** Línea compacta que despliega el detalle. */
-function CashSummary({ title, hint, children, actions }: { title: React.ReactNode; hint: string; children: React.ReactNode; actions?: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="card cash-compact">
-      <div className="cash-compact-row">
-        <button type="button" className="cash-compact-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <span className="cash-title"><Icon.wallet /></span>
-          <span className="cash-compact-text">
-            <strong>{title}</strong>
-            <span className="field-help">{hint}</span>
-          </span>
-          <span className={'cash-chev' + (open ? ' open' : '')} aria-hidden="true"><Icon.chevR /></span>
-        </button>
-        {actions}
+function CashPanel({ cash, onClose, onOut, onCut }: { cash: CashStatus; onClose: () => void; onOut: () => void; onCut: () => void }) {
+  if (cash.state === 'none') return <OpenCash onDone={onClose} />;
+  const s = cash.session!;
+  if (cash.state === 'closed') {
+    const diff = s.difference ?? 0;
+    return (
+      <div className="stack-sm">
+        <SheetHeader title="Caja" subtitle={`Corte de ${s.closed_by_name || '—'} · ${fmtTimestamp(s.closed_at)}`} onClose={onClose} />
+        <Breakdown cash={cash} />
+        <div className="row-between"><span>Contado</span><strong className="mono">{fmtMoney(s.counted_amount)}</strong></div>
+        <DiffBadge diff={diff} />
+        <Movements movements={cash.movements} />
+        {s.notes && <p className="field-help" style={{ margin: 0 }}>Nota: {s.notes}</p>}
       </div>
-      {open && <div className="stack-sm cash-compact-body">{children}</div>}
+    );
+  }
+  const stale = s.business_date !== cash.today;
+  return (
+    <div className="stack-sm">
+      <SheetHeader title="Caja abierta" subtitle={`Abrió ${s.opened_by_name || '—'} · ${fmtTimestamp(s.opened_at)}`} onClose={onClose} />
+      {stale && <div className="cash-alert">La caja del {fmtDayLabel(`${s.business_date}T12:00:00`)} no tiene corte. Haz el corte para abrir la de hoy.</div>}
+      <Breakdown cash={cash} />
+      <Movements movements={cash.movements} />
+      <div className="grid-2">
+        <button type="button" className="btn btn-outline" onClick={onOut}><Icon.upload /> <span>Gasto o retiro</span></button>
+        <button type="button" className="btn btn-primary" onClick={onCut}><Icon.check /> <span>Hacer corte</span></button>
+      </div>
     </div>
   );
 }
 
-function OpenCash() {
+function OpenCash({ onDone }: { onDone: () => void }) {
   const toast = useToast();
   const open = useOpenCash();
   const [amount, setAmount] = useState('');
@@ -80,24 +89,22 @@ function OpenCash() {
     e.preventDefault();
     if (amount === '') return toast('Escribe cuánto dejas en la caja', true);
     const value = round2(Number(amount) || 0);
-    open.mutate(value, {
-      onSuccess: () => toast(`Caja abierta con ${fmtMoney(value)}`),
-      onError: (err) => toast(errorMessage(err), true),
-    });
+    open.mutateAsync(value).then(
+      () => { toast(`Caja abierta con ${fmtMoney(value)}`); onDone(); },
+      (err: unknown) => toast(errorMessage(err), true),
+    );
   };
 
   return (
-    <form className="card stack-sm" onSubmit={submit}>
-      <CashTitle hint="Sin abrir" />
+    <form className="stack-sm" onSubmit={submit}>
+      <SheetHeader title="Abrir caja" subtitle="Lo primero del día" onClose={onDone} />
       <label className="label" htmlFor="cash-open">¿Cuánto dejas en la caja para empezar?</label>
-      <div className="row-wrap" style={{ flexWrap: 'nowrap' }}>
-        <div className="input-affix" style={{ flex: 1 }}>
-          <span aria-hidden="true">$</span>
-          <input id="cash-open" type="text" inputMode="decimal" autoComplete="off" className="input mono" value={amount}
-            onChange={(e) => setAmount(moneyInput(e.target.value))} placeholder="0.00" />
-        </div>
-        <button type="submit" className="btn btn-primary" disabled={open.isPending}>{open.isPending ? 'Abriendo…' : 'Abrir caja'}</button>
+      <div className="input-affix">
+        <span aria-hidden="true">$</span>
+        <input id="cash-open" type="text" inputMode="decimal" autoComplete="off" className="input mono" value={amount}
+          onChange={(e) => setAmount(moneyInput(e.target.value))} placeholder="0.00" />
       </div>
+      <button type="submit" className="btn btn-primary btn-full" disabled={open.isPending}>{open.isPending ? 'Abriendo…' : 'Abrir caja'}</button>
     </form>
   );
 }
@@ -112,29 +119,6 @@ function Breakdown({ cash }: { cash: CashStatus }) {
       <div className="row-between"><span>Gastos y retiros</span><span className="mono cash-out">−{fmtMoney(cash.cash_out)}</span></div>
       {!blind && <div className="row-between cash-total"><strong>Debe haber</strong><strong className="mono">{fmtMoney(cash.expected)}</strong></div>}
     </div>
-  );
-}
-
-function OpenSession({ cash, onOut, onClose }: { cash: CashStatus; onOut: () => void; onClose: () => void }) {
-  const s = cash.session!;
-  const stale = s.business_date !== cash.today;
-  return (
-    <>
-      {stale && <div className="cash-alert">La caja del {fmtDayLabel(`${s.business_date}T12:00:00`)} no tiene corte. Haz el corte para abrir la de hoy.</div>}
-      <CashSummary
-        title="Caja abierta"
-        hint={`${s.opened_by_name || '—'} · ${fmtTimestamp(s.opened_at)}`}
-        actions={
-          <div className="cash-compact-actions">
-            <button type="button" className="btn btn-outline btn-xs" onClick={onOut} aria-label="Anotar gasto o retiro"><Icon.upload /> <span>Salida</span></button>
-            <button type="button" className={'btn btn-xs ' + (stale ? 'btn-primary' : 'btn-outline')} onClick={onClose}><Icon.check /> <span>Corte</span></button>
-          </div>
-        }
-      >
-        <Breakdown cash={cash} />
-        <Movements movements={cash.movements} />
-      </CashSummary>
-    </>
   );
 }
 
@@ -173,22 +157,6 @@ function Movements({ movements }: { movements: CashMovement[] }) {
         );
       })}
     </div>
-  );
-}
-
-function ClosedSession({ cash }: { cash: CashStatus }) {
-  const s = cash.session!;
-  const diff = s.difference ?? 0;
-  return (
-    <CashSummary
-      title={<>Corte hecho <span className={`cash-diff-inline ${diffTone(diff)}`}>{diffText(diff)}</span></>}
-      hint={`${s.closed_by_name || '—'} · ${fmtTimestamp(s.closed_at)}`}
-    >
-      <Breakdown cash={cash} />
-      <div className="row-between"><span>Contado</span><strong className="mono">{fmtMoney(s.counted_amount)}</strong></div>
-      <Movements movements={cash.movements} />
-      {s.notes && <p className="field-help" style={{ margin: 0 }}>Nota: {s.notes}</p>}
-    </CashSummary>
   );
 }
 
