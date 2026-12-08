@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(14);
+select plan(17);
 
 insert into private.staff_members (id, display_name, role) values
   ('00000000-0000-0000-0000-0000000000c1', 'Empleado caja', 'employee'),
@@ -34,11 +34,13 @@ select public.create_order(jsonb_build_object('customer_name', 'Cliente tarjeta'
 select throws_ok($$ select public.add_cash_movement('gasto', 80, '  ') $$, '22023', 'Escribe el motivo', 'la salida exige motivo');
 select lives_ok($$ select public.add_cash_movement('gasto', 80, 'Jabón') $$, 'anota un gasto');
 select lives_ok($$ select public.add_cash_movement('retiro', 200, 'Depósito al banco') $$, 'anota un retiro');
-select is((select (public.cash_status() ->> 'expected')::numeric), 520.00::numeric, 'esperado = 500 + 300 − 80 − 200');
+select is((select public.cash_status() ->> 'expected'), null::text, 'corte a ciegas: el empleado no ve el esperado con la caja abierta');
+select is((select public.cash_status() ->> 'cash_sales'), null::text, 'corte a ciegas: el empleado no ve los cobros en efectivo');
 select throws_ok($$ select public.void_cash_movement((select id from public.cash_movements where reason = 'Jabón')) $$,
                  '42501', null, 'el empleado no anula movimientos');
 
 set local request.jwt.claims = '{"role": "authenticated", "session_id": "20000000-0000-0000-0000-0000000000c2"}';
+select is((select (public.cash_status() ->> 'expected')::numeric), 520.00::numeric, 'el admin ve esperado = 500 + 300 − 80 − 200');
 select lives_ok($$ select public.void_cash_movement((select id from public.cash_movements where reason = 'Jabón')) $$, 'el admin anula el gasto');
 select is((select (public.cash_status() ->> 'expected')::numeric), 600.00::numeric, 'al anular, el gasto ya no se resta');
 
@@ -46,6 +48,7 @@ set local request.jwt.claims = '{"role": "authenticated", "session_id": "2000000
 select is(public.close_cash(590, 'Faltó cambio'), '{"expected": 600.00, "counted": 590.00, "difference": -10.00}'::jsonb,
           'el corte guarda esperado, contado y diferencia');
 select is((select public.cash_status() ->> 'state'), 'closed', 'después del corte la caja de hoy queda cerrada');
+select is((select (public.cash_status() ->> 'expected')::numeric), 600.00::numeric, 'después del corte el empleado ya ve el esperado');
 
 select * from finish();
 rollback;

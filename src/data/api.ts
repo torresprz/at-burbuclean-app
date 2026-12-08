@@ -364,9 +364,10 @@ const cashStatusSchema = z.object({
     closed_at: z.string().nullable(), closed_by_name: z.string(),
     counted_amount: z.coerce.number().nullable(), difference: z.coerce.number().nullable(), notes: z.string(),
   }).optional(),
-  cash_sales: z.coerce.number().default(0),
+  // null = corte a ciegas (empleado con la caja abierta); ausente = caja sin abrir.
+  cash_sales: z.coerce.number().nullable().default(0),
   cash_out: z.coerce.number().default(0),
-  expected: z.coerce.number().default(0),
+  expected: z.coerce.number().nullable().default(0),
   movements: z.array(cashMovementSchema).default([]),
 });
 export type CashStatus = z.infer<typeof cashStatusSchema>;
