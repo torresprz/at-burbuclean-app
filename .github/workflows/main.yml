@@ -52,6 +52,7 @@ jobs:
   e2e:
     name: Flujo completo en navegador
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # si GitHub se traba (p. ej. instalando el navegador), falla en vez de colgarse
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
