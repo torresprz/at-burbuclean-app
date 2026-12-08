@@ -1,28 +1,14 @@
 import { useMemo, useState } from 'react';
-import { fetchCashCuts, fetchOrdersForExport, fetchPaymentsForExport, useAudit, useCashCuts, useClientErrors, useSalesSummary, type CashCut } from '../data/api';
+import { PERIODS, periodRange, type Period } from '../lib/period';
+import { fetchCashCuts, fetchOrdersForExport, fetchPaymentsForExport, useAudit, useCashCuts, useClientErrors, usePaymentsInRange, useSalesSummary, type CashCut, type PaymentRow } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, ROLE_LABEL, SERVICE_TYPE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL } from '../lib/domain';
 import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
 import { Icon } from '../components/icons';
 import { saveCsv, toCsv } from '../lib/csv';
-import { fmtDayLabel, fmtMoney, fmtTimestamp } from '../lib/format';
+import { fmtDayLabel, fmtMoney, fmtTimestamp, todayISO } from '../lib/format';
+import type { PaymentMethod } from '../lib/domain';
 import { errorMessage } from '../lib/supabase';
-
-type Period = 'hoy' | 'semana' | 'mes' | 'todo';
-const PERIODS: { value: Period; label: string }[] = [
-  { value: 'hoy', label: 'Hoy' },
-  { value: 'semana', label: 'Semana' },
-  { value: 'mes', label: 'Mes' },
-  { value: 'todo', label: 'Todo' },
-];
-
-/** Inicio del periodo en la hora local del celular (semana desde el lunes). */
-function periodStart(p: Period, now = new Date()): string | null {
-  if (p === 'todo') return null;
-  const d = new Date(now.getFullYear(), now.getMonth(), p === 'mes' ? 1 : now.getDate());
-  if (p === 'semana') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.toISOString();
-}
 
 function Kpi({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
@@ -35,12 +21,13 @@ function Kpi({ label, value, color }: { label: string; value: string; color?: st
 
 export function SummaryPage() {
   const [period, setPeriod] = useState<Period>('hoy');
-  const from = useMemo(() => periodStart(period), [period]);
-  const { data: sum, isLoading, error } = useSalesSummary(from, null);
+  const [custom, setCustom] = useState({ desde: todayISO(0), hasta: todayISO(0) });
+  const range = useMemo(() => periodRange(period, custom), [period, custom]);
+  const { from, to, fromDate, toDate } = range;
+  const { data: sum, isLoading, error } = useSalesSummary(from, to);
   const { data: audit = [] } = useAudit(true);
   const { data: appErrors = [] } = useClientErrors(true);
-  const fromDate = from ? new Date(from).toLocaleDateString('sv') : null;
-  const { data: cuts = [] } = useCashCuts(fromDate);
+  const { data: cuts = [] } = useCashCuts(fromDate, toDate);
 
   const counts = STAGES.map((st) => sum?.stages[st] ?? 0);
   const max = Math.max(1, ...counts);
@@ -54,13 +41,27 @@ export function SummaryPage() {
     <>
       <PageHeader title="Resumen" hint="Ventas y cobros del negocio" />
 
-      <div className="seg seg-4" role="group" aria-label="Periodo">
+      <div className="chip-scroll" role="group" aria-label="Periodo">
         {PERIODS.map((p) => (
-          <button key={p.value} type="button" className={'seg-btn' + (period === p.value ? ' active' : '')} aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
+          <button key={p.value} type="button" className={'chip' + (period === p.value ? ' active' : '')} aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
             {p.label}
           </button>
         ))}
       </div>
+      {period === 'fechas' && (
+        <div className="card grid-2">
+          <div className="field">
+            <label className="label" htmlFor="sum-desde">Desde</label>
+            <input id="sum-desde" type="date" className="input" value={custom.desde} max={todayISO(0)}
+              onChange={(e) => e.target.value && setCustom((c) => ({ ...c, desde: e.target.value }))} />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="sum-hasta">Hasta</label>
+            <input id="sum-hasta" type="date" className="input" value={custom.hasta} max={todayISO(0)}
+              onChange={(e) => e.target.value && setCustom((c) => ({ ...c, hasta: e.target.value }))} />
+          </div>
+        </div>
+      )}
 
       {error && <div className="card empty-state">No se pudo cargar el resumen.</div>}
 
@@ -94,8 +95,9 @@ export function SummaryPage() {
         ))}
       </div>
 
+      <PaymentsList from={from} to={to} />
       <CashCuts cuts={cuts} />
-      <ExportCard period={period} from={from} fromDate={fromDate} />
+      <ExportCard period={period} range={range} />
 
       {appErrors.length > 0 && (
         <div className="card stack-sm">
@@ -175,11 +177,12 @@ function CashCuts({ cuts }: { cuts: CashCut[] }) {
   );
 }
 
-const PERIOD_FILE: Record<Period, string> = { hoy: 'hoy', semana: 'semana', mes: 'mes', todo: 'todo' };
+
 const dt = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('sv').slice(0, 16) : '');
 
 /** Descarga órdenes, cobros o cortes del periodo como CSV para Excel o el contador. */
-function ExportCard({ period, from, fromDate }: { period: Period; from: string | null; fromDate: string | null }) {
+function ExportCard({ period, range }: { period: Period; range: { from: string | null; to: string | null; fromDate: string | null; toDate: string | null } }) {
+  const { from, to, fromDate, toDate } = range;
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const stamp = new Date().toLocaleDateString('sv');
@@ -187,7 +190,8 @@ function ExportCard({ period, from, fromDate }: { period: Period; from: string |
   const run = async (kind: string, build: () => Promise<string>) => {
     setBusy(kind);
     try {
-      await saveCsv(`burbuclean-${kind}-${PERIOD_FILE[period]}-${stamp}.csv`, await build());
+      const label = period === 'fechas' ? `${fromDate}_a_${toDate}` : period;
+      await saveCsv(`burbuclean-${kind}-${label}-${stamp}.csv`, await build());
     } catch (err) {
       toast(errorMessage(err, 'No se pudo exportar'), true);
     } finally {
@@ -195,19 +199,19 @@ function ExportCard({ period, from, fromDate }: { period: Period; from: string |
     }
   };
 
-  const orders = () => run('ordenes', async () => toCsv(await fetchOrdersForExport(from), [
+  const orders = () => run('ordenes', async () => toCsv(await fetchOrdersForExport(from, to), [
     ['Folio', (o) => o.folio], ['Fecha', (o) => dt(o.created_at)], ['Cliente', (o) => o.customer_name], ['Teléfono', (o) => o.customer_phone],
     ['Servicio', (o) => SERVICE_TYPE_LABEL[o.service_type]], ['Descuento', (o) => o.discount_amount], ['Envío', (o) => o.delivery_fee],
     ['Total', (o) => o.total], ['Pago', (o) => PAYMENT_SHORT[o.payment_status]], ['Anticipo', (o) => o.advance_paid],
     ['Etapa', (o) => STATUS_LABEL[o.status]], ['Entrega', (o) => o.delivery_date], ['Atendió', (o) => o.created_by_name],
     ['Cancelada', (o) => dt(o.cancelled_at)], ['Motivo cancelación', (o) => o.cancel_reason],
   ]));
-  const payments = () => run('cobros', async () => toCsv(await fetchPaymentsForExport(from), [
+  const payments = () => run('cobros', async () => toCsv(await fetchPaymentsForExport(from, to), [
     ['Fecha', (p) => dt(p.received_at)], ['Folio', (p) => p.orders?.folio], ['Cliente', (p) => p.orders?.customer_name],
     ['Monto', (p) => p.amount], ['Método', (p) => (p.method ? PAYMENT_METHOD_LABEL[p.method] : 'Sin especificar')],
     ['Cobró', (p) => p.received_by_name], ['Anulado', (p) => dt(p.voided_at)], ['Anuló', (p) => p.voided_by_name],
   ]));
-  const cuts = () => run('cortes', async () => toCsv(await fetchCashCuts(fromDate), [
+  const cuts = () => run('cortes', async () => toCsv(await fetchCashCuts(fromDate, toDate), [
     ['Día', (c) => c.business_date], ['Fondo', (c) => c.opening_amount], ['Cobros efectivo', (c) => c.cash_sales], ['Gastos y retiros', (c) => c.cash_out],
     ['Esperado', (c) => c.expected_amount], ['Contado', (c) => c.counted_amount], ['Diferencia', (c) => c.difference],
     ['Abrió', (c) => c.opened_by_name], ['Cortó', (c) => c.closed_by_name], ['Hora del corte', (c) => dt(c.closed_at)], ['Nota', (c) => c.notes],
@@ -227,6 +231,65 @@ function ExportCard({ period, from, fromDate }: { period: Period; from: string |
         {btn('cobros', 'Cobros', payments)}
         {btn('cortes', 'Cortes', cuts)}
       </div>
+    </div>
+  );
+}
+
+type MethodFilter = 'todos' | PaymentMethod | 'sin_metodo';
+const METHOD_CHIPS: { value: MethodFilter; label: string }[] = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'efectivo', label: 'Efectivo' },
+  { value: 'tarjeta', label: 'Tarjeta' },
+  { value: 'transferencia', label: 'Transferencia' },
+];
+
+/** Cada cobro del periodo, filtrable por método. Los anulados se ven tachados y no suman. */
+function PaymentsList({ from, to }: { from: string | null; to: string | null }) {
+  const { data: payments = [], isLoading } = usePaymentsInRange(from, to);
+  const [method, setMethod] = useState<MethodFilter>('todos');
+  const [all, setAll] = useState(false);
+  const hasNoMethod = payments.some((p) => !p.method);
+  const chips = hasNoMethod ? [...METHOD_CHIPS, { value: 'sin_metodo' as const, label: 'Sin especificar' }] : METHOD_CHIPS;
+  const list = payments
+    .filter((p: PaymentRow) => method === 'todos' || (method === 'sin_metodo' ? !p.method : p.method === method))
+    .slice()
+    .reverse();
+  const valid = list.filter((p) => !p.voided_at);
+  const total = valid.reduce((s, p) => s + Number(p.amount), 0);
+  const shown = all ? list : list.slice(0, 20);
+
+  return (
+    <div className="card stack-sm">
+      <div className="section-title"><span>Cobros</span><span>{isLoading ? '—' : `${valid.length} · ${fmtMoney(total)}`}</span></div>
+      <div className="chip-scroll" role="group" aria-label="Filtrar por método de pago">
+        {chips.map((c) => (
+          <button key={c.value} type="button" className={'chip' + (method === c.value ? ' active' : '')} aria-pressed={method === c.value} onClick={() => setMethod(c.value)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      {!isLoading && !list.length && <div className="empty-state">No hay cobros con este filtro.</div>}
+      <div className="stack-xs">
+        {shown.map((p, i) => {
+          const voided = !!p.voided_at;
+          return (
+            <div key={`${p.received_at}-${i}`} className="row-between" style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', gap: 8, opacity: voided ? 0.55 : 1 }}>
+              <div style={{ minWidth: 0, fontSize: 12.5 }}>
+                <strong>{p.orders ? `#${p.orders.folio} · ${p.orders.customer_name}` : '—'}</strong>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11.5, marginTop: 2 }}>
+                  {fmtTimestamp(p.received_at)} · {p.method ? PAYMENT_METHOD_LABEL[p.method] : 'Sin especificar'}{p.received_by_name ? ` · ${p.received_by_name}` : ''}{voided ? ' · Anulado' : ''}
+                </div>
+              </div>
+              <span className="mono" style={{ fontWeight: 800, flexShrink: 0, textDecoration: voided ? 'line-through' : undefined }}>{fmtMoney(Number(p.amount))}</span>
+            </div>
+          );
+        })}
+      </div>
+      {list.length > 20 && (
+        <button type="button" className="btn btn-ghost btn-xs" style={{ alignSelf: 'center' }} onClick={() => setAll((v) => !v)}>
+          {all ? 'Ver menos' : `Ver los ${list.length}`}
+        </button>
+      )}
     </div>
   );
 }
