@@ -173,6 +173,43 @@ export type Database = {
         }
         Relationships: []
       }
+      client_errors: {
+        Row: {
+          actor_name: string
+          at: string
+          id: number
+          member_id: string | null
+          message: string
+          stack: string
+          url: string
+          user_agent: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_name?: string
+          at?: string
+          id?: never
+          member_id?: string | null
+          message: string
+          stack?: string
+          url?: string
+          user_agent?: string
+          version?: string
+        }
+        Update: {
+          actor_name?: string
+          at?: string
+          id?: never
+          member_id?: string | null
+          message?: string
+          stack?: string
+          url?: string
+          user_agent?: string
+          version?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           created_at: string
@@ -569,6 +606,16 @@ export type Database = {
       }
       get_public_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       import_customers: { Args: { p_rows: Json }; Returns: Json }
+      log_client_error: {
+        Args: {
+          p_message: string
+          p_stack: string
+          p_url: string
+          p_user_agent: string
+          p_version: string
+        }
+        Returns: undefined
+      }
       open_cash: { Args: { p_amount: number }; Returns: undefined }
       restore_default_catalog: {
         Args: Record<PropertyKey, never>

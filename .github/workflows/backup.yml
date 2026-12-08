@@ -1,0 +1,52 @@
+name: Respaldo diario de la BD
+
+# Todos los días a las 3:00 a. m. (Ciudad de México) y a mano desde Actions.
+# El repositorio es público: el respaldo se cifra con BACKUP_PASSPHRASE antes de subirlo.
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Respaldar y cifrar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Volcar esquema y datos
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$DB_URL" || { echo "Falta el secreto SUPABASE_DB_URL"; exit 1; }
+          mkdir -p respaldo
+          supabase db dump --db-url "$DB_URL" -f respaldo/esquema.sql
+          supabase db dump --db-url "$DB_URL" --data-only --use-copy -f respaldo/datos.sql
+          supabase db dump --db-url "$DB_URL" --data-only --use-copy --schema auth -f respaldo/datos-auth.sql
+          for f in respaldo/*.sql; do test -s "$f" || { echo "$f quedó vacío"; exit 1; }; done
+          ls -lh respaldo
+      - name: Cifrar
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$PASSPHRASE" || { echo "Falta el secreto BACKUP_PASSPHRASE"; exit 1; }
+          name="respaldo-$(date -u +%Y-%m-%d)"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          tar czf - respaldo | gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+            --symmetric --cipher-algo AES256 -o "$name.tar.gz.gpg"
+          rm -rf respaldo
+          ls -lh "$name.tar.gz.gpg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error

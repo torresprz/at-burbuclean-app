@@ -68,6 +68,24 @@ npx supabase functions deploy staff-auth --no-verify-jwt
 4. Vincula a las demás personas con su QR.
 5. Desactiva el PIN.
 
+## Respaldos
+
+El workflow **Respaldo diario de la BD** (`.github/workflows/backup.yml`) corre todos los días a las 3:00 a. m. (CDMX). Vuelca el esquema y los datos, los cifra con AES-256 y los guarda 90 días como artefacto de Actions. El repositorio es público, así que el archivo sin la frase no sirve de nada.
+
+Secretos del repositorio:
+- `SUPABASE_DB_URL`: cadena de conexión de Supabase (**Connect → Session pooler**), con la contraseña de la BD.
+- `BACKUP_PASSPHRASE`: frase para cifrar. **Guárdala fuera de GitHub** (gestor de contraseñas): sin ella no se puede abrir ningún respaldo.
+
+Para restaurar:
+
+```bash
+gh run download <run-id> -n respaldo-AAAA-MM-DD
+gpg -d respaldo-AAAA-MM-DD.tar.gz.gpg | tar xzf -
+psql "<url de la BD nueva>" -f respaldo/esquema.sql -f respaldo/datos.sql
+```
+
+GitHub pausa los workflows programados de repositorios públicos tras 60 días sin commits; si eso pasa, actívalo de nuevo desde Actions.
+
 ## Estructura
 
 ```
