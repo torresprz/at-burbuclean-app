@@ -6,15 +6,15 @@ import { ToastProvider } from '../components/Toast';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { RequireRole, StaffLayout } from './StaffLayout';
-import { ClientLookupPage } from '../pages/ClientLookupPage';
-import { TrackPage } from '../pages/TrackPage';
-import { RecoveryPage } from '../pages/RecoveryPage';
-import { AccountPage } from '../pages/AccountPage';
 import { LoginPage } from '../pages/LoginPage';
-import { EnrollPage } from '../pages/EnrollPage';
 import { LegacyTrackRedirect } from './LegacyTrackRedirect';
 
 // Las pantallas del personal se cargan bajo demanda: el cliente que rastrea su orden no las descarga.
+const ClientLookupPage = lazy(() => import('../pages/ClientLookupPage').then((m) => ({ default: m.ClientLookupPage })));
+const TrackPage = lazy(() => import('../pages/TrackPage').then((m) => ({ default: m.TrackPage })));
+const RecoveryPage = lazy(() => import('../pages/RecoveryPage').then((m) => ({ default: m.RecoveryPage })));
+const AccountPage = lazy(() => import('../pages/AccountPage').then((m) => ({ default: m.AccountPage })));
+const EnrollPage = lazy(() => import('../pages/EnrollPage').then((m) => ({ default: m.EnrollPage })));
 const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
 const TodayPage = lazy(() => import('../pages/TodayPage').then((m) => ({ default: m.TodayPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
