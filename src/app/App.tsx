@@ -4,6 +4,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ToastProvider } from '../components/Toast';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { OfflineBanner } from '../components/OfflineBanner';
 import { RequireRole, StaffLayout } from './StaffLayout';
 import { ClientLookupPage } from '../pages/ClientLookupPage';
 import { TrackPage } from '../pages/TrackPage';
@@ -31,6 +32,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AuthProvider>
+          <OfflineBanner />
           <HashRouter>
             <LegacyTrackRedirect />
             <ErrorBoundary>

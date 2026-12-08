@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useAudit, useSalesSummary } from '../data/api';
+import { useAudit, useClientErrors, useSalesSummary } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, ROLE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL } from '../lib/domain';
 import { PageHeader } from '../components/Section';
 import { fmtMoney, fmtTimestamp } from '../lib/format';
@@ -34,6 +34,7 @@ export function SummaryPage() {
   const from = useMemo(() => periodStart(period), [period]);
   const { data: sum, isLoading, error } = useSalesSummary(from, null);
   const { data: audit = [] } = useAudit(true);
+  const { data: appErrors = [] } = useClientErrors(true);
 
   const counts = STAGES.map((st) => sum?.stages[st] ?? 0);
   const max = Math.max(1, ...counts);
@@ -86,6 +87,25 @@ export function SummaryPage() {
           </div>
         ))}
       </div>
+
+      {appErrors.length > 0 && (
+        <div className="card stack-sm">
+          <div className="section-title today-late"><span>Errores de la app</span><span>{appErrors.length} en 7 días</span></div>
+          <div className="stack-xs">
+            {appErrors.map((e) => (
+              <div key={e.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', fontSize: 12 }}>
+                <div className="row-between" style={{ gap: 8 }}>
+                  <strong style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{e.message}</strong>
+                  <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', flexShrink: 0 }}>{fmtTimestamp(e.at)}</span>
+                </div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11.5, marginTop: 2 }}>
+                  {e.actor_name || '—'} · {e.url || '—'} · v{e.version || '?'}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="card stack-sm">
         <div className="section-title"><span>Actividad reciente</span><span>{audit.length} eventos</span></div>
