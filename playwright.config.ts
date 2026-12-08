@@ -14,6 +14,9 @@ export default defineConfig({
     locale: 'es-MX',
     timezoneId: 'America/Mexico_City',
     trace: 'retain-on-failure',
+    // En CI se usa el Chrome que ya trae la máquina de GitHub: instalar Chromium con sus
+    // paquetes del sistema se llegó a trabar más de 15 minutos en los espejos de Ubuntu.
+    ...(process.env.CI ? { channel: 'chrome' } : {}),
   },
   webServer: {
     command: 'npm run build && npx vite preview --host 127.0.0.1 --port 5173 --strictPort',

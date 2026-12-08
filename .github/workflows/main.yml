@@ -69,7 +69,6 @@ jobs:
           test -n "$url" && test -n "$key" || { cat .supa.env | cut -d= -f1; exit 1; }
           echo "VITE_SUPABASE_URL=$url" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_ANON_KEY=$key" >> "$GITHUB_ENV"
-      - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - if: failure()
         run: npx supabase logs --help >/dev/null 2>&1; docker ps --format '{{.Names}}' | grep -i edge | xargs -r docker logs --tail 80
