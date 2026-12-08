@@ -1642,6 +1642,50 @@ html[data-nav='keyboard'] .checkout-bar { transform: translate(-50%, calc(var(--
 .mascot-flight { display: block; animation: bubble-in 1.2s cubic-bezier(.22, 1, .36, 1) both; }
 .mascot-hero { width: min(96vw, 54vh, 470px); height: auto; filter: drop-shadow(0 14px 18px rgba(11, 79, 168, 0.22)); animation: mascot-bob 3.6s ease-in-out 1.3s infinite; }
 .mascot-stage:active:not(:disabled) .mascot-hero { transform: scale(0.96); }
+.washer-stage { position: relative; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.washer-stage:disabled { cursor: default; opacity: 1; }
+.washer-stage:active:not(:disabled) .washer-hero { transform: scale(0.96); }
+.washer-stage + .btn.login-glass { margin-top: 6px; }
+.washer-hero { position: relative; width: min(62vw, 40vh, 250px); animation: rise-from-below .9s .2s cubic-bezier(.22, 1, .36, 1) both; transition: transform .2s var(--spring); }
+.washer-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 14px 18px rgba(11, 79, 168, 0.22)); }
+.washer-body { animation: washer-spin-shake 6s ease-in-out infinite; transform-origin: 100px 202px; transform-box: view-box; }
+.washer-drum { animation: washer-tumble 3.2s linear infinite; transform-origin: 100px 128px; transform-box: view-box; }
+.washer-wave { animation: washer-wave 2.4s linear infinite; }
+.washer-wave.back { animation-duration: 3.6s; animation-direction: reverse; }
+.washer-led { animation: washer-led 1.6s ease-in-out infinite; }
+.washer-shadow { animation: washer-shadow 6s ease-in-out infinite; transform-origin: 100px 212px; transform-box: view-box; }
+.washer-bubble {
+  position: absolute; bottom: 30%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, rgba(125, 211, 252, 0.55) 60%, rgba(28, 146, 232, 0.25) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  animation: washer-bubble 5s ease-in infinite;
+}
+.washer-bubble.b1 { left: -8%; width: 18px; height: 18px; animation-delay: .4s; }
+.washer-bubble.b2 { left: 96%; width: 26px; height: 26px; animation-delay: 1.6s; }
+.washer-bubble.b3 { left: 8%; width: 12px; height: 12px; animation-delay: 2.9s; }
+.washer-bubble.b4 { left: 86%; width: 14px; height: 14px; animation-delay: 3.8s; }
+@keyframes washer-tumble { to { transform: rotate(360deg); } }
+@keyframes washer-wave { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+@keyframes washer-led { 50% { opacity: .35; } }
+@keyframes washer-spin-shake {
+  0%, 62%, 100% { transform: none; }
+  66% { transform: translateX(-1.2px) rotate(-.6deg); }
+  70% { transform: translateX(1.2px) rotate(.6deg); }
+  74% { transform: translateX(-1px) rotate(-.4deg); }
+  78% { transform: translateX(1px) rotate(.4deg); }
+  82% { transform: none; }
+}
+@keyframes washer-shadow { 0%, 62%, 100% { transform: none; } 70%, 78% { transform: scaleX(.94); } }
+@keyframes washer-bubble {
+  0% { opacity: 0; transform: translateY(0) scale(.6); }
+  15% { opacity: .95; }
+  100% { opacity: 0; transform: translateY(-180px) translateX(10px) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .washer-hero, .washer-body, .washer-drum, .washer-wave, .washer-led, .washer-shadow { animation: none; }
+  .washer-bubble { display: none; }
+}
+[data-theme='dark'] .washer-shadow { opacity: .5; fill: #000; }
 .login-greeting { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; color: var(--text); text-align: center; animation: rise-from-below .9s .55s cubic-bezier(.22, 1, .36, 1) both; }
 .btn.login-glass { gap: 10px; }
 .btn.login-glass svg { width: 22px; height: 22px; flex-shrink: 0; }
