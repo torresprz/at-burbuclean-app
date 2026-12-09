@@ -1,6 +1,6 @@
 // daily-alerts: resumen push de la mañana para todo el personal.
 //
-// La llama un workflow programado de GitHub (.github/workflows/alerts.yml). Es pública
+// La llama pg_cron cada mañana (migración 20261209110000_alerts_cron.sql). Es pública
 // (verify_jwt = false) a propósito: la BD solo entrega el resumen una vez por día
 // (claim_daily_alerts), así que llamarla de más no manda nada.
 //
