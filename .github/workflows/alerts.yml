@@ -1,0 +1,23 @@
+name: Avisos de la mañana
+
+# Todos los días a las 9:00 a. m. (Ciudad de México) manda al personal el resumen push de
+# órdenes atrasadas y ropa sin recoger. La BD solo lo entrega una vez al día.
+on:
+  schedule:
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  alerts:
+    name: Mandar resumen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar a daily-alerts
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: |
+          curl -fsS --retry 3 --retry-all-errors -X POST "$SUPABASE_URL/functions/v1/daily-alerts"

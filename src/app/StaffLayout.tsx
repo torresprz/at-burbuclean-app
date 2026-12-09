@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
+import { AlertsButton } from '../components/AlertsButton';
 import { Icon } from '../components/icons';
 import { useOrders, useOrdersRealtime } from '../data/api';
 import { ROLE_LABEL, isAdminRole, workForToday, type StaffRole } from '../lib/domain';
@@ -52,11 +53,12 @@ export function StaffLayout() {
   return (
     <Shell
       userName={userName}
-      account={
+      account={<>
+        <AlertsButton />
         <NavLink to="/app/cuenta" className={({ isActive }) => 'avatar-btn' + (isActive ? ' active' : '')} aria-label="Mi cuenta" onClick={() => window.scrollTo({ top: 0 })}>
           <Mascot className="mascot-mini" />
         </NavLink>
-      }
+      </>}
       nav={<BottomNav tabs={tabs} />}
     >
       <div key={pathname} className="page page-enter">
