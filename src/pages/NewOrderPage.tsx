@@ -8,7 +8,7 @@ import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices } from '../data/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, isSunday, nextDeliveryISO, todayISO } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
@@ -37,7 +37,7 @@ interface Draft {
   qtyInput: string;
   items: DraftItem[];
   discountKey: DiscountKey;
-  paymentStatus: PaymentStatus;
+  paymentStatus: PaymentStatus | null;
   paymentMethod: PaymentMethod | null;
   advancePaid: string;
   customerNotes: string;
@@ -58,7 +58,7 @@ const blankDraft = (): Draft => ({
   qtyInput: '1',
   items: [],
   discountKey: 'none',
-  paymentStatus: 'pendiente',
+  paymentStatus: null, // sin preselección: hay que preguntar si ya pagó
   paymentMethod: null,
   advancePaid: '',
   customerNotes: '',
@@ -67,7 +67,8 @@ const blankDraft = (): Draft => ({
 
 const DRAFT_KEY = 'burbuclean-draft';
 const FEE_PRESETS = ['15', '20', '30'];
-const PAYMENTS = PAYMENT_STATUSES.map((value) => ({ value, label: PAYMENT_SHORT[value] }));
+const PAYMENT_CHOICE: Record<PaymentStatus, string> = { pagado: 'Pagó todo', anticipo: 'Anticipo', pendiente: 'Paga al recoger' };
+const PAYMENTS = (['pagado', 'anticipo', 'pendiente'] as const).map((value) => ({ value, label: PAYMENT_CHOICE[value] }));
 const DELIVERY: { value: ServiceType; label: string }[] = [
   { value: 'mostrador', label: 'Sucursal' },
   { value: 'domicilio', label: 'Domicilio' },
@@ -119,7 +120,7 @@ export function NewOrderPage() {
     discountKey: d.discountKey,
     serviceType: d.serviceType,
     deliveryFee: d.deliveryFee,
-    paymentStatus: d.paymentStatus,
+    paymentStatus: d.paymentStatus ?? 'pendiente',
     advancePaid: d.advancePaid,
   });
 
@@ -146,6 +147,8 @@ export function NewOrderPage() {
     if (!d.customerName.trim()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return toast('Escribe el nombre del cliente', true); }
     if (!d.items.length) return toast('Agrega al menos un servicio', true);
     const paysNow = tot.advancePaid > 0;
+    if (!d.paymentStatus) return toast('¿Ya pagó? Elige «Pagó todo», «Anticipo» o «Paga al recoger»', true);
+    if (d.paymentStatus === 'anticipo' && !paysNow) return toast('Escribe el monto del anticipo', true);
     if (paysNow && !d.paymentMethod) return toast('Elige el método de pago', true);
     if (isSunday(d.deliveryDate)) return toast('No hay entregas en domingo. Cambia la fecha de entrega.', true);
     createOrder.mutate(
@@ -285,7 +288,8 @@ export function NewOrderPage() {
         </div>
 
         <div className="field">
-          <div className="seg seg-3 seg-tight" role="group" aria-label="Pago">
+          <span className="label">¿Ya pagó?</span>
+          <div className="seg seg-3 seg-tight" role="group" aria-label="¿Ya pagó?">
             {PAYMENTS.map((p) => (
               <button key={p.value} type="button" className={'seg-btn' + (d.paymentStatus === p.value ? ' active' : '')} aria-pressed={d.paymentStatus === p.value} onClick={() => set('paymentStatus', p.value)}>
                 {p.label}
@@ -302,7 +306,7 @@ export function NewOrderPage() {
               {tot.balance > 0 && <span className="field-help">Saldo: <strong className="mono">{fmtMoney(tot.balance)}</strong></span>}
             </>
           )}
-          {d.paymentStatus !== 'pendiente' && (
+          {(d.paymentStatus === 'pagado' || d.paymentStatus === 'anticipo') && (
             <div className="seg seg-3" role="group" aria-label="Método de pago">
               {PAYMENT_METHODS.map((m) => (
                 <button key={m} type="button" className={'seg-btn' + (d.paymentMethod === m ? ' active' : '')} aria-pressed={d.paymentMethod === m} onClick={() => set('paymentMethod', m)}>

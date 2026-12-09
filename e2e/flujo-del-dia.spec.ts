@@ -33,7 +33,7 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await page.getByRole('button', { name: /Agregar servicio/ }).click();
   await expect(page.getByRole('list', { name: 'Servicios de la orden' }).getByRole('listitem')).toHaveCount(1);
 
-  await page.getByRole('group', { name: 'Pago' }).getByRole('button', { name: 'Pagado' }).click();
+  await page.getByRole('group', { name: '¿Ya pagó?' }).getByRole('button', { name: 'Pagó todo' }).click();
   await page.getByRole('group', { name: 'Método de pago' }).getByRole('button', { name: 'Efectivo' }).click();
   await page.getByLabel(/Desliza para crear orden/).press('Enter');
   await toast(page, /Orden #\d+ creada/);

@@ -7,15 +7,16 @@ import { errorMessage } from '../lib/supabase';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
 
-export function PaymentSheet({ order, onClose }: { order: Order | null; onClose: () => void }) {
+/** Con `onDeliver`, la hoja es el paso previo a entregar: cobrar el saldo (y entregar) o entregar sin cobrar, confirmándolo. */
+export function PaymentSheet({ order, onClose, onDeliver }: { order: Order | null; onClose: () => void; onDeliver?: () => void }) {
   return (
     <Sheet open={!!order} onClose={onClose} label="Pagos de la orden">
-      {order && <PaymentPanel key={order.id} order={order} onClose={onClose} />}
+      {order && <PaymentPanel key={order.id} order={order} onClose={onClose} onDeliver={onDeliver} />}
     </Sheet>
   );
 }
 
-function PaymentPanel({ order, onClose }: { order: Order; onClose: () => void }) {
+function PaymentPanel({ order, onClose, onDeliver }: { order: Order; onClose: () => void; onDeliver?: () => void }) {
   const toast = useToast();
   const { role } = useAuth();
   const { data: payments = [], isLoading } = useOrderPayments(order.id);
@@ -25,6 +26,8 @@ function PaymentPanel({ order, onClose }: { order: Order; onClose: () => void })
   const [amount, setAmount] = useState(balance > 0 ? String(balance) : '');
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [confirmVoid, setConfirmVoid] = useState<string | null>(null);
+  const [confirmOwe, setConfirmOwe] = useState(false);
+  const paysAll = round2(Number(amount) || 0) === balance;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,6 +38,7 @@ function PaymentPanel({ order, onClose }: { order: Order; onClose: () => void })
     add.mutate({ orderId: order.id, amount: value, method }, {
       onSuccess: () => {
         toast(`Pago de ${fmtMoney(value)} registrado · #${order.folio}`);
+        if (onDeliver && value === balance) onDeliver();
         onClose();
       },
       onError: (err) => toast(errorMessage(err), true),
@@ -50,7 +54,7 @@ function PaymentPanel({ order, onClose }: { order: Order; onClose: () => void })
 
   return (
     <div className="stack-sm">
-      <SheetHeader title={`Pagos · Orden #${order.folio}`} subtitle={order.customer_name} onClose={onClose} />
+      <SheetHeader title={onDeliver ? `Cobrar y entregar · #${order.folio}` : `Pagos · Orden #${order.folio}`} subtitle={order.customer_name} onClose={onClose} />
 
       <div className="stack-xs" style={{ padding: 12, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
         <div className="row-between subtext"><span>Total</span><span className="mono">{fmtMoney(order.total)}</span></div>
@@ -118,8 +122,15 @@ function PaymentPanel({ order, onClose }: { order: Order; onClose: () => void })
             </div>
           </div>
           <button type="submit" className="btn btn-primary btn-full" disabled={add.isPending}>
-            {add.isPending ? 'Guardando…' : `Registrar pago${Number(amount) > 0 ? ` · ${fmtMoney(round2(Number(amount)))}` : ''}`}
+            {add.isPending ? 'Guardando…' : `${onDeliver && paysAll ? 'Cobrar y entregar' : 'Registrar pago'}${Number(amount) > 0 ? ` · ${fmtMoney(round2(Number(amount)))}` : ''}`}
           </button>
+          {onDeliver && (confirmOwe ? (
+            <button type="button" className="btn btn-danger btn-full" onClick={() => { onDeliver(); onClose(); }}>
+              Sí, entregar debiendo {fmtMoney(balance)}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-full" onClick={() => setConfirmOwe(true)}>Entregar sin cobrar (fiado)</button>
+          ))}
         </form>
       ) : (
         <p className="subtext" style={{ textAlign: 'center', color: 'var(--ok)', fontWeight: 700 }}>Orden pagada por completo</p>
