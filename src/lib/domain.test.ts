@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickupMilestone, readyForPickup, uncollected, upcomingOrders, workForToday, type Order } from './domain';
+import { buildAlerts, pickupMilestone, readyForPickup, uncollected, upcomingOrders, workForToday, type Order } from './domain';
 
 const o = (id: string, status: Order['status'], delivery_date: string | null, delivery_time: string | null = null) =>
   ({ id, status, delivery_date, delivery_time }) as Order;
@@ -68,5 +68,14 @@ describe('ropa sin recoger', () => {
       ready('entregada', '2026-11-01', 'entregado'),
     ], '2026-12-08');
     expect(r.map((x) => [x.order.id, x.days])).toEqual([['veinte', 20], ['siete', 7]]);
+  });
+
+  it('arma los avisos con su fecha, el más reciente primero', () => {
+    const late = { id: 'tarde', status: 'lavando', delivery_date: '2026-12-05', delivery_time: null, events: {} } as unknown as Order;
+    const r = buildAlerts([ready('veinte', '2026-11-18'), late, ready('tres', '2026-12-05')], '2026-12-08');
+    expect(r.map((a) => [a.id, a.date])).toEqual([
+      ['late-tarde', '2026-12-06'],
+      ['pickup-veinte-15', '2026-12-03'],
+    ]);
   });
 });

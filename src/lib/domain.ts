@@ -225,12 +225,23 @@ export function readyForPickup(orders: Order[], today: string): Order[] {
 /** Avisos de ropa sin recoger: días desde que la orden quedó lista. */
 export const PICKUP_MILESTONES = [7, 15, 30, 45, 60] as const;
 
-/** Días completos que lleva la orden lista esperando al cliente (null si no está lista). */
-export function daysWaiting(o: Order, today: string): number | null {
+const DAY_MS = 86_400_000;
+const isoToMs = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
+const msToIso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** Suma días a una fecha AAAA-MM-DD. */
+export const addDaysISO = (iso: string, days: number) => msToIso(isoToMs(iso) + days * DAY_MS);
+
+/** Día (CDMX) en que la orden quedó lista, o null si no está lista. */
+function readyDay(o: Order): string | null {
   const at = o.events.listo;
   if (o.status !== 'listo' || !at) return null;
-  const readyDay = new Date(at).toLocaleDateString('sv', { timeZone: 'America/Mexico_City' });
-  return Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${readyDay}T12:00:00Z`)) / 86_400_000);
+  return new Date(at).toLocaleDateString('sv', { timeZone: 'America/Mexico_City' });
+}
+
+/** Días completos que lleva la orden lista esperando al cliente (null si no está lista). */
+export function daysWaiting(o: Order, today: string): number | null {
+  const day = readyDay(o);
+  return day ? Math.round((isoToMs(today) - isoToMs(day)) / DAY_MS) : null;
 }
 
 /** Aviso alcanzado (7, 15, 30, 45 o 60 días) o null si aún no llega a 7. */
@@ -245,6 +256,33 @@ export function uncollected(orders: Order[], today: string): { order: Order; day
     .map((order) => ({ order, days: daysWaiting(order, today) }))
     .filter((x): x is { order: Order; days: number } => x.days != null && x.days >= PICKUP_MILESTONES[0])
     .sort((a, b) => b.days - a.days);
+}
+
+export interface AlertItem {
+  /** Estable por orden y aviso: sirve para recordar cuáles ya se revisaron. */
+  id: string;
+  kind: 'late' | 'pickup';
+  order: Order;
+  /** Día en que salió el aviso (AAAA-MM-DD). */
+  date: string;
+  /** Días sin recoger (solo «pickup»). */
+  days?: number;
+}
+
+/**
+ * Avisos vigentes, el más reciente primero:
+ * - atrasada: desde el día siguiente a su entrega, mientras siga sin terminar;
+ * - sin recoger: el último aviso alcanzado (7, 15, 30, 45 o 60 días), fechado el día que se cumplió.
+ */
+export function buildAlerts(orders: Order[], today: string): AlertItem[] {
+  const late: AlertItem[] = workForToday(orders, today).late.map((order) => ({
+    id: `late-${order.id}`, kind: 'late', order, date: addDaysISO(order.delivery_date!, 1),
+  }));
+  const pickup: AlertItem[] = uncollected(orders, today).map(({ order, days }) => {
+    const m = pickupMilestone(days)!;
+    return { id: `pickup-${order.id}-${m}`, kind: 'pickup', order, days, date: addDaysISO(readyDay(order)!, m) };
+  });
+  return [...late, ...pickup].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Órdenes sin entregar con entrega después de hoy, en orden de entrega (para planear). */
