@@ -9,12 +9,24 @@ on:
 
 permissions:
   contents: read
+  actions: write # para mantener viva la programación (ver job keepalive)
 
 concurrency:
   group: backup
   cancel-in-progress: false
 
 jobs:
+  # GitHub apaga las tareas programadas de un repo público tras 60 días sin cambios.
+  # Volver a habilitar este workflow cada día reinicia esa cuenta.
+  keepalive:
+    name: Mantener activa la programación
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup.yml/enable"
+
   backup:
     name: Respaldar y cifrar
     runs-on: ubuntu-latest

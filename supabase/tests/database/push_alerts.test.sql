@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(11);
+select plan(12);
 
 insert into private.staff_members (id, display_name, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'Empleado push', 'employee');
@@ -44,5 +44,6 @@ select ok((select result -> 'pickup' @> '[{"folio": 990002, "days": 16}]' from r
 select ok((select not (result -> 'pickup' @> '[{"folio": 990003}]') from runs where n = 1), 'no avisa la que lleva 3 días');
 select is((select milestone from private.pickup_alerts where order_id = '30000000-0000-0000-0000-0000000000a2'), 15::smallint, 'marca el aviso de 15 días');
 select is((select result from runs where n = 2), null, 'el resumen sale una sola vez al día');
+select is((select schedule from cron.job where jobname = 'daily-alerts'), '0 15 * * *', 'el resumen está programado a las 9:00 (CDMX)');
 select * from finish();
 rollback;

@@ -62,7 +62,7 @@ npx supabase functions deploy daily-alerts --no-verify-jwt
 
 `staff-auth` es pública a propósito (`verify_jwt = false`). La protegen WebAuthn y el bloqueo por intentos, y solo acepta los orígenes de `ALLOWED_ORIGINS`.
 
-`daily-alerts` manda cada mañana el resumen push de órdenes atrasadas y ropa sin recoger (7, 15, 30, 45 y 60 días). La llama `.github/workflows/alerts.yml` a las 9:00. También es pública, pero la BD solo entrega el resumen una vez al día. Necesita los secretos `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY` (`npx supabase secrets set`); la llave pública también va en `src/lib/push.ts`.
+`daily-alerts` manda cada mañana el resumen push de órdenes atrasadas y ropa sin recoger (7, 15, 30, 45 y 60 días). La programa pg_cron dentro de Supabase a las 9:00 (migración `alerts_cron`). También es pública, pero la BD solo entrega el resumen una vez al día. Necesita los secretos `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY` (`npx supabase secrets set`); la llave pública también va en `src/lib/push.ts`.
 
 **Primer arranque:**
 1. Entra con el PIN temporal del Propietario (te lo da quien instaló la app; cámbialo en **Ajustes → Accesos**).
