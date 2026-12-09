@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useOrders } from '../data/api';
-import { uncollected, workForToday } from '../lib/domain';
+import { addDaysISO, buildAlerts, type AlertItem } from '../lib/domain';
 import { fmtDateLabel, todayISO } from '../lib/format';
 import { disablePush, enablePush, getPushState, type PushState } from '../lib/push';
 import { errorMessage } from '../lib/supabase';
@@ -10,62 +10,92 @@ import { Icon } from './icons';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
 
-/** Campanita del encabezado: órdenes atrasadas y ropa que lleva 7+ días sin recoger. */
+const READ_KEY = 'burbuclean-alerts-read';
+const loadRead = (): Set<string> => {
+  try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) ?? '[]') as string[]); } catch { return new Set(); }
+};
+
+/** «10/12/2026» a partir de «2026-12-10». */
+const fmtShortDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Campanita del encabezado: lista única de avisos agrupada en Hoy, Ayer y Anteriores. */
 export function AlertsButton() {
   const [open, setOpen] = useState(false);
+  const [read, setRead] = useState(loadRead);
   const { data: orders = [] } = useOrders();
   const today = todayISO(0);
-  const late = workForToday(orders, today).late;
-  const waiting = uncollected(orders, today);
-  const count = late.length + waiting.length;
+  const alerts = buildAlerts(orders, today);
+  const unread = alerts.filter((a) => !read.has(a.id)).length;
   const navigate = useNavigate();
-  const go = () => { setOpen(false); navigate('/app/hoy'); };
+
+  const markRead = (ids: string[]) => {
+    // Solo se guardan los avisos vigentes para que la lista no crezca sin fin.
+    const next = new Set([...read, ...ids].filter((id) => alerts.some((a) => a.id === id)));
+    setRead(next);
+    localStorage.setItem(READ_KEY, JSON.stringify([...next]));
+  };
+
+  const yesterday = addDaysISO(today, -1);
+  const groups = [
+    { title: 'Hoy', items: alerts.filter((a) => a.date >= today) },
+    { title: 'Ayer', items: alerts.filter((a) => a.date === yesterday) },
+    { title: 'Anteriores', items: alerts.filter((a) => a.date < yesterday) },
+  ].filter((g) => g.items.length > 0);
 
   return (
     <>
-      <button type="button" className="alerts-btn" onClick={() => setOpen(true)} aria-label={count ? `Avisos, ${count}` : 'Avisos'}>
+      <button type="button" className="alerts-btn" onClick={() => setOpen(true)} aria-label={unread ? `Avisos, ${unread} sin revisar` : 'Avisos'}>
         <Icon.bell />
-        {count > 0 && <span className="alerts-badge" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+        {unread > 0 && <span className="alerts-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} label="Avisos">
         <div className="stack">
-          <SheetHeader title="Avisos" subtitle={count ? `${count} por atender` : 'Todo en orden'} onClose={() => setOpen(false)} />
+          <SheetHeader title="Avisos" subtitle={unread ? `${unread} sin revisar` : alerts.length ? 'Todo revisado' : 'Todo en orden'} onClose={() => setOpen(false)} />
           <PushToggle />
 
-          {count === 0 && <div className="empty-state">No hay órdenes atrasadas ni ropa sin recoger.</div>}
+          {alerts.length === 0 && <div className="empty-state">No hay órdenes atrasadas ni ropa sin recoger.</div>}
 
-          {late.length > 0 && (
-            <section className="stack-sm">
-              <div className="section-title today-late"><span>Atrasadas</span><span>{late.length}</span></div>
-              {late.map((o) => (
-                <button key={o.id} type="button" className="alert-row" onClick={go}>
-                  <span className="alert-main"><strong>{o.customer_name}</strong> <span className="mono folio-tag">#{o.folio}</span></span>
-                  <span className="alert-sub alert-danger">Debía entregarse {fmtDateLabel(o.delivery_date, o.delivery_time)}</span>
-                </button>
+          {alerts.length > 0 && (
+            <div className="alert-list">
+              {unread > 0 && (
+                <button type="button" className="alert-mark-all" onClick={() => markRead(alerts.map((a) => a.id))}>Marcar todo como revisado</button>
+              )}
+              {groups.map((g) => (
+                <section key={g.title}>
+                  <h3 className="alert-group">{g.title}</h3>
+                  {g.items.map((a) => (
+                    <AlertRow key={a.id} alert={a} unread={!read.has(a.id)} onOpen={() => {
+                      markRead([a.id]);
+                      if (a.kind === 'late') { setOpen(false); navigate('/app/hoy'); }
+                    }} />
+                  ))}
+                </section>
               ))}
-            </section>
-          )}
-
-          {waiting.length > 0 && (
-            <section className="stack-sm">
-              <div className="section-title today-ready"><span>Sin recoger</span><span>{waiting.length}</span></div>
-              {waiting.map(({ order: o, days }) => {
-                const wa = readyWhatsAppUrl(o, days);
-                return (
-                  <div key={o.id} className="alert-row">
-                    <span className="alert-main"><strong>{o.customer_name}</strong> <span className="mono folio-tag">#{o.folio}</span></span>
-                    <span className="row-between">
-                      <span className={'alert-sub' + (days >= 30 ? ' alert-danger' : '')}>Lista hace {days} días</span>
-                      {wa && <a className="btn btn-wa btn-xs" href={wa} target="_blank" rel="noopener noreferrer"><Icon.wa /> Recordar</a>}
-                    </span>
-                  </div>
-                );
-              })}
-            </section>
+            </div>
           )}
         </div>
       </Sheet>
     </>
+  );
+}
+
+function AlertRow({ alert: a, unread, onOpen }: { alert: AlertItem; unread: boolean; onOpen: () => void }) {
+  const o = a.order;
+  const wa = a.kind === 'pickup' ? readyWhatsAppUrl(o, a.days) : null;
+  return (
+    <div className={'alert-item' + (unread ? ' unread' : '')}>
+      <button type="button" className="alert-body" onClick={onOpen} aria-label={`${unread ? 'Sin revisar: ' : ''}${o.customer_name}, folio ${o.folio}`}>
+        <span className="alert-dot" aria-hidden="true" />
+        <span className="alert-text">
+          <span className="alert-main"><strong>{o.customer_name}</strong> <span className="mono folio-tag">#{o.folio}</span></span>
+          {a.kind === 'late'
+            ? <span className="alert-sub alert-danger">Atrasada · debía entregarse {fmtDateLabel(o.delivery_date, o.delivery_time)}</span>
+            : <span className={'alert-sub' + ((a.days ?? 0) >= 30 ? ' alert-danger' : '')}>Lleva {a.days} días sin recoger</span>}
+          <time className="alert-date" dateTime={a.date}>{fmtShortDate(a.date)}</time>
+        </span>
+      </button>
+      {wa && <a className="btn btn-wa btn-xs" href={wa} target="_blank" rel="noopener noreferrer" onClick={onOpen}><Icon.wa /> Recordar</a>}
+    </div>
   );
 }
 
