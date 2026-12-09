@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
   const message = buildMessage(data as Alerts);
   if (!message) return Response.json({ status: "nada que avisar" });
 
-  const payload = JSON.stringify({ ...message, url: "#/app/hoy", tag: "burbuclean-resumen" });
+  const payload = JSON.stringify({ ...message, url: "#/app/avisos", tag: "burbuclean-resumen" });
   let sent = 0;
   const gone: string[] = [];
   await Promise.all((subs ?? []).map(async (s) => {

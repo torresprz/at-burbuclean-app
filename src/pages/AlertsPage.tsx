@@ -1,39 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useOrders } from '../data/api';
-import { addDaysISO, buildAlerts, type AlertItem } from '../lib/domain';
-import { fmtDateLabel, todayISO } from '../lib/format';
+import { Icon } from '../components/icons';
+import { PageHeader } from '../components/Section';
+import { useToast } from '../components/Toast';
+import { useAlerts } from '../data/alerts';
+import { addDaysISO, type AlertItem } from '../lib/domain';
+import { fmtDateLabel } from '../lib/format';
 import { disablePush, enablePush, getPushState, type PushState } from '../lib/push';
 import { errorMessage } from '../lib/supabase';
 import { readyWhatsAppUrl } from '../lib/whatsapp';
-import { Icon } from './icons';
-import { Sheet, SheetHeader } from './Sheet';
-import { useToast } from './Toast';
-
-const READ_KEY = 'burbuclean-alerts-read';
-const loadRead = (): Set<string> => {
-  try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) ?? '[]') as string[]); } catch { return new Set(); }
-};
 
 /** «10/12/2026» a partir de «2026-12-10». */
 const fmtShortDate = (iso: string) => iso.split('-').reverse().join('/');
 
-/** Campanita del encabezado: lista única de avisos agrupada en Hoy, Ayer y Anteriores. */
-export function AlertsButton() {
-  const [open, setOpen] = useState(false);
-  const [read, setRead] = useState(loadRead);
-  const { data: orders = [] } = useOrders();
-  const today = todayISO(0);
-  const alerts = buildAlerts(orders, today);
-  const unread = alerts.filter((a) => !read.has(a.id)).length;
+/** Lista única de avisos agrupada en Hoy, Ayer y Anteriores. */
+export function AlertsPage() {
+  const { alerts, read, unread, markRead, today } = useAlerts();
   const navigate = useNavigate();
-
-  const markRead = (ids: string[]) => {
-    // Solo se guardan los avisos vigentes para que la lista no crezca sin fin.
-    const next = new Set([...read, ...ids].filter((id) => alerts.some((a) => a.id === id)));
-    setRead(next);
-    localStorage.setItem(READ_KEY, JSON.stringify([...next]));
-  };
 
   const yesterday = addDaysISO(today, -1);
   const groups = [
@@ -44,37 +27,29 @@ export function AlertsButton() {
 
   return (
     <>
-      <button type="button" className="alerts-btn" onClick={() => setOpen(true)} aria-label={unread ? `Avisos, ${unread} sin revisar` : 'Avisos'}>
-        <Icon.bell />
-        {unread > 0 && <span className="alerts-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} label="Avisos">
-        <div className="stack">
-          <SheetHeader title="Avisos" subtitle={unread ? `${unread} sin revisar` : alerts.length ? 'Todo revisado' : 'Todo en orden'} onClose={() => setOpen(false)} />
-          <PushToggle />
+      <PageHeader title="Avisos" hint={unread ? `${unread} sin revisar` : alerts.length ? 'Todo revisado' : 'Todo en orden'} />
+      <PushToggle />
 
-          {alerts.length === 0 && <div className="empty-state">No hay órdenes atrasadas ni ropa sin recoger.</div>}
+      {alerts.length === 0 && <div className="card empty-state">No hay órdenes atrasadas ni ropa sin recoger.</div>}
 
-          {alerts.length > 0 && (
-            <div className="alert-list">
-              {unread > 0 && (
-                <button type="button" className="alert-mark-all" onClick={() => markRead(alerts.map((a) => a.id))}>Marcar todo como revisado</button>
-              )}
-              {groups.map((g) => (
-                <section key={g.title}>
-                  <h3 className="alert-group">{g.title}</h3>
-                  {g.items.map((a) => (
-                    <AlertRow key={a.id} alert={a} unread={!read.has(a.id)} onOpen={() => {
-                      markRead([a.id]);
-                      if (a.kind === 'late') { setOpen(false); navigate('/app/hoy'); }
-                    }} />
-                  ))}
-                </section>
-              ))}
-            </div>
+      {alerts.length > 0 && (
+        <div className="alert-list">
+          {unread > 0 && (
+            <button type="button" className="alert-mark-all" onClick={() => markRead(alerts.map((a) => a.id))}>Marcar todo como revisado</button>
           )}
+          {groups.map((g) => (
+            <section key={g.title}>
+              <h3 className="alert-group">{g.title}</h3>
+              {g.items.map((a) => (
+                <AlertRow key={a.id} alert={a} unread={!read.has(a.id)} onOpen={() => {
+                  markRead([a.id]);
+                  if (a.kind === 'late') navigate('/app/hoy');
+                }} />
+              ))}
+            </section>
+          ))}
         </div>
-      </Sheet>
+      )}
     </>
   );
 }

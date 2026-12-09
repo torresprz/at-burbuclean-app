@@ -12,13 +12,13 @@ self.addEventListener('push', (event) => {
     tag: data.tag || 'burbuclean',
     renotify: true,
     lang: 'es-MX',
-    data: { url: data.url || '#/app/hoy' },
+    data: { url: data.url || '#/app/avisos' },
   }));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '#/app/hoy', self.registration.scope).href;
+  const url = new URL(event.notification.data?.url || '#/app/avisos', self.registration.scope).href;
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const win = wins.find((w) => w.url.startsWith(self.registration.scope));

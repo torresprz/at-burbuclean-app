@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
-import { AlertsButton } from '../components/AlertsButton';
 import { Icon } from '../components/icons';
+import { useAlerts } from '../data/alerts';
 import { useOrders, useOrdersRealtime } from '../data/api';
 import { ROLE_LABEL, isAdminRole, workForToday, type StaffRole } from '../lib/domain';
 import { useToast } from '../components/Toast';
@@ -36,15 +36,15 @@ export function StaffLayout() {
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const work = workForToday(orders ?? [], todayISO(0));
   const dueToday = work.late.length + work.today.length;
+  const { unread } = useAlerts();
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
   const tabs: NavTab[] = [
     { to: '/app/hoy', icon: <Icon.navWasher />, label: 'Hoy', badge: dueToday },
     { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: active },
-    ...(isAdmin ? [
-      { to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' },
-      { to: '/app/ajustes', icon: <Icon.navSettings />, label: 'Ajustes' },
-    ] : []),
+    { to: '/app/avisos', icon: <Icon.navBell />, label: 'Avisos', badge: unread },
+    // Ajustes se abre desde Mi cuenta para que el + quede al centro.
+    ...(isAdmin ? [{ to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' }] : []),
   ];
   // «Nueva orden» va al centro del menú como burbuja de vidrio.
   tabs.splice(Math.floor(tabs.length / 2), 0, { to: '/app/nueva', icon: <Icon.plus />, label: 'Nueva orden', plus: true });
@@ -53,12 +53,11 @@ export function StaffLayout() {
   return (
     <Shell
       userName={userName}
-      account={<>
-        <AlertsButton />
+      account={
         <NavLink to="/app/cuenta" className={({ isActive }) => 'avatar-btn' + (isActive ? ' active' : '')} aria-label="Mi cuenta" onClick={() => window.scrollTo({ top: 0 })}>
           <Mascot className="mascot-mini" />
         </NavLink>
-      </>}
+      }
       nav={<BottomNav tabs={tabs} />}
     >
       <div key={pathname} className="page page-enter">
