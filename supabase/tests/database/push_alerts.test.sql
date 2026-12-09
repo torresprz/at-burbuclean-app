@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(10);
+select plan(11);
 
 insert into private.staff_members (id, display_name, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'Empleado push', 'employee');
@@ -36,6 +36,7 @@ grant all on runs to service_role;
 set local role service_role;
 insert into runs values (1, public.claim_daily_alerts());
 insert into runs values (2, public.claim_daily_alerts());
+select is((select count(*)::int from public.push_subscriptions where endpoint = 'https://push.example.com/a'), 1, 'la Edge Function lee los celulares registrados');
 reset role;
 
 select ok((select result -> 'late' @> '[{"folio": 990001}]' from runs where n = 1), 'avisa la orden atrasada');
