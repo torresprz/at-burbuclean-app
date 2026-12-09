@@ -55,15 +55,16 @@ Deno.serve(async (req) => {
   if (!publicKey || !privateKey) return Response.json({ error: "Faltan las llaves VAPID" }, { status: 500 });
   webpush.setVapidDetails("https://torresprz.github.io/at-burbuclean-app/", publicKey, privateKey);
 
+  // Primero los celulares: si esto falla, el día no se marca como enviado.
+  const { data: subs, error: subsError } = await db.from("push_subscriptions").select("endpoint, p256dh, auth");
+  if (subsError) return Response.json({ error: subsError.message }, { status: 500 });
+
   const { data, error } = await db.rpc("claim_daily_alerts");
   if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!data) return Response.json({ status: "ya se mandó hoy" });
 
   const message = buildMessage(data as Alerts);
   if (!message) return Response.json({ status: "nada que avisar" });
-
-  const { data: subs, error: subsError } = await db.from("push_subscriptions").select("endpoint, p256dh, auth");
-  if (subsError) return Response.json({ error: subsError.message }, { status: 500 });
 
   const payload = JSON.stringify({ ...message, url: "#/app/hoy", tag: "burbuclean-resumen" });
   let sent = 0;
