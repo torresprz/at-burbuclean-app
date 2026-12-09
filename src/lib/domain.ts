@@ -1,35 +1,32 @@
 // Tipos de dominio. Reflejan las tablas/RPC de supabase/migrations (snake_case tal cual).
 
 export type StaffRole = 'employee' | 'admin' | 'owner';
-export type OrderStatus = 'recibido' | 'lavando' | 'planchando' | 'listo' | 'entregado';
+export type OrderStatus = 'recibido' | 'en_proceso' | 'listo' | 'entregado';
 export type PaymentStatus = 'pendiente' | 'anticipo' | 'pagado';
 export type PaymentMethod = 'efectivo' | 'tarjeta' | 'transferencia';
 export type ServiceUnit = 'kg' | 'pza';
 export type ServiceType = 'mostrador' | 'domicilio';
 export type DiscountKey = 'none' | 'loyalty3' | 'loyalty5';
 
-export const STAGES: readonly OrderStatus[] = ['recibido', 'lavando', 'planchando', 'listo', 'entregado'];
+export const STAGES: readonly OrderStatus[] = ['recibido', 'en_proceso', 'listo', 'entregado'];
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   recibido: 'Recibido',
-  lavando: 'Lavando',
-  planchando: 'Planchando',
+  en_proceso: 'En proceso',
   listo: 'Listo',
   entregado: 'Entregado',
 };
 
 export const STAGE_DESC: Record<OrderStatus, string> = {
   recibido: 'Tus prendas fueron registradas y etiquetadas en sucursal.',
-  lavando: 'Tu ropa está en ciclo de lavado y secado controlado.',
-  planchando: 'En proceso de planchado, doblado y empaque final.',
+  en_proceso: 'Estamos lavando, planchando y doblando tu ropa.',
   listo: 'Tu orden está terminada y lista para entrega.',
   entregado: 'Orden entregada. ¡Gracias por tu preferencia!',
 };
 
 export const STAGE_COLOR: Record<OrderStatus, string> = {
   recibido: '#64748B',
-  lavando: '#1C92E8',
-  planchando: '#D97706',
+  en_proceso: '#D97706',
   listo: '#059669',
   entregado: '#0B4FA8',
 };
@@ -291,7 +288,7 @@ export function upcomingOrders(orders: Order[], today: string): Order[] {
 }
 
 /** Etapas en las que la ropa todavía está por lavar o planchar. */
-const IN_WORK: readonly OrderStatus[] = ['recibido', 'lavando', 'planchando'];
+const IN_WORK: readonly OrderStatus[] = ['recibido', 'en_proceso'];
 
 /**
  * Trabajo del día: órdenes aún sin terminar cuya entrega es hoy o ya pasó.

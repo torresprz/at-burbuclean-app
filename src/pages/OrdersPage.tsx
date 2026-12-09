@@ -131,7 +131,7 @@ export function OrdersPage() {
               </div>
 
               <div className="stage-row">
-                <button type="button" className={`pill stage-current pill-${STATUS_LABEL[o.status]}`} aria-label={`Etapa: ${STATUS_LABEL[o.status]}. Cambiar etapa`} onClick={() => setStageFor(o)}>
+                <button type="button" className={`pill stage-current pill-${o.status}`} aria-label={`Etapa: ${STATUS_LABEL[o.status]}. Cambiar etapa`} onClick={() => setStageFor(o)}>
                   <span className="stage-dot" aria-hidden="true" />{STATUS_LABEL[o.status]}<Icon.chevR />
                 </button>
                 {next && (

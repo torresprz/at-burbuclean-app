@@ -82,7 +82,7 @@ function TodayCard({ order: o, late }: { order: Order; late: boolean }) {
             {late ? 'Debía entregarse ' : 'Entrega '}{fmtDateLabel(o.delivery_date, o.delivery_time)}
           </div>
         </div>
-        <span className={`pill pill-${STATUS_LABEL[o.status]}`}>{STATUS_LABEL[o.status]}</span>
+        <span className={`pill pill-${o.status}`}>{STATUS_LABEL[o.status]}</span>
       </div>
 
       <ul className="today-items">

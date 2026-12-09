@@ -25,10 +25,8 @@
   /* Status Palette */
   --st-recibido-fg: #475569;
   --st-recibido-bg: #F1F5F9;
-  --st-lavando-fg: #0369A1;
-  --st-lavando-bg: #E0F2FE;
-  --st-planchando-fg: #B45309;
-  --st-planchando-bg: #FEF3C7;
+  --st-en-proceso-fg: #B45309;
+  --st-en-proceso-bg: #FEF3C7;
   --st-listo-fg: #047857;
   --st-listo-bg: #D1FAE5;
   --st-entregado-fg: #0B4FA8;
@@ -499,11 +497,10 @@ img {
   white-space: nowrap;
 }
 
-.pill-Recibido { background: var(--st-recibido-bg); color: var(--st-recibido-fg); }
-.pill-Lavando { background: var(--st-lavando-bg); color: var(--st-lavando-fg); }
-.pill-Planchando { background: var(--st-planchando-bg); color: var(--st-planchando-fg); }
-.pill-Listo { background: var(--st-listo-bg); color: var(--st-listo-fg); }
-.pill-Entregado { background: var(--st-entregado-bg); color: var(--st-entregado-fg); }
+.pill-recibido { background: var(--st-recibido-bg); color: var(--st-recibido-fg); }
+.pill-en_proceso { background: var(--st-en-proceso-bg); color: var(--st-en-proceso-fg); }
+.pill-listo { background: var(--st-listo-bg); color: var(--st-listo-fg); }
+.pill-entregado { background: var(--st-entregado-bg); color: var(--st-entregado-fg); }
 
 .pill-pagado { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
 .pill-anticipo { background: var(--brand-ice); color: var(--brand-blue); border: 1px solid var(--brand-ice-border); }
@@ -1460,8 +1457,7 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
   --text-light: #737373;
 
   --st-recibido-fg: #D4D4D4;   --st-recibido-bg: #1F1F1F;
-  --st-lavando-fg: #7DD3FC;    --st-lavando-bg: #0A2233;
-  --st-planchando-fg: #FCD34D; --st-planchando-bg: #2B2008;
+  --st-en-proceso-fg: #FCD34D; --st-en-proceso-bg: #2B2008;
   --st-listo-fg: #6EE7B7;      --st-listo-bg: #082A1E;
   --st-entregado-fg: #93C5FD;  --st-entregado-bg: #0B1826;
 
