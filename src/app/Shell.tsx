@@ -10,7 +10,7 @@ interface ShellProps {
   /** Nombre de la sesión: reemplaza la marca por un saludo personalizado. */
   userName?: string;
   onSwitchRole?: () => void;
-  /** Acceso a la cuenta (círculo con iniciales) a la derecha del encabezado. */
+  /** Acceso a la cuenta (mascota) junto al saludo. */
   account?: ReactNode;
   nav?: ReactNode;
   children: ReactNode;
@@ -24,8 +24,8 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
       {showBar && (
         <header className="top-bar glass">
           <div className="brand-lockup">
-            {/* Con sesión, el saludo basta: sin logo para no saturar el encabezado. */}
-            {!userName && <Logo size={30} />}
+            {/* Con sesión, la mascota (Mi cuenta) va junto al saludo en lugar del logo. */}
+            {userName ? account : <Logo size={30} />}
             <div className="brand-text">
               {userName ? (
                 <>
@@ -42,7 +42,6 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
           </div>
           <div className="top-bar-end">
             {userName && <TodayLabel />}
-            {account}
             {onSwitchRole && (
               <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">
                 <Icon.logout /> <span>Salir</span>

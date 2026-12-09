@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { PageHeader, Section } from '../components/Section';
-import { ROLE_LABEL } from '../lib/domain';
+import { ROLE_LABEL, isAdminRole } from '../lib/domain';
 import { Mascot } from '../components/Mascot';
 import { useMyDay } from '../data/api';
 import { fmtMoney } from '../lib/format';
@@ -54,6 +54,17 @@ export function AccountPage() {
             </div>
           </div>
         </Section>
+      )}
+
+      {isAdminRole(member?.role) && (
+        <Link to="/app/ajustes" className="card account-link">
+          <span className="account-link-icon" aria-hidden="true"><Icon.navSettings /></span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <strong>Ajustes del negocio</strong>
+            <span>Catálogo, precios, personal y datos del negocio</span>
+          </span>
+          <Icon.chevR />
+        </Link>
       )}
 
       <Section icon={<Icon.moon />} title="Apariencia" hint="Sistema sigue el modo claro u oscuro de tu iPhone">
