@@ -31,6 +31,7 @@ export function OrdersPage() {
   const [reason, setReason] = useState('');
   const [png, setPng] = useState<ReceiptOrder | null>(null);
   const [stageFor, setStageFor] = useState<Order | null>(null);
+  const [deliverFor, setDeliverFor] = useState<Order | null>(null);
 
   const q = search.trim().toLowerCase();
   const today = todayISO(0);
@@ -45,6 +46,11 @@ export function OrdersPage() {
 
   const changeStage = (o: Order, st: OrderStatus) => {
     if (o.status === st) return;
+    // No se entrega con saldo sin pasar por el cobro (ahí se puede fiar, confirmándolo).
+    if (st === 'entregado' && orderBalance(o) > 0) return setDeliverFor(o);
+    applyStage(o, st);
+  };
+  const applyStage = (o: Order, st: OrderStatus) => {
     setStatus.mutate(
       { id: o.id, status: st },
       {
@@ -158,6 +164,7 @@ export function OrdersPage() {
 
       <OrderDetailSheet order={detail} settings={s} onClose={() => setDetail(null)} onOpenPng={(o) => setPng(o)} />
       <PaymentSheet order={payment} onClose={() => setPayment(null)} />
+      <PaymentSheet order={deliverFor} onClose={() => setDeliverFor(null)} onDeliver={() => deliverFor && applyStage(deliverFor, 'entregado')} />
       <PngSheet order={png} settings={s} onClose={() => setPng(null)} />
       <Sheet open={!!stageFor} onClose={() => setStageFor(null)} label="Cambiar etapa">
         {stageFor && (
