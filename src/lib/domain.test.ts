@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readyForPickup, upcomingOrders, workForToday, type Order } from './domain';
+import { pickupMilestone, readyForPickup, uncollected, upcomingOrders, workForToday, type Order } from './domain';
 
 const o = (id: string, status: Order['status'], delivery_date: string | null, delivery_time: string | null = null) =>
   ({ id, status, delivery_date, delivery_time }) as Order;
@@ -47,5 +47,26 @@ describe('upcomingOrders', () => {
       o('sin-fecha', 'recibido', null),
     ], '2026-12-06');
     expect(r.map((x) => x.id)).toEqual(['manana', 'pasado-temprano', 'pasado-tarde']);
+  });
+});
+
+describe('ropa sin recoger', () => {
+  // 18:00 UTC = mediodía en CDMX: el día de «lista» no depende de la zona del celular.
+  const ready = (id: string, readyDay: string, status: Order['status'] = 'listo') =>
+    ({ id, status, delivery_date: null, delivery_time: null, events: { listo: `${readyDay}T18:00:00Z` } }) as unknown as Order;
+
+  it('avisos a los 7, 15, 30, 45 y 60 días', () => {
+    expect([0, 6, 7, 14, 15, 29, 30, 44, 45, 59, 60, 120].map(pickupMilestone)).toEqual([null, null, 7, 7, 15, 15, 30, 30, 45, 45, 60, 60]);
+    expect(pickupMilestone(null)).toBeNull();
+  });
+
+  it('solo las listas con 7 días o más, la más vieja primero', () => {
+    const r = uncollected([
+      ready('seis', '2026-12-02'),
+      ready('siete', '2026-12-01'),
+      ready('veinte', '2026-11-18'),
+      ready('entregada', '2026-11-01', 'entregado'),
+    ], '2026-12-08');
+    expect(r.map((x) => [x.order.id, x.days])).toEqual([['veinte', 20], ['siete', 7]]);
   });
 });

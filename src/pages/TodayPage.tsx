@@ -6,7 +6,7 @@ import { PaymentSheet } from '../components/PaymentSheet';
 import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
 import { useOrders, useSetOrderStatus } from '../data/api';
-import { STAGES, STATUS_LABEL, orderBalance, readyForPickup, workForToday, type Order } from '../lib/domain';
+import { STAGES, STATUS_LABEL, daysWaiting, orderBalance, readyForPickup, workForToday, type Order } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, todayISO } from '../lib/format';
 import { readyWhatsAppUrl } from '../lib/whatsapp';
 import { errorMessage } from '../lib/supabase';
@@ -105,7 +105,9 @@ function ReadyCard({ order: o, onCharge }: { order: Order; onCharge: () => void 
   const toast = useToast();
   const setStatus = useSetOrderStatus();
   const balance = orderBalance(o);
-  const wa = readyWhatsAppUrl(o);
+  const days = daysWaiting(o, todayISO(0)) ?? 0;
+  const stale = days >= 7;
+  const wa = readyWhatsAppUrl(o, stale ? days : undefined);
 
   const deliver = () => setStatus.mutateAsync({ id: o.id, status: 'entregado' }).then(
     () => toast(`#${o.folio} entregada`),
@@ -121,6 +123,7 @@ function ReadyCard({ order: o, onCharge }: { order: Order; onCharge: () => void 
             <span className="mono folio-tag">#{o.folio}</span>
           </div>
           <div className="order-meta">{o.delivery_date ? `Entrega ${fmtDateLabel(o.delivery_date, o.delivery_time)}` : 'Sin fecha de entrega'}</div>
+          {stale && <div className="order-meta" style={{ color: days >= 30 ? 'var(--danger)' : 'var(--warn)', fontWeight: 700 }}>Lista hace {days} días sin recoger</div>}
         </div>
         {balance > 0
           ? <span className="pill pill-pendiente">Debe {fmtMoney(balance)}</span>
@@ -128,7 +131,7 @@ function ReadyCard({ order: o, onCharge }: { order: Order; onCharge: () => void 
       </div>
 
       <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
-        {wa && <a className="btn btn-wa btn-sm" href={wa} target="_blank" rel="noopener noreferrer"><Icon.wa /> Avisar</a>}
+        {wa && <a className="btn btn-wa btn-sm" href={wa} target="_blank" rel="noopener noreferrer"><Icon.wa /> {stale ? 'Recordar' : 'Avisar'}</a>}
         {balance > 0
           ? <button type="button" className="btn btn-primary btn-sm" onClick={onCharge}>Cobrar {fmtMoney(balance)}</button>
           : <button type="button" className="btn btn-primary btn-sm" disabled={setStatus.isPending} onClick={deliver}><Icon.check /> Entregar</button>}

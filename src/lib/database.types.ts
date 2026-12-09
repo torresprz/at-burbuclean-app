@@ -476,6 +476,31 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          member_id: string
+          p256dh: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          member_id: string
+          p256dh: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          member_id?: string
+          p256dh?: string
+        }
+        Relationships: []
+      }
       services: {
         Row: {
           category: string
@@ -594,12 +619,17 @@ export type Database = {
         Returns: undefined
       }
       cash_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_daily_alerts: { Args: Record<PropertyKey, never>; Returns: Json }
       close_cash: {
         Args: { p_counted: number; p_notes: string }
         Returns: Json
       }
       create_order: { Args: { p_input: Json }; Returns: Json }
       delete_customer: { Args: { p_id: string }; Returns: undefined }
+      delete_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: undefined
+      }
       generate_recovery_codes: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -625,6 +655,10 @@ export type Database = {
       save_customer: {
         Args: { p_id: string; p_name: string; p_notes: string; p_phone: string }
         Returns: string
+      }
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
       }
       set_order_status: {
         Args: {

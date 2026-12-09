@@ -501,6 +501,12 @@
       "verify_jwt": false,
       "import_map": "./functions/staff-auth/deno.json",
       "entrypoint": "./functions/staff-auth/index.ts"
+    },
+    "daily-alerts": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/daily-alerts/deno.json",
+      "entrypoint": "./functions/daily-alerts/index.ts"
     }
   }
 }

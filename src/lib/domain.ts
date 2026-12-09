@@ -222,6 +222,31 @@ export function readyForPickup(orders: Order[], today: string): Order[] {
     .sort(byDelivery);
 }
 
+/** Avisos de ropa sin recoger: días desde que la orden quedó lista. */
+export const PICKUP_MILESTONES = [7, 15, 30, 45, 60] as const;
+
+/** Días completos que lleva la orden lista esperando al cliente (null si no está lista). */
+export function daysWaiting(o: Order, today: string): number | null {
+  const at = o.events.listo;
+  if (o.status !== 'listo' || !at) return null;
+  const readyDay = new Date(at).toLocaleDateString('sv', { timeZone: 'America/Mexico_City' });
+  return Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${readyDay}T12:00:00Z`)) / 86_400_000);
+}
+
+/** Aviso alcanzado (7, 15, 30, 45 o 60 días) o null si aún no llega a 7. */
+export function pickupMilestone(days: number | null): number | null {
+  if (days == null) return null;
+  return [...PICKUP_MILESTONES].reverse().find((m) => days >= m) ?? null;
+}
+
+/** Órdenes listas que llevan 7 días o más sin recoger, la más vieja primero. */
+export function uncollected(orders: Order[], today: string): { order: Order; days: number }[] {
+  return orders
+    .map((order) => ({ order, days: daysWaiting(order, today) }))
+    .filter((x): x is { order: Order; days: number } => x.days != null && x.days >= PICKUP_MILESTONES[0])
+    .sort((a, b) => b.days - a.days);
+}
+
 /** Órdenes sin entregar con entrega después de hoy, en orden de entrega (para planear). */
 export function upcomingOrders(orders: Order[], today: string): Order[] {
   return orders.filter((o) => o.status !== 'entregado' && !!o.delivery_date && o.delivery_date > today).sort(byDelivery);
