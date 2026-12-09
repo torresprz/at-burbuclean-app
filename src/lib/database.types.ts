@@ -766,8 +766,7 @@ export type Database = {
       discount_key: "none" | "loyalty3" | "loyalty5"
       order_status:
         | "recibido"
-        | "lavando"
-        | "planchando"
+        | "en_proceso"
         | "listo"
         | "entregado"
       payment_method: "efectivo" | "tarjeta" | "transferencia"
@@ -907,7 +906,7 @@ export const Constants = {
     Enums: {
       cash_movement_kind: ["gasto", "retiro"],
       discount_key: ["none", "loyalty3", "loyalty5"],
-      order_status: ["recibido", "lavando", "planchando", "listo", "entregado"],
+      order_status: ["recibido", "en_proceso", "listo", "entregado"],
       payment_method: ["efectivo", "tarjeta", "transferencia"],
       payment_status: ["pendiente", "anticipo", "pagado"],
       service_type: ["mostrador", "domicilio"],

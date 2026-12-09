@@ -56,7 +56,7 @@ const publicSettingsSchema = z.object({
   pin_login_enabled: z.boolean().default(true),
 });
 
-const stageEnum = z.enum(['recibido', 'lavando', 'planchando', 'listo', 'entregado']);
+const stageEnum = z.enum(['recibido', 'en_proceso', 'listo', 'entregado']);
 const itemSchema = z.object({
   name: z.string(),
   unit: z.enum(['kg', 'pza']),

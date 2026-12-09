@@ -42,7 +42,7 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   // Avanzar etapas en Órdenes
   await page.goto('/#/app/ordenes');
   const card = page.locator('article').filter({ hasText: CLIENTE });
-  for (const etapa of ['Lavando', 'Planchando', 'Listo']) {
+  for (const etapa of ['En proceso', 'Listo']) {
     await card.getByRole('button', { name: `Pasar a ${etapa}` }).click();
     await toast(page, new RegExp(`ahora está en ${etapa}`));
   }

@@ -65,7 +65,7 @@ export function TrackPage() {
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--brand-sky)', textTransform: 'uppercase' }}>Seguimiento en vivo</div>
               <h2 className="h2" style={{ marginTop: 2 }}>{STATUS_LABEL[order.status]}</h2>
             </div>
-            <span className={`pill pill-${STATUS_LABEL[order.status]}`}>#{order.folio}</span>
+            <span className={`pill pill-${order.status}`}>#{order.folio}</span>
           </div>
           <p className="subtext">{STAGE_DESC[order.status]}</p>
           <div className="timeline">

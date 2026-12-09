@@ -11,7 +11,7 @@ insert into private.staff_sessions (session_id, member_id, method) values
 
 -- Órdenes de prueba: una atrasada, una lista hace 16 días, una lista hace 3 días.
 insert into public.orders (id, folio, code, customer_name, subtotal, total, status, delivery_date) values
-  ('30000000-0000-0000-0000-0000000000a1', 990001, 'ABCD', 'Atrasada', 100, 100, 'lavando', private.local_today() - 2),
+  ('30000000-0000-0000-0000-0000000000a1', 990001, 'ABCD', 'Atrasada', 100, 100, 'en_proceso', private.local_today() - 2),
   ('30000000-0000-0000-0000-0000000000a2', 990002, 'ABCE', 'Lista vieja', 100, 100, 'listo', private.local_today() - 20),
   ('30000000-0000-0000-0000-0000000000a3', 990003, 'ABCF', 'Lista nueva', 100, 100, 'listo', private.local_today());
 insert into public.order_status_events (order_id, status, at) values

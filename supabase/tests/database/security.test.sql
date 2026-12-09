@@ -66,7 +66,7 @@ set local request.jwt.claims = '{"role": "authenticated", "session_id": "1000000
 
 select lives_ok($$ select public.cancel_order((select (v ->> 'id')::uuid from t where k = 'order'), 'Prueba') $$,
                 'el administrador puede cancelar');
-select throws_ok($$ select public.set_order_status((select (v ->> 'id')::uuid from t where k = 'order'), 'lavando') $$,
+select throws_ok($$ select public.set_order_status((select (v ->> 'id')::uuid from t where k = 'order'), 'en_proceso') $$,
                  '22023', null, 'un pedido cancelado no cambia de etapa');
 
 set local role anon;
