@@ -24,7 +24,8 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
       {showBar && (
         <header className="top-bar glass">
           <div className="brand-lockup">
-            <Logo size={30} />
+            {/* Con sesión, el saludo basta: sin logo para no saturar el encabezado. */}
+            {!userName && <Logo size={30} />}
             <div className="brand-text">
               {userName ? (
                 <>
