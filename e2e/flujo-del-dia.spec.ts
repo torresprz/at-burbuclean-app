@@ -69,7 +69,7 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await expect(sheet.locator('.cash-diff')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Confirmar corte' }).click();
   // Contó solo el fondo: falta lo cobrado en efectivo.
-  await toast(page, /Corte hecho · faltan \$/);
+  await toast(page, /Corte registrado · faltan \$/);
   await expect(page.getByRole('button', { name: 'Caja con corte' })).toBeVisible();
 });
 
