@@ -1,7 +1,7 @@
 {
   "name": "BurbuClean Lavandería & Planchaduría",
   "short_name": "BurbuClean",
-  "description": "Notas digitales y seguimiento de pedidos",
+  "description": "Notas digitales y seguimiento de órdenes",
   "lang": "es-MX",
   "id": "./",
   "start_url": "./#/entrar",

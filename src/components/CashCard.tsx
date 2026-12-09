@@ -97,7 +97,7 @@ function OpenCash({ onDone }: { onDone: () => void }) {
 
   return (
     <form className="stack-sm" onSubmit={submit}>
-      <SheetHeader title="Abrir caja" subtitle="Lo primero del día" onClose={onDone} />
+      <SheetHeader title="Abrir caja" subtitle="Al iniciar el día" onClose={onDone} />
       <label className="label" htmlFor="cash-open">¿Cuánto dejas en la caja para empezar?</label>
       <div className="input-affix">
         <span aria-hidden="true">$</span>
@@ -161,7 +161,7 @@ function Movements({ movements }: { movements: CashMovement[] }) {
 }
 
 const diffTone = (diff: number) => (diff === 0 ? 'ok' : diff > 0 ? 'over' : 'short');
-const diffText = (diff: number) => (diff === 0 ? 'Cuadra exacto' : diff > 0 ? `Sobran ${fmtMoney(diff)}` : `Faltan ${fmtMoney(-diff)}`);
+const diffText = (diff: number) => (diff === 0 ? 'Cuadra' : diff > 0 ? `Sobran ${fmtMoney(diff)}` : `Faltan ${fmtMoney(-diff)}`);
 
 function DiffBadge({ diff }: { diff: number }) {
   return <div className={`cash-diff ${diffTone(diff)}`}>{diffText(diff)}</div>;
@@ -180,7 +180,7 @@ function OutPanel({ onClose }: { onClose: () => void }) {
     if (value <= 0) return toast('Escribe el monto', true);
     if (!reason.trim()) return toast('Escribe el motivo', true);
     add.mutate({ kind, amount: value, reason: reason.trim() }, {
-      onSuccess: () => { toast(`${KIND_LABEL[kind]} de ${fmtMoney(value)} anotado`); onClose(); },
+      onSuccess: () => { toast(`${KIND_LABEL[kind]} de ${fmtMoney(value)} registrado`); onClose(); },
       onError: (err) => toast(errorMessage(err), true),
     });
   };
@@ -206,7 +206,7 @@ function OutPanel({ onClose }: { onClose: () => void }) {
         <input id="cash-out-reason" type="text" className="input" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder={kind === 'gasto' ? 'Ej. jabón, gas, garrafón' : 'Ej. depósito al banco'} />
       </div>
-      <button type="submit" className="btn btn-primary btn-full" disabled={add.isPending}>{add.isPending ? 'Guardando…' : `Anotar ${KIND_LABEL[kind].toLowerCase()}`}</button>
+      <button type="submit" className="btn btn-primary btn-full" disabled={add.isPending}>{add.isPending ? 'Guardando…' : `Registrar ${KIND_LABEL[kind].toLowerCase()}`}</button>
     </form>
   );
 }
@@ -224,7 +224,7 @@ function ClosePanel({ cash, onClose }: { cash: CashStatus; onClose: () => void }
     if (counted === '') return toast('Escribe cuánto hay en la caja', true);
     close.mutate({ counted: round2(Number(counted) || 0), notes }, {
       onSuccess: (r) => {
-        toast(r.difference === 0 ? 'Corte hecho · cuadra exacto' : `Corte hecho · ${r.difference > 0 ? 'sobran' : 'faltan'} ${fmtMoney(Math.abs(r.difference))}`);
+        toast(r.difference === 0 ? 'Corte registrado · la caja cuadra' : `Corte registrado · ${r.difference > 0 ? 'sobran' : 'faltan'} ${fmtMoney(Math.abs(r.difference))}`);
         onClose();
       },
       onError: (err) => toast(errorMessage(err), true),

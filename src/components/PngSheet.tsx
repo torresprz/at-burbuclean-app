@@ -56,7 +56,7 @@ export function PngSheet({ order, settings, onClose }: Props) {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': asset.blob })]);
       toast('Imagen copiada. Ya puedes pegarla en WhatsApp.');
     } catch {
-      toast('No se pudo copiar. Mantén presionada la imagen y elige "Copiar".', true);
+      toast('No se pudo copiar. Mantén presionada la imagen y elige «Copiar».', true);
     }
   };
 
@@ -67,7 +67,7 @@ export function PngSheet({ order, settings, onClose }: Props) {
           <SheetHeader title="Nota de la orden" subtitle={`#${order.folio} · ${order.customer_name}`} onClose={onClose} />
           <div className="png-hint">
             <span style={{ display: 'flex', marginTop: 1, flexShrink: 0 }}><Icon.info /></span>
-            <span>En celular: mantén presionada la imagen para <strong>Guardar en Fotos</strong> o <strong>Copiar</strong> y pegarla en WhatsApp.</span>
+            <span>En el celular, mantén presionada la imagen y elige <strong>Guardar en Fotos</strong> o <strong>Copiar</strong> para pegarla en WhatsApp.</span>
           </div>
           <div className="png-frame">
             {asset ? <img className="png-img" src={asset.dataUrl} alt={`Nota #${order.folio}`} /> : <div className="skeleton" style={{ width: '100%', height: 420 }} />}

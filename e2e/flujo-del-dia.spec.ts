@@ -35,16 +35,16 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
 
   await page.getByRole('group', { name: 'Pago' }).getByRole('button', { name: 'Pagado' }).click();
   await page.getByRole('group', { name: 'Método de pago' }).getByRole('button', { name: 'Efectivo' }).click();
-  await page.getByLabel(/Desliza para crear orden/).press('Enter');
+  await page.getByLabel(/Desliza para crear la orden/).press('Enter');
   await toast(page, /Orden #\d+ creada/);
   await page.keyboard.press('Escape');
 
   // Avanzar etapas en Órdenes
   await page.goto('/#/app/ordenes');
   const card = page.locator('article').filter({ hasText: CLIENTE });
-  for (const etapa of ['En proceso', 'Listo']) {
-    await card.getByRole('button', { name: `Pasar a ${etapa}` }).click();
-    await toast(page, new RegExp(`ahora está en ${etapa}`));
+  for (const [boton, etapa] of [['Iniciar proceso', 'En proceso'], ['Marcar como lista', 'Listo']]) {
+    await card.getByRole('button', { name: boton }).click();
+    await toast(page, new RegExp(`· ${etapa}`));
   }
 
   // La entrega es otro día: no sale en Hoy, sí en Órdenes → Próximos.
@@ -56,8 +56,8 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   const proxima = page.locator('article').filter({ hasText: CLIENTE });
   await expect(proxima).toBeVisible();
   await expect(page.locator('.section-title').first()).toHaveText(/(Mañana|lunes|martes|miércoles|jueves|viernes|sábado)/i);
-  await proxima.getByRole('button', { name: 'Pasar a Entregado' }).click();
-  await toast(page, /ahora está en Entregado/);
+  await proxima.getByRole('button', { name: 'Marcar como entregada' }).click();
+  await toast(page, /· Entregado/);
 
   await page.goto('/#/app/hoy');
   // Corte a ciegas: el empleado no ve cuánto debe haber

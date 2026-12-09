@@ -24,7 +24,7 @@ export function ClientLookupPage() {
           </div>
           <form onSubmit={submit} className="stack-sm">
             <div className="field">
-              <label className="label" htmlFor="cl-folio">Número de Folio</label>
+              <label className="label" htmlFor="cl-folio">Número de folio</label>
               <input id="cl-folio" type="text" inputMode="numeric" autoComplete="off" className="input mono" placeholder="Ej. 1048" value={folio} onChange={(e) => setFolio(e.target.value.replace(/\D/g, ''))} required />
             </div>
             <div className="field">

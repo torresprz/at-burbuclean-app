@@ -89,12 +89,12 @@ export function AccessAdmin() {
         <div className="card stack-sm">
           <div className="section-title"><span>Activar acceso con Face ID</span></div>
           <p className="subtext" style={{ fontSize: 12.5 }}>Mientras el PIN esté activo, cualquiera que lo conozca puede entrar. Sigue los pasos para desactivarlo sin quedarte fuera.</p>
-          <Step done={myDevices > 0} n={1} title="Vincula tu dispositivo" desc="Crea tu passkey con Face ID en este celular.">
+          <Step done={myDevices > 0} n={1} title="Vincula tu dispositivo" desc="Crea tu llave de acceso con Face ID en este celular.">
             <button type="button" className="btn btn-primary btn-xs" disabled={!me || createEnrollment.isPending} onClick={() => me && startEnrollment(me, true)}>
               <Icon.faceId size={16} /> Vincular este dispositivo
             </button>
           </Step>
-          <Step done={onPasskey} n={2} title="Entra con Face ID" desc="Comprueba que tu passkey funciona.">
+          <Step done={onPasskey} n={2} title="Entra con Face ID" desc="Comprueba que tu llave de acceso funciona.">
             <button type="button" className="btn btn-outline btn-xs" disabled={myDevices === 0}
               onClick={async () => { await logout(); navigate('/', { replace: true }); }}>
               Salir y entrar con Face ID
@@ -109,7 +109,7 @@ export function AccessAdmin() {
           <div className="row-wrap" style={{ gap: 10 }}>
             <span style={{ color: 'var(--ok)' }}><Icon.shield /></span>
             <div>
-              <strong style={{ fontSize: 14 }}>Solo passkeys</strong>
+              <strong style={{ fontSize: 14 }}>Solo llaves de acceso</strong>
               <div className="subtext" style={{ fontSize: 12 }}>El acceso con PIN está desactivado.</div>
             </div>
           </div>
@@ -192,7 +192,7 @@ export function AccessAdmin() {
         busy={setPinLogin.isPending} onConfirm={() => applyPinLogin(!!confirmPin)} onClose={() => setConfirmPin(null)}>
         {confirmPin
           ? 'Cualquiera con el PIN podrá volver a entrar. Úsalo solo de forma temporal.'
-          : 'Desde ahora solo se podrá entrar con passkey desde dispositivos vinculados. Se cerrarán las sesiones que entraron con PIN.'}
+          : 'Desde ahora solo se podrá entrar con llave de acceso desde dispositivos vinculados. Se cerrarán las sesiones que entraron con PIN.'}
       </ConfirmSheet>
       <ConfirmSheet open={confirmCodes} title="¿Generar códigos nuevos?" confirmLabel="Generar" busy={genCodes.isPending} onConfirm={doCodes} onClose={() => setConfirmCodes(false)}>
         Los {ov.recovery_codes_left} códigos que te quedan dejarán de funcionar.
@@ -244,16 +244,16 @@ function EnrollmentSheet({ enrollment, isMe, onClose }: { enrollment: Enrollment
 
   return (
     <Sheet open={!!enrollment} onClose={onClose} label="Vincular dispositivo">
-      <SheetHeader title={`Vincular a ${enrollment?.member.display_name ?? ''}`} subtitle="Escanéalo con la cámara del iPhone" onClose={onClose} />
+      <SheetHeader title={`Vincular dispositivo de ${enrollment?.member.display_name ?? ''}`} subtitle="Escanea el código con la cámara del iPhone" onClose={onClose} />
       <div className="stack-sm" style={{ alignItems: 'center', textAlign: 'center' }}>
         <div className="qr-frame">{qr ? <img src={qr} alt="Código QR de vinculación" /> : <div className="skeleton" style={{ width: 220, height: 220 }} />}</div>
         <div className={'mono'} style={{ fontWeight: 800, color: left ? 'var(--brand-blue)' : 'var(--danger, #DC2626)' }}>
-          {left ? `Vence en ${mmss}` : 'Venció: genera uno nuevo'}
+          {left ? `Vence en ${mmss}` : 'Venció. Genera uno nuevo.'}
         </div>
         <ol className="subtext" style={{ textAlign: 'left', fontSize: 12.5, paddingLeft: 18, margin: 0 }}>
           <li>Abre la <strong>Cámara</strong> del iPhone y apunta al código.</li>
           <li>Toca el enlace y luego <strong>Activar Face ID / código</strong>.</li>
-          <li>Listo: desde ese momento entra con su passkey.</li>
+          <li>Listo. Desde ese momento entra con su llave de acceso.</li>
         </ol>
         <div className="grid-2" style={{ width: '100%' }}>
           <button type="button" className="btn btn-outline btn-sm" disabled={!left} onClick={async () => toast((await copyText(url)) ? 'Enlace copiado' : 'No se pudo copiar')}>
@@ -324,7 +324,7 @@ function MemberForm({ member, onClose, onCreated }: { member: StaffMember | null
             ))}
           </div>
           <p className="subtext" style={{ fontSize: 11.5, marginTop: 6 }}>
-            {role === 'admin' ? 'Ve todo, elimina órdenes y edita precios. No ve negocio, banco ni accesos.' : 'Crea órdenes, mueve etapas, registra pagos y avisa por WhatsApp.'}
+            {role === 'admin' ? 'Ve todo, cancela órdenes y edita precios. No ve los datos del negocio, el banco ni los accesos.' : 'Crea órdenes, mueve etapas, registra pagos y avisa por WhatsApp.'}
           </p>
         </div>
       )}
@@ -349,7 +349,7 @@ function PinsForm({ defaults }: { defaults: boolean }) {
     e.preventDefault();
     if (!/^\d{4}$/.test(emp) || !/^\d{4}$/.test(adm)) return toast('Cada PIN debe tener exactamente 4 dígitos', true);
     setPins.mutate({ employee: emp, admin: adm }, {
-      onSuccess: () => { toast('PINs actualizados'); setEmp(''); setAdm(''); },
+      onSuccess: () => { toast('PIN actualizados'); setEmp(''); setAdm(''); },
       onError: (err) => toast(errorMessage(err), true),
     });
   };
@@ -358,19 +358,19 @@ function PinsForm({ defaults }: { defaults: boolean }) {
     <form className="card stack-sm" onSubmit={submit}>
       <div className="section-title"><span>PIN temporal</span></div>
       {defaults && (
-        <div className="banner-warn" role="alert"><Icon.info /> <span>Los PINs siguen siendo los de fábrica (1234 / 2026). Cámbialos o desactiva el PIN.</span></div>
+        <div className="banner-warn" role="alert"><Icon.info /> <span>Los PIN siguen siendo los predeterminados (1234 / 2026). Cámbialos o desactiva el acceso con PIN.</span></div>
       )}
       <div className="grid-2">
         <div className="field">
-          <label className="label" htmlFor="sp-emp">PIN Empleado</label>
+          <label className="label" htmlFor="sp-emp">PIN de empleado</label>
           <input id="sp-emp" type="password" inputMode="numeric" autoComplete="new-password" maxLength={4} className="input mono" value={emp} onChange={(e) => setEmp(e.target.value.replace(/\D/g, ''))} required />
         </div>
         <div className="field">
-          <label className="label" htmlFor="sp-adm">PIN Propietario</label>
+          <label className="label" htmlFor="sp-adm">PIN de administrador</label>
           <input id="sp-adm" type="password" inputMode="numeric" autoComplete="new-password" maxLength={4} className="input mono" value={adm} onChange={(e) => setAdm(e.target.value.replace(/\D/g, ''))} required />
         </div>
       </div>
-      <button type="submit" className="btn btn-outline btn-full" disabled={setPins.isPending}>{setPins.isPending ? 'Guardando…' : 'Cambiar PINs'}</button>
+      <button type="submit" className="btn btn-outline btn-full" disabled={setPins.isPending}>{setPins.isPending ? 'Guardando…' : 'Cambiar PIN'}</button>
     </form>
   );
 }

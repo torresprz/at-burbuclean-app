@@ -91,11 +91,11 @@ export function EnrollPage() {
               <div className={'auth-badge' + (busy ? ' busy' : '')}><Icon.faceId size={42} /></div>
 
               {!supported ? (
-                <div className="banner-warn" style={{ textAlign: 'left' }}>Este navegador no admite passkeys. Abre el enlace en Safari.</div>
+                <div className="banner-warn" style={{ textAlign: 'left' }}>Este navegador no admite llaves de acceso. Abre el enlace en Safari.</div>
               ) : error ? (
                 <>
                   <div className="banner-warn" style={{ textAlign: 'left' }}>{error}</div>
-                  <button type="button" className="btn btn-outline btn-full" style={{ marginTop: 8 }} onClick={() => navigate('/', { replace: true })}>Ir a Entrar</button>
+                  <button type="button" className="btn btn-outline btn-full" style={{ marginTop: 8 }} onClick={() => navigate('/', { replace: true })}>Ir al inicio de sesión</button>
                 </>
               ) : (
                 <>
@@ -103,7 +103,7 @@ export function EnrollPage() {
                     {busy ? 'Vinculando…' : 'Activar Face ID / código'}
                   </button>
                   <p className="subtext" style={{ fontSize: 12, marginTop: 4 }}>
-                    Se crea una llave que vive en el chip de seguridad de este dispositivo. Nadie más puede usarla.
+                    Se crea una llave de acceso que se guarda en el chip de seguridad de este dispositivo. Nadie más puede usarla.
                   </p>
                 </>
               )}

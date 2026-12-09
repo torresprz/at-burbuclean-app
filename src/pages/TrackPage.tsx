@@ -47,7 +47,7 @@ export function TrackPage() {
         <h2 className="h2">Esta orden fue cancelada</h2>
         <p className="subtext" style={{ marginBottom: 14 }}>La orden #{order.folio} ya no está activa. Si tienes dudas, escríbenos.</p>
         {s.whatsapp && (
-          <a href={`https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, consulto sobre mi orden #${order.folio} (Clave ${order.code}), aparece como cancelada.`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Escribir por WhatsApp</span></a>
+          <a href={`https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, quisiera información sobre mi orden #${order.folio} (clave ${order.code}), que aparece como cancelada.`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Escribir por WhatsApp</span></a>
         )}
       </div>
     );
@@ -55,7 +55,7 @@ export function TrackPage() {
     const currIdx = STAGES.indexOf(order.status);
     const bal = orderBalance(order);
     const showBank = s.bank_clabe.trim().length > 0 && bal > 0;
-    const waConsult = `https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, consulto sobre mi orden #${order.folio} (Clave ${order.code}).`)}`;
+    const waConsult = `https://wa.me/521${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.short_name}, quisiera información sobre mi orden #${order.folio} (clave ${order.code}).`)}`;
 
     body = (
       <>
@@ -114,7 +114,7 @@ export function TrackPage() {
             <a href={waConsult} target="_blank" rel="noopener noreferrer" className="btn btn-wa btn-full"><Icon.wa /> <span>Escribir por WhatsApp</span></a>
           )}
           {s.catalog_url && (
-            <a href={s.catalog_url} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-full"><Icon.ext /> <span>Ver Catálogo en WhatsApp</span></a>
+            <a href={s.catalog_url} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-full"><Icon.ext /> <span>Ver catálogo en WhatsApp</span></a>
           )}
         </div>
         <PngSheet order={pngOrder} settings={s} onClose={() => setPngOrder(null)} />
@@ -123,11 +123,11 @@ export function TrackPage() {
   }
 
   return (
-    <Shell roleLabel={adminPreview ? 'Administrador' : 'Cliente · En vivo'} onSwitchRole={exit}>
+    <Shell roleLabel={adminPreview ? 'Administrador' : 'Cliente'} onSwitchRole={exit}>
       {adminPreview && (
         <div className="card" style={{ padding: '10px 12px', background: 'var(--brand-ice)', borderColor: 'var(--brand-ice-border)' }}>
           <div className="row-between">
-            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brand-blue)' }}>Vista previa como Cliente</span>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brand-blue)' }}>Vista previa como cliente</span>
             <button type="button" className="btn btn-primary btn-xs" onClick={exit}>Volver al panel</button>
           </div>
         </div>

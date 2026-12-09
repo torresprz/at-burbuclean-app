@@ -30,7 +30,7 @@ export interface EnrollChallenge {
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('staff-auth', { body });
   if (error) {
-    let message = 'No se pudo conectar. Revisa tu internet e intenta de nuevo.';
+    let message = 'No se pudo conectar. Revisa tu conexión a internet e intenta de nuevo.';
     if (error instanceof FunctionsHttpError) {
       const payload = (await error.context.json().catch(() => null)) as { error?: string } | null;
       if (payload?.error) message = payload.error;
@@ -69,7 +69,7 @@ export function passkeyErrorMessage(err: unknown): string {
   }
   if (err instanceof Error) {
     if (err.name === 'NotAllowedError') return 'Se canceló o tardó demasiado. Intenta de nuevo.';
-    if (err.name === 'SecurityError') return 'Este sitio no puede usar passkeys desde aquí.';
+    if (err.name === 'SecurityError') return 'Este sitio no puede usar llaves de acceso desde aquí.';
     return err.message;
   }
   return 'Ocurrió un error. Intenta de nuevo.';

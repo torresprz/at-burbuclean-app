@@ -42,10 +42,10 @@ export function AccountPage() {
       )}
 
       {member && (
-        <Section icon={<Icon.calendar />} title="Mi día" hint="Lo que llevas hoy desde las 12 de la noche">
+        <Section icon={<Icon.calendar />} title="Mi día" hint="Tu actividad de hoy">
           <div className="grid-2">
             <div className="myday-tile">
-              <span>Notas creadas</span>
+              <span>Órdenes creadas</span>
               <strong className="mono">{show(String(day.data?.notes ?? 0))}</strong>
             </div>
             <div className="myday-tile">
@@ -67,7 +67,7 @@ export function AccountPage() {
         </Link>
       )}
 
-      <Section icon={<Icon.moon />} title="Apariencia" hint="Sistema sigue el modo claro u oscuro de tu iPhone">
+      <Section icon={<Icon.moon />} title="Apariencia" hint="«Sistema» usa el modo claro u oscuro de tu iPhone">
         <div className="seg seg-3" role="group" aria-label="Apariencia">
           {THEMES.map((t) => (
             <button key={t.value} type="button" className={'seg-btn' + (pref === t.value ? ' active' : '')} aria-pressed={pref === t.value} onClick={() => choose(t.value)}>

@@ -9,7 +9,7 @@ import { PngSheet } from '../components/PngSheet';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCancelOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
-import { PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, upcomingOrders, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
+import { NEXT_ACTION, PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, upcomingOrders, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, fmtUpcomingDay, todayISO } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
@@ -54,7 +54,7 @@ export function OrdersPage() {
     setStatus.mutate(
       { id: o.id, status: st },
       {
-        onSuccess: () => toast(`#${o.folio} ahora está en ${STATUS_LABEL[st]}`),
+        onSuccess: () => toast(`Orden #${o.folio} · ${STATUS_LABEL[st]}`),
         onError: (err) => toast(errorMessage(err), true),
       },
     );
@@ -100,7 +100,7 @@ export function OrdersPage() {
       <div className="stack-sm">
         {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 150 }} /></div>)}
         {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
-        {!isLoading && !error && !list.length && <div className="card empty-state">{filter === 'proximos' && !search ? 'No hay entregas programadas para los próximos días.' : search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nueva».'}</div>}
+        {!isLoading && !error && !list.length && <div className="card empty-state">{filter === 'proximos' && !search ? 'No hay entregas programadas para los próximos días.' : search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nueva orden».'}</div>}
         {list.map((o, i) => {
           const next = STAGES[STAGES.indexOf(o.status) + 1];
           const bal = orderBalance(o);
@@ -142,7 +142,7 @@ export function OrdersPage() {
                 </button>
                 {next && (
                   <button type="button" className="btn btn-primary btn-sm" disabled={setStatus.isPending} onClick={() => changeStage(o, next)}>
-                    Pasar a {STATUS_LABEL[next]} <Icon.arrowR />
+                    {NEXT_ACTION[next]} <Icon.arrowR />
                   </button>
                 )}
               </div>

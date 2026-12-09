@@ -146,7 +146,7 @@ export function NewOrderPage() {
     if (!d.customerName.trim()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return toast('Escribe el nombre del cliente', true); }
     if (!d.items.length) return toast('Agrega al menos un servicio', true);
     const paysNow = tot.advancePaid > 0;
-    if (!d.paymentStatus) return toast('Elige el pago: Pendiente, Anticipo o Pagado', true);
+    if (!d.paymentStatus) return toast('Indica el pago: Pendiente, Anticipo o Pagado', true);
     if (d.paymentStatus === 'anticipo' && !paysNow) return toast('Escribe el monto del anticipo', true);
     if (paysNow && !d.paymentMethod) return toast('Elige el método de pago', true);
     if (isSunday(d.deliveryDate)) return toast('No hay entregas en domingo. Cambia la fecha de entrega.', true);
@@ -318,14 +318,14 @@ export function NewOrderPage() {
 
         <div className="field">
           <label className="label" htmlFor="dn-cnotes">Comentarios del cliente</label>
-          <input id="dn-cnotes" type="text" className="input" maxLength={500} value={d.customerNotes} onChange={(e) => set('customerNotes', e.target.value)} placeholder="Sin suavizante, camisas en gancho…" />
+          <input id="dn-cnotes" type="text" className="input" maxLength={500} value={d.customerNotes} onChange={(e) => set('customerNotes', e.target.value)} placeholder="Ej. sin suavizante, camisas en gancho" />
         </div>
         <div className="field">
           <label className="label" htmlFor="dn-inotes">Comentarios internos</label>
           <input id="dn-inotes" type="text" className="input" maxLength={500} value={d.internalNotes} onChange={(e) => set('internalNotes', e.target.value)} placeholder="Solo los ve el personal" />
         </div>
 
-        <SlideToConfirm variant="ios" label="Desliza para crear orden" busyLabel="Creando…" busy={createOrder.isPending} disabled={!d.items.length} onConfirm={save} />
+        <SlideToConfirm variant="ios" label="Desliza para crear la orden" busyLabel="Creando…" busy={createOrder.isPending} disabled={!d.items.length} onConfirm={save} />
       </div>
 
       <SendOrderSheet order={savedOrder} settings={s} onClose={() => setSavedId(null)} />

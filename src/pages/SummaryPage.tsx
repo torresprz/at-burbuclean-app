@@ -95,7 +95,7 @@ export function SummaryPage() {
 
       {appErrors.length > 0 && (
         <div className="card stack-sm">
-          <div className="section-title today-late"><span>Errores de la app</span><span>{appErrors.length} en 7 días</span></div>
+          <div className="section-title today-late"><span>Errores de la app</span><span>{appErrors.length} en los últimos 7 días</span></div>
           <div className="stack-xs">
             {appErrors.map((e) => (
               <div key={e.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', fontSize: 12 }}>
@@ -198,7 +198,7 @@ function ExportCard({ period, range }: { period: Period; range: { from: string |
     ['Servicio', (o) => SERVICE_TYPE_LABEL[o.service_type]], ['Descuento', (o) => o.discount_amount], ['Envío', (o) => o.delivery_fee],
     ['Total', (o) => o.total], ['Pago', (o) => PAYMENT_SHORT[o.payment_status]], ['Anticipo', (o) => o.advance_paid],
     ['Etapa', (o) => STATUS_LABEL[o.status]], ['Entrega', (o) => o.delivery_date], ['Atendió', (o) => o.created_by_name],
-    ['Cancelada', (o) => dt(o.cancelled_at)], ['Motivo cancelación', (o) => o.cancel_reason],
+    ['Cancelada', (o) => dt(o.cancelled_at)], ['Motivo de cancelación', (o) => o.cancel_reason],
   ]));
   const payments = () => run('cobros', async () => toCsv(await fetchPaymentsForExport(from, to), [
     ['Fecha', (p) => dt(p.received_at)], ['Folio', (p) => p.orders?.folio], ['Cliente', (p) => p.orders?.customer_name],
@@ -206,7 +206,7 @@ function ExportCard({ period, range }: { period: Period; range: { from: string |
     ['Cobró', (p) => p.received_by_name], ['Anulado', (p) => dt(p.voided_at)], ['Anuló', (p) => p.voided_by_name],
   ]));
   const cuts = () => run('cortes', async () => toCsv(await fetchCashCuts(fromDate, toDate), [
-    ['Día', (c) => c.business_date], ['Fondo', (c) => c.opening_amount], ['Cobros efectivo', (c) => c.cash_sales], ['Gastos y retiros', (c) => c.cash_out],
+    ['Día', (c) => c.business_date], ['Fondo', (c) => c.opening_amount], ['Cobros en efectivo', (c) => c.cash_sales], ['Gastos y retiros', (c) => c.cash_out],
     ['Esperado', (c) => c.expected_amount], ['Contado', (c) => c.counted_amount], ['Diferencia', (c) => c.difference],
     ['Abrió', (c) => c.opened_by_name], ['Cortó', (c) => c.closed_by_name], ['Hora del corte', (c) => dt(c.closed_at)], ['Nota', (c) => c.notes],
   ]));

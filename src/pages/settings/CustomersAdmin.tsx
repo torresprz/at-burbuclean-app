@@ -70,7 +70,7 @@ export function CustomersAdmin() {
         {isLoading && <div className="skeleton" style={{ height: 120 }} />}
         {error && <div className="empty-state">{errorMessage(error, 'No se pudieron cargar los clientes.')}</div>}
         {!isLoading && !error && !filtered.length && (
-          <div className="empty-state">{customers.length ? 'Sin coincidencias.' : 'Aún no hay clientes. Importa tus contactos o crea una nota con teléfono.'}</div>
+          <div className="empty-state">{customers.length ? 'Sin coincidencias.' : 'Aún no hay clientes. Importa tus contactos o crea una orden con el teléfono del cliente.'}</div>
         )}
 
         <div>
