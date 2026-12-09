@@ -1136,6 +1136,8 @@ html[data-theme='dark'] .nav-plus-bubble::after { background: linear-gradient(18
 /* Íconos legibles aunque pase contenido detrás */
 .bottom-nav .nav-btn svg { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.85)); }
 [data-theme='dark'] .bottom-nav .nav-btn svg { filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.8)); }
+/* Íconos negros en modo claro (la pestaña activa se distingue por el relleno y la lente). */
+html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']) .nav-plus-bubble { color: #000; }
 /* Quien pide menos transparencia en el sistema conserva el menú sólido */
 @media (prefers-reduced-transparency: reduce) {
   html .bottom-nav.glass, html .nav-plus-bubble { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
