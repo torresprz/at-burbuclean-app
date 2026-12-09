@@ -12,7 +12,7 @@ export function OfflineBanner() {
   if (online) return null;
   return (
     <div className="offline-banner" role="status">
-      Sin conexión a internet. Lo que guardes se enviará al volver la señal.
+      Sin conexión a internet. Lo que guardes se enviará cuando vuelva la conexión.
     </div>
   );
 }

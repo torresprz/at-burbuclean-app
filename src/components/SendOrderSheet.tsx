@@ -67,7 +67,7 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
           </div>
 
           {needTap ? (
-            <button type="button" className="btn btn-wa btn-full" onClick={send}><Icon.wa /> <span>Toca para abrir WhatsApp</span></button>
+            <button type="button" className="btn btn-wa btn-full" onClick={send}><Icon.wa /> <span>Abrir WhatsApp</span></button>
           ) : (
             <SlideToConfirm
               label="Desliza para enviar la nota"

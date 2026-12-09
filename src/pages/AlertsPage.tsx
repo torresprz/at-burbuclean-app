@@ -89,7 +89,7 @@ function PushToggle() {
   };
 
   if (state === null || state === 'unsupported') return null;
-  if (state === 'needs-install') return <p className="push-note">Para recibir avisos en el iPhone, agrega la app a tu pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde ahí.</p>;
+  if (state === 'needs-install') return <p className="push-note">Para recibir avisos en el iPhone, agrega la app a tu pantalla de inicio (Compartir → Agregar a pantalla de inicio) y ábrela desde ahí.</p>;
   if (state === 'denied') return <p className="push-note">Las notificaciones están bloqueadas. Actívalas en los ajustes del celular para recibir el resumen de cada mañana.</p>;
   if (state === 'on') {
     return (
@@ -102,7 +102,7 @@ function PushToggle() {
   return (
     <div className="push-card row-between">
       <span>Recibe un resumen cada mañana en este celular</span>
-      <button type="button" className="btn btn-primary btn-xs" disabled={busy} onClick={() => run(enablePush, 'Listo: te avisaremos cada mañana')}>Activar</button>
+      <button type="button" className="btn btn-primary btn-xs" disabled={busy} onClick={() => run(enablePush, 'Listo. Recibirás el resumen cada mañana.')}>Activar</button>
     </div>
   );
 }

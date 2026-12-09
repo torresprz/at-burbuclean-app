@@ -190,7 +190,7 @@ async function handle(action: string, body: Body, origin: string, rpID: string, 
         console.warn("login-verify", err);
       }
       await recordAttempt("passkey", ip, verified);
-      if (!verified) throw new HttpError(401, "No se pudo verificar la passkey.");
+      if (!verified) throw new HttpError(401, "No se pudo verificar la llave de acceso.");
       await rpc<null>("svc_passkey_touch", { p_credential_id: credId, p_counter: newCounter });
       return await issueSession(stored.member_id, "passkey", credId);
     }
@@ -234,7 +234,7 @@ async function handle(action: string, body: Body, origin: string, rpID: string, 
         console.warn("enroll-verify", err);
       }
       await recordAttempt("enroll", ip, !!info);
-      if (!info) throw new HttpError(400, "No se pudo registrar la passkey.");
+      if (!info) throw new HttpError(400, "No se pudo registrar la llave de acceso.");
       const label = typeof body.label === "string" ? body.label.slice(0, 60) : "";
       const memberId = await rpc<string>("svc_enrollment_complete", {
         p_enrollment_id: enrollment_id, p_credential_id: info.credential.id,
@@ -249,7 +249,7 @@ async function handle(action: string, body: Body, origin: string, rpID: string, 
       const pin = String(body.pin ?? "");
       if ((role !== "employee" && role !== "admin") || !/^\d{4}$/.test(pin)) throw new HttpError(400, "Solicitud inválida");
       const r = await rpc<{ status: string; member_id?: string }>("staff_pin_login_check", { p_role: role, p_pin: pin, p_ip: ip });
-      if (r.status === "disabled") throw new HttpError(403, "El acceso con PIN está desactivado. Entra con tu passkey.");
+      if (r.status === "disabled") throw new HttpError(403, "El acceso con PIN está desactivado. Entra con tu llave de acceso.");
       if (r.status === "locked") throw new HttpError(429, "Demasiados intentos. Espera 15 minutos.");
       if (r.status !== "ok" || !r.member_id) throw new HttpError(401, "PIN incorrecto");
       return await issueSession(r.member_id, "pin", null);

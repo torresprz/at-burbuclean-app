@@ -17,7 +17,7 @@ const NETWORK_ERROR = /failed to fetch|load failed|networkerror|network request 
 
 export function errorMessage(err: unknown, fallback = 'Ocurrió un error. Intenta de nuevo.'): string {
   if (err && typeof err === 'object' && 'message' in err && typeof err.message === 'string' && NETWORK_ERROR.test(err.message)) {
-    return 'No hay conexión. Revisa el internet e intenta de nuevo.';
+    return 'No hay conexión. Revisa tu conexión a internet e intenta de nuevo.';
   }
   if (err && typeof err === 'object' && 'message' in err && typeof err.message === 'string' && err.message) {
     return err.message;

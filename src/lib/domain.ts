@@ -17,6 +17,14 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   entregado: 'Entregado',
 };
 
+/** Texto del botón que avanza a esa etapa. */
+export const NEXT_ACTION: Record<OrderStatus, string> = {
+  recibido: 'Marcar como recibida',
+  en_proceso: 'Iniciar proceso',
+  listo: 'Marcar como lista',
+  entregado: 'Marcar como entregada',
+};
+
 export const STAGE_DESC: Record<OrderStatus, string> = {
   recibido: 'Tus prendas fueron registradas y etiquetadas en sucursal.',
   en_proceso: 'Estamos lavando, planchando y doblando tu ropa.',

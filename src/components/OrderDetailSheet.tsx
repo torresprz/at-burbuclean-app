@@ -75,7 +75,7 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
                 </button>
               ) : (
                 <button type="button" className="btn btn-sky btn-sm btn-full" onClick={() => copy(`Folio: ${order.folio} | Clave: ${order.code} | ${trackUrl(order)}`, 'Folio y clave copiados')}>
-                  <Icon.copy /> <span>Copiar folio</span>
+                  <Icon.copy /> <span>Copiar folio y clave</span>
                 </button>
               )}
           </div>

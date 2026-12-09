@@ -6,7 +6,7 @@ import { PaymentSheet } from '../components/PaymentSheet';
 import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
 import { useOrders, useSetOrderStatus } from '../data/api';
-import { STAGES, STATUS_LABEL, daysWaiting, orderBalance, readyForPickup, workForToday, type Order } from '../lib/domain';
+import { NEXT_ACTION, STAGES, STATUS_LABEL, daysWaiting, orderBalance, readyForPickup, workForToday, type Order } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, todayISO } from '../lib/format';
 import { readyWhatsAppUrl } from '../lib/whatsapp';
 import { errorMessage } from '../lib/supabase';
@@ -65,7 +65,7 @@ function TodayCard({ order: o, late }: { order: Order; late: boolean }) {
     if (!next) return;
     // mutateAsync: la tarjeta se va en cuanto cambia la etapa y los callbacks de mutate() ya no correrían.
     setStatus.mutateAsync({ id: o.id, status: next }).then(
-      () => toast(`#${o.folio} ahora está en ${STATUS_LABEL[next]}`),
+      () => toast(`Orden #${o.folio} · ${STATUS_LABEL[next]}`),
       (err: unknown) => toast(errorMessage(err), true),
     );
   };
@@ -93,7 +93,7 @@ function TodayCard({ order: o, late }: { order: Order; late: boolean }) {
 
       {next && (
         <button type="button" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-end' }} disabled={setStatus.isPending} onClick={advance}>
-          Pasar a {STATUS_LABEL[next]} <Icon.arrowR />
+          {NEXT_ACTION[next]} <Icon.arrowR />
         </button>
       )}
     </article>
@@ -123,7 +123,7 @@ function ReadyCard({ order: o, onCharge }: { order: Order; onCharge: () => void 
             <span className="mono folio-tag">#{o.folio}</span>
           </div>
           <div className="order-meta">{o.delivery_date ? `Entrega ${fmtDateLabel(o.delivery_date, o.delivery_time)}` : 'Sin fecha de entrega'}</div>
-          {stale && <div className="order-meta" style={{ color: days >= 30 ? 'var(--danger)' : 'var(--warn)', fontWeight: 700 }}>Lista hace {days} días sin recoger</div>}
+          {stale && <div className="order-meta" style={{ color: days >= 30 ? 'var(--danger)' : 'var(--warn)', fontWeight: 700 }}>Lleva {days} días sin recoger</div>}
         </div>
         {balance > 0
           ? <span className="pill pill-pendiente">Debe {fmtMoney(balance)}</span>

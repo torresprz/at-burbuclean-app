@@ -126,7 +126,7 @@ function PaymentPanel({ order, onClose, onDeliver }: { order: Order; onClose: ()
           </button>
           {onDeliver && (confirmOwe ? (
             <button type="button" className="btn btn-danger btn-full" onClick={() => { onDeliver(); onClose(); }}>
-              Sí, entregar debiendo {fmtMoney(balance)}
+              Sí, entregar con saldo de {fmtMoney(balance)}
             </button>
           ) : (
             <button type="button" className="btn btn-ghost btn-full" onClick={() => setConfirmOwe(true)}>Entregar sin cobrar (fiado)</button>

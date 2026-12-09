@@ -187,7 +187,7 @@ function ServiceForm({ svc, onClose }: { svc: Service | null; onClose: () => voi
           <input id="se-price" type="number" step="0.1" min="0" className="input mono" value={price} onChange={(e) => setPrice(e.target.value)} required />
         </div>
         <div className="field">
-          <label className="label" htmlFor="se-100g">Tarifa 100g (solo kg)</label>
+          <label className="label" htmlFor="se-100g">Precio por 100 g extra (solo kg)</label>
           <input id="se-100g" type="number" step="0.1" min="0" className="input mono" disabled={unit !== 'kg'} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Opcional" />
         </div>
       </div>
@@ -295,7 +295,7 @@ function BusinessForm({ settings }: { settings: Settings }) {
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onLogo} />
             </label>
             {settings.logo_data_url && (
-              <button type="button" className="btn btn-outline btn-xs" onClick={() => save.mutate({ logo_data_url: '' }, { onSuccess: () => toast('Isotipo SVG restaurado') })}>
+              <button type="button" className="btn btn-outline btn-xs" onClick={() => save.mutate({ logo_data_url: '' }, { onSuccess: () => toast('Logotipo original restaurado') })}>
                 Restaurar isotipo SVG
               </button>
             )}
@@ -328,7 +328,7 @@ function BusinessForm({ settings }: { settings: Settings }) {
           <input id="sb-hours" className="input" maxLength={160} value={f.hours} onChange={set('hours')} />
         </div>
         <div className="field">
-          <label className="label" htmlFor="sb-cat">Liga del catálogo de WhatsApp</label>
+          <label className="label" htmlFor="sb-cat">Enlace del catálogo de WhatsApp</label>
           <input id="sb-cat" type="url" className="input" value={f.catalog_url} onChange={set('catalog_url')} placeholder="https://wa.me/c/..." />
         </div>
         <div className="grid-2">
@@ -338,11 +338,11 @@ function BusinessForm({ settings }: { settings: Settings }) {
           </div>
           <div className="field">
             <label className="label" htmlFor="sb-holder">Titular</label>
-            <input id="sb-holder" className="input" maxLength={120} value={f.bank_holder} onChange={set('bank_holder')} placeholder="Nombre titular" />
+            <input id="sb-holder" className="input" maxLength={120} value={f.bank_holder} onChange={set('bank_holder')} placeholder="Nombre del titular" />
           </div>
         </div>
         <div className="field">
-          <label className="label" htmlFor="sb-clabe">CLABE Interbancaria (18 dígitos)</label>
+          <label className="label" htmlFor="sb-clabe">CLABE interbancaria (18 dígitos)</label>
           <input id="sb-clabe" inputMode="numeric" maxLength={18} className="input mono" value={f.bank_clabe} onChange={set('bank_clabe')} placeholder="000000000000000000" />
         </div>
         <button type="submit" className="btn btn-primary btn-full" disabled={save.isPending}>{save.isPending ? 'Guardando…' : 'Guardar datos'}</button>

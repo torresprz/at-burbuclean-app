@@ -8,7 +8,7 @@ import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices } from '../data/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, isSunday, nextDeliveryISO, todayISO } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
@@ -67,8 +67,7 @@ const blankDraft = (): Draft => ({
 
 const DRAFT_KEY = 'burbuclean-draft';
 const FEE_PRESETS = ['15', '20', '30'];
-const PAYMENT_CHOICE: Record<PaymentStatus, string> = { pagado: 'Pagó todo', anticipo: 'Anticipo', pendiente: 'Paga al recoger' };
-const PAYMENTS = (['pagado', 'anticipo', 'pendiente'] as const).map((value) => ({ value, label: PAYMENT_CHOICE[value] }));
+const PAYMENTS = PAYMENT_STATUSES.map((value) => ({ value, label: PAYMENT_SHORT[value] }));
 const DELIVERY: { value: ServiceType; label: string }[] = [
   { value: 'mostrador', label: 'Sucursal' },
   { value: 'domicilio', label: 'Domicilio' },
@@ -147,7 +146,7 @@ export function NewOrderPage() {
     if (!d.customerName.trim()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return toast('Escribe el nombre del cliente', true); }
     if (!d.items.length) return toast('Agrega al menos un servicio', true);
     const paysNow = tot.advancePaid > 0;
-    if (!d.paymentStatus) return toast('¿Ya pagó? Elige «Pagó todo», «Anticipo» o «Paga al recoger»', true);
+    if (!d.paymentStatus) return toast('Indica el pago: Pendiente, Anticipo o Pagado', true);
     if (d.paymentStatus === 'anticipo' && !paysNow) return toast('Escribe el monto del anticipo', true);
     if (paysNow && !d.paymentMethod) return toast('Elige el método de pago', true);
     if (isSunday(d.deliveryDate)) return toast('No hay entregas en domingo. Cambia la fecha de entrega.', true);
@@ -288,8 +287,8 @@ export function NewOrderPage() {
         </div>
 
         <div className="field">
-          <span className="label">¿Ya pagó?</span>
-          <div className="seg seg-3 seg-tight" role="group" aria-label="¿Ya pagó?">
+          <span className="label">Pago</span>
+          <div className="seg seg-3 seg-tight" role="group" aria-label="Pago">
             {PAYMENTS.map((p) => (
               <button key={p.value} type="button" className={'seg-btn' + (d.paymentStatus === p.value ? ' active' : '')} aria-pressed={d.paymentStatus === p.value} onClick={() => set('paymentStatus', p.value)}>
                 {p.label}
@@ -319,14 +318,14 @@ export function NewOrderPage() {
 
         <div className="field">
           <label className="label" htmlFor="dn-cnotes">Comentarios del cliente</label>
-          <input id="dn-cnotes" type="text" className="input" maxLength={500} value={d.customerNotes} onChange={(e) => set('customerNotes', e.target.value)} placeholder="Sin suavizante, camisas en gancho…" />
+          <input id="dn-cnotes" type="text" className="input" maxLength={500} value={d.customerNotes} onChange={(e) => set('customerNotes', e.target.value)} placeholder="Ej. sin suavizante, camisas en gancho" />
         </div>
         <div className="field">
           <label className="label" htmlFor="dn-inotes">Comentarios internos</label>
           <input id="dn-inotes" type="text" className="input" maxLength={500} value={d.internalNotes} onChange={(e) => set('internalNotes', e.target.value)} placeholder="Solo los ve el personal" />
         </div>
 
-        <SlideToConfirm variant="ios" label="Desliza para crear orden" busyLabel="Creando…" busy={createOrder.isPending} disabled={!d.items.length} onConfirm={save} />
+        <SlideToConfirm variant="ios" label="Desliza para crear la orden" busyLabel="Creando…" busy={createOrder.isPending} disabled={!d.items.length} onConfirm={save} />
       </div>
 
       <SendOrderSheet order={savedOrder} settings={s} onClose={() => setSavedId(null)} />
