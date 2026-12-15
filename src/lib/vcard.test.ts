@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseVCards } from './vcard';
+import { parseVCards, toVCards } from './vcard';
 
 const card = (...lines: string[]) => ['BEGIN:VCARD', 'VERSION:3.0', ...lines, 'END:VCARD'].join('\r\n');
 
@@ -51,5 +51,15 @@ describe('parseVCards', () => {
   it('ignora BOM y saltos de línea Unix', () => {
     const r = parseVCards(String.fromCharCode(0xfeff) + card('FN:Eva', 'TEL:5512345678').replace(/\r\n/g, '\n'));
     expect(r.contacts).toHaveLength(1);
+  });
+});
+
+describe('toVCards', () => {
+  it('exporta con lada y se vuelve a leer igual', () => {
+    const contacts = [{ name: 'Lavandería, Centro; Sra. José', phone: '5512345678' }, { name: 'Eva', phone: '12125551234' }];
+    const vcf = toVCards(contacts);
+    expect(vcf).toContain('TEL;TYPE=CELL:+525512345678');
+    expect(vcf).toContain('TEL;TYPE=CELL:+12125551234');
+    expect(parseVCards(vcf).contacts).toEqual([contacts[1], contacts[0]]); // el lector ordena por nombre
   });
 });
