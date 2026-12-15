@@ -3,6 +3,7 @@ import type { Order, PublicSettings } from '../lib/domain';
 import { fmtMoney, fmtPhone } from '../lib/format';
 import { generateReceiptPng, type PngAsset } from '../lib/receiptPng';
 import { sendNote } from '../lib/sendNote';
+import { saveContacts, type VCardContact } from '../lib/vcard';
 import { Icon } from './icons';
 import { Sheet } from './Sheet';
 import { SlideToConfirm } from './SlideToConfirm';
@@ -11,16 +12,19 @@ import { useToast } from './Toast';
 interface Props {
   order: Order | null;
   settings: PublicSettings;
+  /** Cliente nuevo: se ofrece guardarlo en Contactos para encontrarlo en WhatsApp. */
+  newContact?: VCardContact | null;
   onClose: () => void;
 }
 
 /** Paso 2 de la orden: revisar la nota y deslizar para enviarla al cliente. */
-export function SendOrderSheet({ order, settings, onClose }: Props) {
+export function SendOrderSheet({ order, settings, newContact, onClose }: Props) {
   const toast = useToast();
   const [asset, setAsset] = useState<PngAsset | null>(null);
   const [sent, setSent] = useState(false);
   // iOS puede rechazar el deslizamiento como gesto: entonces se pide un toque.
   const [needTap, setNeedTap] = useState(false);
+  const [contactSaved, setContactSaved] = useState(false);
   const phone = order?.customer_phone ?? '';
 
   useEffect(() => {
@@ -29,7 +33,7 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
     generateReceiptPng(order, settings)
       .then((a) => !cancelled && setAsset(a))
       .catch(() => toast('No se pudo generar la imagen de la nota', true));
-    return () => { cancelled = true; setAsset(null); setSent(false); setNeedTap(false); };
+    return () => { cancelled = true; setAsset(null); setSent(false); setNeedTap(false); setContactSaved(false); };
   }, [order, settings, toast]);
 
   const send = () => {
@@ -65,6 +69,13 @@ export function SendOrderSheet({ order, settings, onClose }: Props) {
           <div className="png-frame send-preview">
             {asset ? <img className="png-img" src={asset.dataUrl} alt={`Nota de la orden #${order.folio}`} /> : <div className="skeleton" style={{ width: '100%', height: 360 }} />}
           </div>
+
+          {newContact && (
+            <button type="button" className={'btn btn-sm btn-full ' + (contactSaved ? 'btn-ghost' : 'btn-outline')}
+              onClick={() => { setContactSaved(true); void saveContacts([newContact], `${newContact.name}.vcf`); }}>
+              {contactSaved ? <><Icon.check /> <span>Guardar en contactos otra vez</span></> : <><Icon.userPlus /> <span>Cliente nuevo: guardar en contactos</span></>}
+            </button>
+          )}
 
           {needTap ? (
             <button type="button" className="btn btn-wa btn-full" onClick={send}><Icon.wa /> <span>Abrir WhatsApp</span></button>
