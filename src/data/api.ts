@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase';
 import { todayISO } from '../lib/format';
+import { fetchAll } from '../lib/paginate';
 import {
   CATEGORIES,
   type AuditEntry,
@@ -181,18 +182,25 @@ export function useOrdersRealtime() {
   }, [qc]);
 }
 
+const ORDER_COLUMNS = '*, items:order_items(name, unit, qty, unit_price, subtotal, breakdown, position), events:order_status_events(status, at)';
+
+/** Todas las órdenes sin entregar o con saldo, sin importar su antigüedad, y las 500 más recientes ya cerradas. */
 export function useOrders() {
   return useQuery({
     queryKey: qk.orders,
     queryFn: async (): Promise<Order[]> => {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*, items:order_items(name, unit, qty, unit_price, subtotal, breakdown, position), events:order_status_events(status, at)')
-        .is('cancelled_at', null)
-        .order('created_at', { ascending: false })
-        .limit(500);
-      if (error) throw error;
-      return (data as unknown as OrderRow[]).map(mapOrder);
+      const [open, closed] = await Promise.all([
+        fetchAll((a, b) => supabase.from('orders').select(ORDER_COLUMNS)
+          .is('cancelled_at', null).or('status.neq.entregado,payment_status.neq.pagado')
+          .order('created_at', { ascending: false }).order('id').range(a, b)),
+        supabase.from('orders').select(ORDER_COLUMNS)
+          .is('cancelled_at', null).eq('status', 'entregado').eq('payment_status', 'pagado')
+          .order('created_at', { ascending: false }).limit(500),
+      ]);
+      if (closed.error) throw closed.error;
+      // Por id: una orden que se cierra entre las dos consultas puede venir en ambas.
+      const byId = new Map(([...closed.data, ...open] as unknown as OrderRow[]).map((o) => [o.id, o]));
+      return [...byId.values()].sort((x, y) => Date.parse(y.created_at) - Date.parse(x.created_at)).map(mapOrder);
     },
   });
 }
@@ -203,14 +211,12 @@ export function useCustomers() {
     queryKey: qk.customers,
     staleTime: 60_000,
     queryFn: async (): Promise<Customer[]> => {
-      const { data, error } = await supabase
+      const rows = await fetchAll((a, b) => supabase
         .from('customers')
         .select('id, name, phone, notes, orders_count, last_order_at')
         .order('last_order_at', { ascending: false, nullsFirst: false })
-        .order('name')
-        .limit(5000);
-      if (error) throw error;
-      return data as Customer[];
+        .order('name').order('id').range(a, b));
+      return rows as Customer[];
     },
   });
 }
@@ -448,12 +454,13 @@ const CASH_CUT_COLUMNS = 'id, business_date, opening_amount, cash_sales, cash_ou
 
 /** Cortes de caja hechos entre dos días (AAAA-MM-DD, inclusive; null = sin límite), el más reciente primero. */
 export async function fetchCashCuts(fromDate: string | null, toDate: string | null = null): Promise<CashCut[]> {
-  let q = supabase.from('cash_sessions').select(CASH_CUT_COLUMNS).not('closed_at', 'is', null).order('business_date', { ascending: false }).limit(1000);
-  if (fromDate) q = q.gte('business_date', fromDate);
-  if (toDate) q = q.lte('business_date', toDate);
-  const { data, error } = await q;
-  if (error) throw error;
-  return data;
+  return fetchAll((a, b) => {
+    let q = supabase.from('cash_sessions').select(CASH_CUT_COLUMNS).not('closed_at', 'is', null)
+      .order('business_date', { ascending: false }).order('id').range(a, b);
+    if (fromDate) q = q.gte('business_date', fromDate);
+    if (toDate) q = q.lte('business_date', toDate);
+    return q;
+  });
 }
 
 export function useCashCuts(fromDate: string | null, toDate: string | null = null) {
@@ -462,26 +469,26 @@ export function useCashCuts(fromDate: string | null, toDate: string | null = nul
 
 /** Cobros en [desde, hasta) (ISO; null = sin límite), con folio y cliente de la orden; incluye anulados. */
 export async function fetchPaymentsForExport(fromISO: string | null, toISO: string | null = null) {
-  let q = supabase.from('order_payments')
-    .select('received_at, amount, method, received_by_name, voided_at, voided_by_name, orders(folio, customer_name)')
-    .order('received_at').limit(10000);
-  if (fromISO) q = q.gte('received_at', fromISO);
-  if (toISO) q = q.lt('received_at', toISO);
-  const { data, error } = await q;
-  if (error) throw error;
-  return data;
+  return fetchAll((a, b) => {
+    let q = supabase.from('order_payments')
+      .select('received_at, amount, method, received_by_name, voided_at, voided_by_name, orders(folio, customer_name)')
+      .order('received_at').order('id').range(a, b);
+    if (fromISO) q = q.gte('received_at', fromISO);
+    if (toISO) q = q.lt('received_at', toISO);
+    return q;
+  });
 }
 
 /** Órdenes creadas en [desde, hasta) (ISO; null = sin límite); incluye canceladas. */
 export async function fetchOrdersForExport(fromISO: string | null, toISO: string | null = null) {
-  let q = supabase.from('orders')
-    .select('folio, created_at, customer_name, customer_phone, service_type, total, discount_amount, delivery_fee, payment_status, advance_paid, status, delivery_date, created_by_name, cancelled_at, cancel_reason')
-    .order('folio').limit(10000);
-  if (fromISO) q = q.gte('created_at', fromISO);
-  if (toISO) q = q.lt('created_at', toISO);
-  const { data, error } = await q;
-  if (error) throw error;
-  return data;
+  return fetchAll((a, b) => {
+    let q = supabase.from('orders')
+      .select('folio, created_at, customer_name, customer_phone, service_type, total, discount_amount, delivery_fee, payment_status, advance_paid, status, delivery_date, created_by_name, cancelled_at, cancel_reason')
+      .order('folio').order('id').range(a, b);
+    if (fromISO) q = q.gte('created_at', fromISO);
+    if (toISO) q = q.lt('created_at', toISO);
+    return q;
+  });
 }
 
 export type PaymentRow = Awaited<ReturnType<typeof fetchPaymentsForExport>>[number];
