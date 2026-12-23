@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../components/Toast';
 import logotipo from '../assets/brand/burbuclean-logotipo.svg';
+import { Lights, Snow } from '../components/Christmas';
 import { WasherHero } from '../components/WasherHero';
 import { Icon } from '../components/icons';
 import { firstName, greeting } from '../lib/format';
+import { isChristmas } from '../lib/season';
 import { clearLastUser, getLastUser, setLastUser, unlockKind } from '../lib/lastUser';
 import { loginWithPasskey, passkeyErrorMessage, prepareLogin, supportsPasskeys, type LoginChallenge } from '../lib/staffAuth';
 
@@ -67,8 +69,11 @@ export function LoginPage() {
   return (
     <div className="login-screen login-hero">
       <div className="login-bubbles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <span key={i} />)}</div>
+      <Snow />
+      <Lights />
       <div className="login-center">
         <h2 className="login-greeting">{greeting()}{lastUser ? `, ${firstName(lastUser)}` : ''}</h2>
+        {isChristmas() && <p className="xmas-wish">¡Felices fiestas!</p>}
         {/* Burbu sube desde abajo como una burbuja. Tocarla también entra. */}
         {/* La lavadora de la marca. Tocarla también entra. */}
         <button type="button" className="washer-stage" disabled={busy || waiting} onClick={enter} aria-label="Ingresar">

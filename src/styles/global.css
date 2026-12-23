@@ -1924,3 +1924,30 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 .account-link-icon { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--brand-blue); background: var(--brand-ice); }
 .account-link-icon svg { width: 22px; height: 22px; }
 .account-link > svg { color: var(--text-muted); flex: none; }
+
+/* ---------- Temporada navideña (src/lib/season.ts) ---------- */
+.snow { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.snow span { position: absolute; top: -24px; border-radius: 50%; animation: snow-fall 12s linear infinite; }
+.snow span:empty { background: #A9D4F8; }
+.snow svg { display: block; width: 100%; height: 100%; fill: none; stroke: #7CBDF2; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme='dark'] .snow { opacity: .6; }
+[data-theme='dark'] .snow span:empty { background: #FFFFFF; }
+[data-theme='dark'] .snow svg { stroke: #FFFFFF; }
+@keyframes snow-fall {
+  25% { transform: translate(14px, 27vh) rotate(90deg); }
+  50% { transform: translate(-6px, 54vh) rotate(180deg); }
+  75% { transform: translate(12px, 81vh) rotate(270deg); }
+  100% { transform: translate(0, 108vh) rotate(360deg); }
+}
+/* En la app se va con el contenido al bajar, para no tapar los datos. */
+.xmas-lights { display: block; width: calc(100% - 28px); margin: 2px 14px -14px; pointer-events: none; }
+.login-screen { isolation: isolate; }
+.login-screen .snow { z-index: -1; }
+.login-screen .xmas-lights { position: absolute; top: env(safe-area-inset-top, 0px); left: 0; width: 100%; margin: 0; }
+.xmas-bulb { animation: xmas-twinkle 1.8s ease-in-out infinite; }
+@keyframes xmas-twinkle { 50% { opacity: .35; } }
+.xmas-wish { margin: -12px 0 0; font-size: 15px; font-weight: 700; color: var(--danger); animation: rise-from-below .9s .6s cubic-bezier(.22, 1, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+  .xmas-bulb, .xmas-wish { animation: none; }
+}
