@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../components/icons';
+import { Lights, Snow } from '../components/Christmas';
 import { Logo } from '../components/Logo';
 import { firstName, greeting } from '../lib/format';
 import { usePublicSettings } from '../data/api';
@@ -21,6 +22,7 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
   const showBar = !!(roleLabel || userName);
   return (
     <div className="app-shell">
+      <Snow />
       {showBar && (
         <header className="top-bar glass">
           <div className="brand-lockup">
@@ -50,6 +52,7 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
           </div>
         </header>
       )}
+      {showBar && <Lights />}
       <main className={'main-content' + (nav ? '' : ' no-nav')} style={showBar ? undefined : { padding: 0 }}>
         {children}
       </main>
