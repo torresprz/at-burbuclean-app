@@ -1731,8 +1731,7 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 .btn.login-glass svg { width: 22px; height: 22px; flex-shrink: 0; }
 .login-switch { position: relative; z-index: 2; margin-top: -6px; padding: 8px 14px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; animation: rise-from-below .9s .8s cubic-bezier(.22, 1, .36, 1) both; }
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .9; animation: rise-from-below .9s .85s cubic-bezier(.22, 1, .36, 1) both; }
-.wordmark-logo { margin: 0; line-height: 0; }
-.wordmark-logo img { width: 132px; height: auto; }
+.login-brand h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; color: var(--text); }
 .login-brand p { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
 @keyframes mascot-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-2deg); } }
 /* Sube con un vaivén lateral y se "infla" al llegar */
