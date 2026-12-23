@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../components/Toast';
-import logotipo from '../assets/brand/burbuclean-logotipo.svg';
 import { Lights, Snow } from '../components/Christmas';
 import { WasherHero } from '../components/WasherHero';
 import { Icon } from '../components/icons';
@@ -89,7 +88,7 @@ export function LoginPage() {
         )}
       </div>
       <footer className="login-brand">
-        <h1 className="wordmark-logo"><img src={logotipo} alt="BurbuClean" /></h1>
+        <h1>BurbuClean</h1>
         <p>Lavandería &amp; Planchaduría</p>
       </footer>
     </div>
