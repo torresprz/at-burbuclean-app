@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(13);
+select plan(16);
 
 insert into private.staff_members (id, display_name, role) values
   ('00000000-0000-0000-0000-0000000000e1', 'Empleado pagos', 'employee'),
@@ -35,8 +35,11 @@ select is((select payment_status::text || ' ' || advance_paid from o), 'anticipo
 select is((select method::text from public.order_payments where order_id = (select id from o)), 'efectivo', 'el pago inicial guarda su método');
 select throws_ok($$ select public.add_order_payment((select id from o), 250, 'tarjeta') $$, '22023', null, 'no se acepta un pago mayor al saldo');
 select throws_ok($$ select public.add_order_payment((select id from o), 50, null) $$, '22023', null, 'registrar un pago exige método');
+select throws_ok($$ select public.set_order_status((select id from o), 'entregado') $$, '22023', 'Primero cobra el saldo de $200.00', 'con saldo no se entrega');
+select lives_ok($$ select public.set_order_status((select id from o), 'listo') $$, 'con saldo sí avanza a listo');
 select lives_ok($$ select public.add_order_payment((select id from o), 200, 'tarjeta') $$, 'el empleado registra el resto con tarjeta');
 select is((select payment_status::text || ' ' || advance_paid from o), 'pagado 300.00', 'al cubrir el total la orden queda pagada');
+select lives_ok($$ select public.set_order_status((select id from o), 'entregado') $$, 'ya pagada, se entrega');
 select throws_ok($$ select public.void_order_payment((select id from public.order_payments where method = 'tarjeta' and order_id = (select id from o))) $$,
                  '42501', null, 'el empleado no puede anular pagos');
 select throws_ok($$ select public.sales_summary(null, null) $$, '42501', null, 'el empleado no ve el resumen');
