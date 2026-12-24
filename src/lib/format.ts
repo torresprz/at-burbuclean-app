@@ -1,5 +1,6 @@
 import type { OrderItem } from './domain';
 import { formatPhone } from './phone';
+import { isChristmasDay } from './season';
 
 export function fmtMoney(n: number | null | undefined): string {
   const v = Number(n) || 0;
@@ -116,8 +117,9 @@ export const moneyInput = (v: string) => {
   return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int ?? '';
 };
 
-/** Saludo según la hora del celular. */
+/** Saludo según la hora del celular; «Feliz Navidad» el 24 y 25 de diciembre. */
 export function greeting(now = new Date()): string {
+  if (isChristmasDay(now)) return 'Feliz Navidad';
   const h = now.getHours();
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
 }
