@@ -159,6 +159,7 @@ test('una foto se guarda con la orden y solo el administrador la elimina', async
   await page.goto('/#/app/nueva');
   await page.getByPlaceholder('Nombre o teléfono').fill('Cliente con foto');
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('option')).toHaveCount(0); // la lista de clientes tarda un instante en cerrarse
   await page.getByPlaceholder('Buscar en el catálogo').click();
   await page.getByRole('option').first().click();
   await page.locator('#dn-qty').fill('1');
