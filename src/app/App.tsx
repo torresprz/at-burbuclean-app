@@ -5,7 +5,7 @@ import { AuthProvider } from '../auth/AuthProvider';
 import { ToastProvider } from '../components/Toast';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { OfflineBanner } from '../components/OfflineBanner';
-import { RequireRole, StaffLayout } from './StaffLayout';
+import { OpenAlerts, RequireRole, StaffLayout } from './StaffLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { LegacyTrackRedirect } from './LegacyTrackRedirect';
 
@@ -19,7 +19,6 @@ const EnrollPage = lazy(() => import('../pages/EnrollPage').then((m) => ({ defau
 const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const SummaryPage = lazy(() => import('../pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
-const AlertsPage = lazy(() => import('../pages/AlertsPage').then((m) => ({ default: m.AlertsPage })));
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 const queryClient = new QueryClient({
@@ -54,7 +53,7 @@ export function App() {
                   <Route path="ordenes" element={<OrdersPage />} />
                   <Route path="pedidos" element={<Navigate to="/app/ordenes" replace />} />
                   <Route path="resumen" element={<RequireRole roles={['admin', 'owner']}><SummaryPage /></RequireRole>} />
-                  <Route path="avisos" element={<AlertsPage />} />
+                  <Route path="avisos" element={<OpenAlerts />} />
                   <Route path="cuenta" element={<AccountPage />} />
                   <Route path="ajustes" element={<RequireRole roles={['admin', 'owner']}><SettingsPage /></RequireRole>} />
                 </Route>

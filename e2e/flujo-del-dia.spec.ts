@@ -25,6 +25,13 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await toast(page, 'Caja abierta con $500.00');
   await expect(page.getByRole('button', { name: 'Caja abierta' })).toBeVisible();
 
+  // La campana del encabezado abre los avisos
+  await page.getByRole('button', { name: /^Avisos/ }).click();
+  const avisos = page.getByRole('dialog', { name: 'Avisos' });
+  await expect(avisos.getByText('Todo en orden')).toBeVisible();
+  await avisos.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(avisos).toHaveCount(0);
+
   // Nueva orden desde el botón flotante
   await page.getByRole('link', { name: 'Nueva orden' }).click();
   await page.getByPlaceholder('Nombre o teléfono').fill(CLIENTE);
