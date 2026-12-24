@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { useAlerts } from '../data/alerts';
 import { useOrders, useOrdersRealtime } from '../data/api';
+import { cleanExpiredPhotos } from '../data/photos';
 import { ROLE_LABEL, isAdminRole, workForToday, type StaffRole } from '../lib/domain';
 import { useToast } from '../components/Toast';
 import { todayISO } from '../lib/format';
@@ -32,6 +33,10 @@ export function StaffLayout() {
   }, [logout, navigate, toast]);
   useIdleLock(lock);
   useNavVisibility();
+  const canClean = isAdminRole(role);
+  useEffect(() => {
+    if (canClean) void cleanExpiredPhotos(todayISO());
+  }, [canClean]);
   const { data: orders } = useOrders();
   const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const work = workForToday(orders ?? [], todayISO(0));

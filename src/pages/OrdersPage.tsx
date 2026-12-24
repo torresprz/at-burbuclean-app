@@ -127,6 +127,11 @@ export function OrdersPage() {
                   <div className="row-wrap">
                     <strong className="order-customer">{o.customer_name}</strong>
                     <span className="mono folio-tag">#{o.folio}</span>
+                    {!!o.photo_count && (
+                      <button type="button" className="photo-tag" aria-label={`Ver ${o.photo_count === 1 ? '1 foto' : `${o.photo_count} fotos`}`} onClick={() => setDetail(o)}>
+                        <Icon.camera /> {o.photo_count}
+                      </button>
+                    )}
                   </div>
                   <div className="order-meta">
                     Entrega {fmtDateLabel(o.delivery_date, o.delivery_time)} · {SERVICE_TYPE_LABEL[o.service_type]}

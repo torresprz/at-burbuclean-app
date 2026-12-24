@@ -148,11 +148,13 @@ export function useServices() {
 interface OrderRow extends Omit<Order, 'items' | 'events'> {
   items: (OrderItem & { position: number })[];
   events: { status: OrderStatus; at: string }[];
+  photos?: { count: number }[];
 }
 
-function mapOrder(r: OrderRow): Order {
+function mapOrder({ photos, ...r }: OrderRow): Order {
   return {
     ...r,
+    photo_count: photos?.[0]?.count ?? 0,
     delivery_time: r.delivery_time ? r.delivery_time.slice(0, 5) : null,
     items: [...r.items].sort((a, b) => a.position - b.position),
     events: Object.fromEntries(r.events.map((e) => [e.status, e.at])),
@@ -182,7 +184,7 @@ export function useOrdersRealtime() {
   }, [qc]);
 }
 
-const ORDER_COLUMNS = '*, items:order_items(name, unit, qty, unit_price, subtotal, breakdown, position), events:order_status_events(status, at)';
+const ORDER_COLUMNS = '*, items:order_items(name, unit, qty, unit_price, subtotal, breakdown, position), events:order_status_events(status, at), photos:order_photos(count)';
 
 /** Todas las órdenes sin entregar o con saldo, sin importar su antigüedad, y las 500 más recientes ya cerradas. */
 export function useOrders() {

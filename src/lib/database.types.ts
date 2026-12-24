@@ -347,6 +347,42 @@ export type Database = {
           },
         ]
       }
+      order_photos: {
+        Row: {
+          created_at: string
+          created_by_member: string | null
+          created_by_name: string
+          id: string
+          order_id: string
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by_member?: string | null
+          created_by_name?: string
+          id?: string
+          order_id: string
+          path: string
+        }
+        Update: {
+          created_at?: string
+          created_by_member?: string | null
+          created_by_name?: string
+          id?: string
+          order_id?: string
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_photos_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_status_events: {
         Row: {
           at: string
@@ -619,6 +655,10 @@ export type Database = {
         Returns: undefined
       }
       cash_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      add_order_photo: {
+        Args: { p_order_id: string; p_path: string }
+        Returns: undefined
+      }
       claim_daily_alerts: { Args: Record<PropertyKey, never>; Returns: Json }
       close_cash: {
         Args: { p_counted: number; p_notes: string }
@@ -626,6 +666,9 @@ export type Database = {
       }
       create_order: { Args: { p_input: Json }; Returns: Json }
       delete_customer: { Args: { p_id: string }; Returns: undefined }
+      delete_order_photo: { Args: { p_id: string }; Returns: undefined }
+      expired_photo_paths: { Args: Record<PropertyKey, never>; Returns: string[] }
+      forget_expired_photos: { Args: Record<PropertyKey, never>; Returns: number }
       delete_push_subscription: {
         Args: { p_endpoint: string }
         Returns: undefined

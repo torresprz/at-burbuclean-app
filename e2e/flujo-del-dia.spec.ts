@@ -152,3 +152,44 @@ test('por inactividad la sesión se cierra una sola vez y con un solo aviso', as
   await expect(page).toHaveURL(/#\/$/);
   expect(closings).toBe(1);
 });
+
+test('una foto se guarda con la orden y solo el administrador la elimina', async ({ page }) => {
+  const foto = { name: 'mancha.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
+  await loginAs(page, 'employee');
+  await page.goto('/#/app/nueva');
+  await page.getByPlaceholder('Nombre o teléfono').fill('Cliente con foto');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('option')).toHaveCount(0); // la lista de clientes tarda un instante en cerrarse
+  await page.getByPlaceholder('Buscar en el catálogo').click();
+  await page.getByRole('option').first().click();
+  await page.locator('#dn-qty').fill('1');
+  await page.getByRole('button', { name: /Agregar servicio/ }).click();
+  await page.getByLabel('Elegir fotos').setInputFiles(foto);
+  await expect(page.getByAltText('Foto 1')).toBeVisible();
+  await page.getByRole('group', { name: 'Pago' }).getByRole('button', { name: 'Pendiente' }).click();
+  await page.getByLabel(/Desliza para crear la orden/).press('Enter');
+  await toast(page, /Orden #\d+ creada/);
+  await page.keyboard.press('Escape');
+
+  await page.goto('/#/app/ordenes');
+  const card = page.locator('article').filter({ hasText: 'Cliente con foto' });
+  await card.getByRole('button', { name: 'Ver 1 foto' }).click();
+  const fotos = page.getByRole('region', { name: 'Fotos de la orden' });
+  await fotos.getByLabel('Elegir fotos').setInputFiles(foto);
+  await toast(page, /Foto guardada/);
+  await fotos.getByRole('button', { name: 'Ver foto 2' }).click();
+  const grande = fotos.getByAltText('Foto de la orden');
+  await expect(grande).toBeVisible();
+  await expect.poll(() => grande.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(fotos.getByRole('button', { name: 'Eliminar' })).toHaveCount(0);
+
+  await loginAs(page, 'admin');
+  await page.goto('/#/app/ordenes');
+  await page.reload();
+  await card.getByRole('button', { name: 'Ver 2 fotos' }).click();
+  await fotos.getByRole('button', { name: 'Ver foto 1' }).click();
+  await fotos.getByRole('button', { name: 'Eliminar' }).click();
+  await fotos.getByRole('button', { name: '¿Eliminar?' }).click();
+  await toast(page, /Foto eliminada/);
+  await expect(fotos.getByRole('button', { name: /Ver foto/ })).toHaveCount(1);
+});
