@@ -7,6 +7,7 @@ import { useCustomers, useDeleteCustomer, useImportCustomers, useSaveCustomer } 
 import type { Customer } from '../../lib/domain';
 import { fmtRelative } from '../../lib/format';
 import { formatPhone, isValidPhone, normalizePhone } from '../../lib/phone';
+import { tidyName } from '../../lib/names';
 import { searchCustomers } from '../../lib/search';
 import { errorMessage } from '../../lib/supabase';
 import { parseVCards, saveContacts, type VCardParseResult } from '../../lib/vcard';
@@ -126,7 +127,7 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
     e.preventDefault();
     if (!name.trim()) return toast('Escribe el nombre', true);
     if (!phoneOk) return toast('El teléfono debe tener 10 dígitos', true);
-    save.mutate({ id: customer?.id ?? null, name: name.trim(), phone: normalizePhone(phone), notes: notes.trim() }, {
+    save.mutate({ id: customer?.id ?? null, name: tidyName(name), phone: normalizePhone(phone), notes: notes.trim() }, {
       onSuccess: () => { toast(customer ? 'Cliente actualizado' : 'Cliente agregado'); onClose(); },
       onError: (err) => toast(errorMessage(err), true),
     });
@@ -137,7 +138,7 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
       <SheetHeader title={customer ? 'Editar cliente' : 'Agregar cliente'} subtitle={customer ? `${customer.orders_count} órdenes` : undefined} onClose={onClose} />
       <div className="field">
         <label className="label" htmlFor="cf-name">Nombre *</label>
-        <input id="cf-name" className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoFocus={!customer} />
+        <input id="cf-name" className="input" maxLength={120} autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!customer} />
       </div>
       <div className="field">
         <label className="label" htmlFor="cf-phone">Teléfono (WhatsApp) *</label>

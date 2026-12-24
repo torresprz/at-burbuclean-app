@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase';
+import { tidyName } from '../lib/names';
 import { todayISO } from '../lib/format';
 import { fetchAll } from '../lib/paginate';
 import {
@@ -676,7 +677,7 @@ export const useDeleteCustomer = () =>
 
 export const useImportCustomers = () =>
   useCustomerMutation(async (rows: { name: string; phone: string }[]) => {
-    const { data, error } = await supabase.rpc('import_customers', { p_rows: rows });
+    const { data, error } = await supabase.rpc('import_customers', { p_rows: rows.map((r) => ({ ...r, name: tidyName(r.name) })) });
     if (error) throw error;
     return z.object({ inserted: z.number(), existing: z.number(), skipped: z.number() }).parse(data);
   });

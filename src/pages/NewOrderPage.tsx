@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { isValidPhone, normalizePhone } from '../lib/phone';
+import { tidyName } from '../lib/names';
 import { Icon } from '../components/icons';
 import { PageHeader } from '../components/Section';
 import { ServicePicker } from '../components/ServicePicker';
@@ -170,7 +171,7 @@ export function NewOrderPage() {
     const isNew = !!customers && isValidPhone(phone) && !customers.some((c) => c.phone === phone);
     createOrder.mutate(
       {
-        customer_name: d.customerName.trim(),
+        customer_name: tidyName(d.customerName),
         customer_phone: phone,
         service_type: d.serviceType,
         delivery_fee: Number(d.deliveryFee) || 0,
@@ -189,7 +190,7 @@ export function NewOrderPage() {
         onSuccess: (res) => {
           setDraft(blankDraft());
           setSavedId(res.id);
-          setNewContact(isNew ? { name: d.customerName.trim(), phone } : null);
+          setNewContact(isNew ? { name: tidyName(d.customerName), phone } : null);
           toast(`Orden #${res.folio} creada`);
         },
         onError: (err) => toast(errorMessage(err, 'No se pudo crear la orden'), true),
