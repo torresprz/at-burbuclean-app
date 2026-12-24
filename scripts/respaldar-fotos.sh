@@ -5,6 +5,9 @@ set -euo pipefail
 dest=$1 alcance=$2
 desde="-infinity"
 [ "$alcance" = todas ] || desde=$(date -u -d "$alcance days ago" +%FT%TZ)
+# psql es más estricto que la CLI de Supabase: quita espacios, saltos de línea o comillas pegados con el secreto.
+DB_URL=$(printf %s "$DB_URL" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+\$//")
+[[ $DB_URL =~ ^postgres(ql)?:// ]] || { echo "La dirección de la BD no empieza con postgresql://"; exit 1; }
 sql() { psql "$DB_URL" -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 
 token=$(openssl rand -hex 32)
