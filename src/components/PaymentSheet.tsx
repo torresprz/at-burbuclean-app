@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
-import { useAddPayment, useOrderPayments, useVoidPayment } from '../data/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, isAdminRole, orderBalance, round2, type Order, type PaymentMethod } from '../lib/domain';
+import { useAddPayment, useOrderPayments, useSetDiscount, useVoidPayment } from '../data/api';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, isAdminRole, orderBalance, round2, type DiscountType, type Order, type PaymentMethod } from '../lib/domain';
 import { fmtMoney, fmtTimestamp, moneyInput } from '../lib/format';
+import { computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
+import { DiscountField } from './DiscountField';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
 
@@ -16,11 +18,15 @@ export function PaymentSheet({ order, onClose, onDeliver }: { order: Order | nul
   );
 }
 
-function PaymentPanel({ order, onClose, onDeliver }: { order: Order; onClose: () => void; onDeliver?: () => void }) {
+function PaymentPanel({ order: initial, onClose, onDeliver }: { order: Order; onClose: () => void; onDeliver?: () => void }) {
   const toast = useToast();
   const { role } = useAuth();
+  // La orden llega como copia al abrir la hoja: aquí se le suman los importes tras cambiar el descuento.
+  const [changes, setChanges] = useState<Partial<Order>>({});
+  const order = { ...initial, ...changes };
   const { data: payments = [], isLoading } = useOrderPayments(order.id);
   const add = useAddPayment();
+  const [editDiscount, setEditDiscount] = useState(false);
   const voidPay = useVoidPayment();
   const balance = orderBalance(order);
   const [amount, setAmount] = useState(balance > 0 ? String(balance) : '');
@@ -57,6 +63,11 @@ function PaymentPanel({ order, onClose, onDeliver }: { order: Order; onClose: ()
       <SheetHeader title={onDeliver ? `Cobrar y entregar · #${order.folio}` : `Pagos · Orden #${order.folio}`} subtitle={order.customer_name} onClose={onClose} />
 
       <div className="stack-xs" style={{ padding: 12, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+        {order.discount_amount > 0 && (
+          <div className="row-between subtext">
+            <span>Descuento{order.discount_pct > 0 ? ` (${order.discount_pct}%)` : ''}</span><span className="mono">-{fmtMoney(order.discount_amount)}</span>
+          </div>
+        )}
         <div className="row-between subtext"><span>Total</span><span className="mono">{fmtMoney(order.total)}</span></div>
         <div className="row-between subtext"><span>Pagado</span><span className="mono">{fmtMoney(round2(order.total - balance))}</span></div>
         <div className="row-between" style={{ paddingTop: 6, borderTop: '1px solid var(--border)' }}>
@@ -64,6 +75,20 @@ function PaymentPanel({ order, onClose, onDeliver }: { order: Order; onClose: ()
           <strong className="mono" style={{ color: balance > 0 ? 'var(--warn)' : 'var(--ok)' }}>{fmtMoney(balance)}</strong>
         </div>
       </div>
+
+      {editDiscount ? (
+        <DiscountForm order={order} onCancel={() => setEditDiscount(false)} onSaved={(next) => {
+          const left = orderBalance({ ...order, ...next });
+          setChanges(next);
+          setAmount(left > 0 ? String(left) : '');
+          setConfirmOwe(false);
+          setEditDiscount(false);
+        }} />
+      ) : (balance > 0 || order.discount_amount > 0) && (
+        <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setEditDiscount(true)}>
+          {order.discount_amount > 0 ? 'Cambiar descuento' : 'Agregar descuento'}
+        </button>
+      )}
 
       {(isLoading || payments.length > 0) && (
         <div className="stack-xs">
@@ -96,7 +121,7 @@ function PaymentPanel({ order, onClose, onDeliver }: { order: Order; onClose: ()
         </div>
       )}
 
-      {balance > 0 ? (
+      {editDiscount ? null : balance > 0 ? (
         <form onSubmit={submit} className="stack-sm">
           <div className="field">
             <label className="label" htmlFor="pm-amount">Monto recibido</label>
@@ -133,8 +158,47 @@ function PaymentPanel({ order, onClose, onDeliver }: { order: Order; onClose: ()
           ))}
         </form>
       ) : (
-        <p className="subtext" style={{ textAlign: 'center', color: 'var(--ok)', fontWeight: 700 }}>Orden pagada por completo</p>
+        <>
+          <p className="subtext" style={{ textAlign: 'center', color: 'var(--ok)', fontWeight: 700 }}>Orden pagada por completo</p>
+          {onDeliver && <button type="button" className="btn btn-primary btn-full" onClick={() => { onDeliver(); onClose(); }}>Marcar como entregada</button>}
+        </>
       )}
     </div>
+  );
+}
+
+function DiscountForm({ order, onCancel, onSaved }: { order: Order; onCancel: () => void; onSaved: (next: Partial<Order>) => void }) {
+  const toast = useToast();
+  const save = useSetDiscount();
+  const had = order.discount_amount > 0;
+  const [type, setType] = useState<DiscountType>(order.discount_pct > 0 ? 'porcentaje' : 'pesos');
+  const [text, setText] = useState(had ? String(order.discount_pct || order.discount_amount) : '');
+  const value = Number(text) || 0;
+  const { total } = computeTotals({
+    lineSubtotals: [order.subtotal], discountType: type, discountValue: value,
+    serviceType: order.service_type, deliveryFee: order.delivery_fee, paymentStatus: 'pendiente', advancePaid: 0,
+  });
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (value <= 0 && !had) return toast('Escribe el descuento', true);
+    if (type === 'porcentaje' ? value > 100 : value > order.subtotal) {
+      return toast(type === 'porcentaje' ? 'El descuento no puede pasar de 100%' : 'El descuento no puede ser mayor al costo de los servicios', true);
+    }
+    save.mutate({ orderId: order.id, type, value }, {
+      onSuccess: (next) => { toast(value > 0 ? 'Descuento guardado' : 'Descuento quitado'); onSaved(next); },
+      onError: (err) => toast(errorMessage(err), true),
+    });
+  };
+
+  return (
+    <form className="stack-sm" onSubmit={submit}>
+      <DiscountField label="Descuento" type={type} value={text} onChange={(t, v) => { setType(t); setText(v); }} />
+      <div className="row-between subtext"><span>Total con descuento</span><strong className="mono">{fmtMoney(total)}</strong></div>
+      <div className="grid-2">
+        <button type="button" className="btn btn-outline" onClick={onCancel}>Volver</button>
+        <button type="submit" className="btn btn-primary" disabled={save.isPending}>{save.isPending ? 'Guardando…' : had && value <= 0 ? 'Quitar descuento' : 'Guardar descuento'}</button>
+      </div>
+    </form>
   );
 }

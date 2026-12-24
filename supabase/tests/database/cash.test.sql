@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(17);
+select plan(18);
 
 insert into private.staff_members (id, display_name, role) values
   ('00000000-0000-0000-0000-0000000000c1', 'Empleado caja', 'employee'),
@@ -45,6 +45,7 @@ select lives_ok($$ select public.void_cash_movement((select id from public.cash_
 select is((select (public.cash_status() ->> 'expected')::numeric), 600.00::numeric, 'al anular, el gasto ya no se resta');
 
 set local request.jwt.claims = '{"role": "authenticated", "session_id": "20000000-0000-0000-0000-0000000000c1"}';
+select throws_ok($$ select public.close_cash(590, ' ') $$, '22023', 'La caja no cuadra. Cuenta otra vez o escribe el motivo.', 'si no cuadra, el corte exige motivo sin decir cuánto');
 select is(public.close_cash(590, 'Faltó cambio'), '{"expected": 600.00, "counted": 590.00, "difference": -10.00}'::jsonb,
           'el corte guarda esperado, contado y diferencia');
 select is((select public.cash_status() ->> 'state'), 'closed', 'después del corte la caja de hoy queda cerrada');

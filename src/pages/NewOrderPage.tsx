@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DiscountField } from '../components/DiscountField';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { isValidPhone, normalizePhone } from '../lib/phone';
 import { tidyName } from '../lib/names';
@@ -10,7 +11,7 @@ import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useCustomers, useOrders, usePublicSettings, useServices } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountType, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
-import { closedOn, firstName, fmtDateLabel, fmtItemDetail, fmtMoney, nextDeliveryISO, todayISO, unitLabel } from '../lib/format';
+import { closedOn, firstName, fmtDateLabel, fmtItemDetail, fmtMoney, nextDeliveryISO, onlyNumber, todayISO, unitLabel } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
 
@@ -75,17 +76,6 @@ const DELIVERY: { value: ServiceType; label: string }[] = [
   { value: 'mostrador', label: 'Sucursal' },
   { value: 'domicilio', label: 'Domicilio' },
 ];
-const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
-  { value: 'pesos', label: 'Pesos' },
-  { value: 'porcentaje', label: 'Porcentaje' },
-];
-/** Solo dígitos (y un punto decimal si se permite). */
-const onlyNumber = (v: string, decimals: boolean) => {
-  const clean = v.replace(decimals ? /[^\d.]/g : /\D/g, '');
-  if (!decimals) return clean;
-  const [int, ...rest] = clean.split('.');
-  return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int!;
-};
 
 /** El borrador sobrevive al cambiar de pestaña o recargar (solo en esta pestaña del navegador). */
 function useDraft() {
@@ -307,23 +297,8 @@ export function NewOrderPage() {
             }} />
         </label>
 
-        <div className="field">
-          <span className="label">Descuento (opcional)</span>
-          <div className="seg seg-2" role="group" aria-label="Tipo de descuento">
-            {DISCOUNT_TYPES.map((t) => (
-              <button key={t.value} type="button" className={'seg-btn' + (d.discountType === t.value ? ' active' : '')} aria-pressed={d.discountType === t.value}
-                onClick={() => { if (t.value !== d.discountType) setDraft((p) => ({ ...p, discountType: t.value, discountValue: '' })); }}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className={'input-affix' + (d.discountType === 'porcentaje' ? ' suffix' : '')}>
-            <span aria-hidden="true">{d.discountType === 'pesos' ? '$' : '%'}</span>
-            <input type="text" inputMode={d.discountType === 'pesos' ? 'decimal' : 'numeric'} className="input mono" autoComplete="off" maxLength={8}
-              aria-label={d.discountType === 'pesos' ? 'Descuento en pesos' : 'Descuento en porcentaje'} value={d.discountValue} placeholder="Sin descuento"
-              onChange={(e) => set('discountValue', onlyNumber(e.target.value, d.discountType === 'pesos'))} />
-          </div>
-        </div>
+        <DiscountField label="Descuento (opcional)" type={d.discountType} value={d.discountValue}
+          onChange={(discountType, discountValue) => setDraft((p) => ({ ...p, discountType, discountValue }))} />
 
         <div className="order-total">
           <span>Total a pagar</span>

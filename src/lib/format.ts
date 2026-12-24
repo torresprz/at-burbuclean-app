@@ -131,3 +131,11 @@ export function greeting(now = new Date()): string {
 }
 
 export const firstName = (full: string) => full.trim().split(/\s+/)[0] || full;
+
+/** Solo dígitos (y un punto decimal si se permite). */
+export const onlyNumber = (v: string, decimals: boolean) => {
+  const clean = v.replace(decimals ? /[^\d.]/g : /\D/g, '');
+  if (!decimals) return clean;
+  const [int, ...rest] = clean.split('.');
+  return rest.length ? `${int}.${rest.join('').slice(0, 2)}` : int!;
+};

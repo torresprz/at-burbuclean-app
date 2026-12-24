@@ -68,7 +68,10 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await sheet.locator('#cash-counted').fill('500');
   await expect(sheet.locator('.cash-diff')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Confirmar corte' }).click();
-  // Contó solo el fondo: falta lo cobrado en efectivo.
+  // Contó solo el fondo: falta lo cobrado en efectivo, así que pide el motivo.
+  await toast(page, /La caja no cuadra/);
+  await sheet.getByLabel('¿Por qué no cuadra?').fill('Prueba');
+  await sheet.getByRole('button', { name: 'Confirmar corte' }).click();
   await toast(page, /Corte registrado · faltan \$/);
   await expect(page.getByRole('button', { name: 'Caja con corte' })).toBeVisible();
 });
@@ -113,6 +116,18 @@ test('el empleado hace un descuento y sale en la orden', async ({ page }) => {
   await page.getByRole('group', { name: 'Pago' }).getByRole('button', { name: 'Pendiente' }).click();
   await page.getByLabel(/Desliza para crear la orden/).press('Enter');
   await toast(page, /Orden #\d+ creada/);
+  await page.keyboard.press('Escape');
+
+  // Al cobrar se puede cambiar: con 100 % ya no debe nada.
+  await page.goto('/#/app/ordenes');
+  await page.getByRole('button', { name: 'Con saldo' }).click();
+  await page.locator('article').filter({ hasText: CLIENTE }).first().getByRole('button', { name: /Pendiente/ }).click();
+  const pagos = page.getByRole('dialog', { name: 'Pagos de la orden' });
+  await pagos.getByRole('button', { name: 'Cambiar descuento' }).click();
+  await pagos.getByLabel('Descuento en porcentaje').fill('100');
+  await pagos.getByRole('button', { name: 'Guardar descuento' }).click();
+  await toast(page, /Descuento guardado/);
+  await expect(pagos.getByText('Orden pagada por completo')).toBeVisible();
 });
 
 test('el empleado no puede entrar a Resumen', async ({ page }) => {

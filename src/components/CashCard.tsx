@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import {
   useAddCashMovement, useCashStatus, useCloseCash, useOpenCash, useVoidCashMovement,
   type CashMovement, type CashStatus,
 } from '../data/api';
+import { CASH_REASON_FROM, isClosingTime } from '../lib/cash';
 import { isAdminRole, round2 } from '../lib/domain';
 import { fmtDayLabel, fmtMoney, fmtTimestamp, moneyInput } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
@@ -15,17 +16,37 @@ const KIND_LABEL: Record<CashMovement['kind'], string> = { gasto: 'Gasto', retir
 
 /**
  * Caja del local: un solo botón en el encabezado de Hoy. Todo lo demás vive en una hoja.
- * Se destaca solo cuando hay algo que hacer: abrir la caja del día o cortar una de otro día.
+ * Se destaca solo cuando hay algo que hacer: abrir la caja del día o hacer el corte (al cerrar, o si quedó de otro día).
  * Corte a ciegas: con la caja abierta el empleado no recibe el esperado (expected = null).
  */
+/** Revisa cada minuto si ya casi es hora de cerrar. */
+function useClosingTime() {
+  const [closing, setClosing] = useState(() => isClosingTime());
+  useEffect(() => {
+    const id = window.setInterval(() => setClosing(isClosingTime()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return closing;
+}
+
+/** Recordatorio en Hoy para que la caja no se quede sin corte. */
+export function CashReminder() {
+  const { data } = useCashStatus();
+  const closing = useClosingTime();
+  if (data?.state !== 'open') return null;
+  if (data.session!.business_date !== data.today) return <div className="cash-alert" role="status">La caja de otro día se quedó sin corte. Haz el corte para abrir la de hoy.</div>;
+  return closing ? <div className="cash-alert" role="status">Ya casi es hora de cerrar. Cuenta el efectivo y haz el corte de caja.</div> : null;
+}
+
 export function CashButton() {
   const { data, isLoading, error } = useCashStatus();
   const [view, setView] = useState<'main' | 'out' | 'close' | null>(null);
   const close = () => setView(null);
 
   const stale = data?.state === 'open' && data.session!.business_date !== data.today;
-  const todo = data?.state === 'none' || stale;
-  const label = isLoading ? 'Caja' : error || !data ? 'Caja' : data.state === 'none' ? 'Abrir caja' : stale ? 'Hacer corte' : 'Caja';
+  const cutDue = useClosingTime() && data?.state === 'open';
+  const todo = data?.state === 'none' || stale || cutDue;
+  const label = isLoading ? 'Caja' : error || !data ? 'Caja' : data.state === 'none' ? 'Abrir caja' : stale || cutDue ? 'Hacer corte' : 'Caja';
   const hint = !data ? '' : data.state === 'none' ? 'sin abrir' : data.state === 'closed' ? 'con corte' : stale ? 'de otro día sin corte' : 'abierta';
 
   return (
@@ -216,18 +237,26 @@ function ClosePanel({ cash, onClose }: { cash: CashStatus; onClose: () => void }
   const close = useCloseCash();
   const [counted, setCounted] = useState('');
   const [notes, setNotes] = useState('');
+  const [missing, setMissing] = useState(false); // el servidor avisó que no cuadra (corte a ciegas)
   const blind = cash.expected === null;
   const diff = blind || counted === '' ? null : round2((Number(counted) || 0) - (cash.expected ?? 0));
+
+  const needsReason = missing || (diff !== null && Math.abs(diff) >= CASH_REASON_FROM);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (counted === '') return toast('Escribe cuánto hay en la caja', true);
+    if (!blind && needsReason && !notes.trim()) return toast('La caja no cuadra. Cuenta otra vez o escribe el motivo.', true);
     close.mutate({ counted: round2(Number(counted) || 0), notes }, {
       onSuccess: (r) => {
         toast(r.difference === 0 ? 'Corte registrado · la caja cuadra' : `Corte registrado · ${r.difference > 0 ? 'sobran' : 'faltan'} ${fmtMoney(Math.abs(r.difference))}`);
         onClose();
       },
-      onError: (err) => toast(errorMessage(err), true),
+      onError: (err) => {
+        const message = errorMessage(err);
+        if (message.startsWith('La caja no cuadra')) setMissing(true);
+        toast(message, true);
+      },
     });
   };
 
@@ -240,12 +269,12 @@ function ClosePanel({ cash, onClose }: { cash: CashStatus; onClose: () => void }
         <div className="input-affix">
           <span aria-hidden="true">$</span>
           <input id="cash-counted" type="text" inputMode="decimal" autoComplete="off" className="input mono" value={counted}
-            onChange={(e) => setCounted(moneyInput(e.target.value))} placeholder="0.00" />
+            onChange={(e) => { setCounted(moneyInput(e.target.value)); setMissing(false); }} placeholder="0.00" />
         </div>
       </div>
       {diff !== null && <DiffBadge diff={diff} />}
       <div className="field">
-        <label className="label" htmlFor="cash-notes">Nota (opcional)</label>
+        <label className="label" htmlFor="cash-notes">{needsReason ? '¿Por qué no cuadra?' : 'Nota (opcional)'}</label>
         <input id="cash-notes" type="text" className="input" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)}
           placeholder="Ej. faltó cambio, se pagó al proveedor" />
       </div>
