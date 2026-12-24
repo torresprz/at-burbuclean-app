@@ -5,7 +5,17 @@ set -euo pipefail
 dest=$1 alcance=$2
 desde="-infinity"
 [ "$alcance" = todas ] || desde=$(date -u -d "$alcance days ago" +%FT%TZ)
-sql() { psql "$DB_URL" -X -q -At -v ON_ERROR_STOP=1 "$@"; }
+# La dirección se separa en partes y nunca se le pasa completa a psql: si la contraseña trae símbolos como «@»,
+# psql la corta mal y la muestra en el error, y estos registros son públicos.
+url=$(printf %s "$DB_URL" | tr -d '\r\n' | sed -E "s/^[[:space:]\"']+//; s/[[:space:]\"']+\$//")
+unset DB_URL
+[[ $url =~ ^postgres(ql)?://([^:/@]+):(.*)@([^@:/]+):([0-9]+)/([^?]*) ]] || { echo "La dirección de la BD no tiene el formato esperado"; exit 1; }
+decodificar() { local v=${1//\\/\\\\}; [[ $v =~ %[0-9A-Fa-f]{2} ]] && v=$(sed -E 's/%([0-9A-Fa-f]{2})/\\x\1/g' <<< "$v"); printf '%b' "$v"; }
+PGUSER=${BASH_REMATCH[2]} PGHOST=${BASH_REMATCH[4]} PGPORT=${BASH_REMATCH[5]} PGDATABASE=${BASH_REMATCH[6]:-postgres}
+PGPASSWORD=$(decodificar "${BASH_REMATCH[3]}")
+export PGUSER PGPASSWORD PGHOST PGPORT PGDATABASE
+unset url
+sql() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 
 token=$(openssl rand -hex 32)
 hash=$(printf %s "$token" | sha256sum | cut -d' ' -f1)
