@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Shell } from '../app/Shell';
 
 export function ClientLookupPage() {
@@ -34,6 +34,7 @@ export function ClientLookupPage() {
             <button type="submit" className="btn btn-primary btn-full">Ver mi orden</button>
           </form>
         </div>
+        <Link to="/privacidad" className="legal-link">Aviso de privacidad</Link>
       </div>
     </Shell>
   );

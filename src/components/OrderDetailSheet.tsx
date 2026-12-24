@@ -19,9 +19,11 @@ interface Props {
   newlySaved?: boolean;
   onClose: () => void;
   onOpenPng: (o: Order) => void;
+  /** Solo para administradores. */
+  onCancel?: (o: Order) => void;
 }
 
-export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenPng }: Props) {
+export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenPng, onCancel }: Props) {
   const toast = useToast();
   const { role } = useAuth();
   const navigate = useNavigate();
@@ -82,6 +84,11 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
                   <Icon.copy /> <span>Copiar folio y clave</span>
                 </button>
               )}
+            {onCancel && (
+              <button type="button" className="btn btn-ghost btn-sm btn-full" style={{ color: 'var(--danger)' }} onClick={() => onCancel(order)}>
+                <Icon.trash /> <span>Cancelar orden</span>
+              </button>
+            )}
           </div>
         </div>
       )}

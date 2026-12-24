@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../components/Toast';
 import { Lights, Snow } from '../components/Christmas';
@@ -90,6 +90,7 @@ export function LoginPage() {
       <footer className="login-brand">
         <h1>BurbuClean</h1>
         <p>Lavandería &amp; Planchaduría</p>
+        <Link to="/privacidad" className="legal-link">Aviso de privacidad</Link>
       </footer>
     </div>
   );

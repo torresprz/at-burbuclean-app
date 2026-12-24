@@ -73,7 +73,7 @@ npx supabase functions deploy daily-alerts --no-verify-jwt
 
 ## Respaldos
 
-El workflow **Respaldo diario de la BD** (`.github/workflows/backup.yml`) corre todos los días a las 3:00 a. m. (CDMX). Vuelca el esquema y los datos, los cifra con AES-256 y los guarda 90 días como artefacto de Actions. El repositorio es público, así que el archivo sin la frase no sirve de nada.
+El workflow **Respaldo diario de la BD** (`.github/workflows/backup.yml`) corre todos los días a las 3:00 a. m. (CDMX). Vuelca el esquema y los datos, copia las fotos de las órdenes, los cifra con AES-256 y los guarda 90 días como artefacto de Actions. El repositorio es público, así que el archivo sin la frase no sirve de nada.
 
 Secretos del repositorio:
 - `SUPABASE_DB_URL`: cadena de conexión de Supabase (**Connect → Session pooler**), con la contraseña de la BD.
@@ -86,6 +86,8 @@ gh run download <run-id> -n respaldo-AAAA-MM-DD
 gpg -d respaldo-AAAA-MM-DD.tar.gz.gpg | tar xzf -
 psql "<url de la BD nueva>" -f respaldo/esquema.sql -f respaldo/datos.sql
 ```
+
+Las fotos vienen en `respaldo/fotos/<orden>/<archivo>.jpg`; súbelas al bucket `order-photos` con la misma ruta. El día 1 de cada mes y al correrlo a mano se copian todas; los demás días, solo las de los últimos 7 días. Para tenerlas todas, junta la última copia completa con las diarias posteriores.
 
 GitHub pausa los workflows programados de repositorios públicos tras 60 días sin commits; si eso pasa, actívalo de nuevo desde Actions.
 

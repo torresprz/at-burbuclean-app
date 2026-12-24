@@ -9,7 +9,7 @@ import { PngSheet } from '../components/PngSheet';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCancelOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
-import { NEXT_ACTION, PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, upcomingOrders, withBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
+import { NEXT_ACTION, NEXT_SHORT, PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, upcomingOrders, withBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, fmtQty, fmtUpcomingDay, todayISO } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
@@ -121,53 +121,45 @@ export function OrdersPage() {
                 <span>{list.filter((x) => x.delivery_date === o.delivery_date).length}</span>
               </div>
             )}
-            <article className="card glass-card stack-sm">
+            <article className="card glass-card order-compact">
               <div className="row-between" style={{ alignItems: 'flex-start' }}>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div className="row-wrap">
-                    <strong className="order-customer">{o.customer_name}</strong>
-                    <span className="mono folio-tag">#{o.folio}</span>
-                    {!!o.photo_count && (
-                      <button type="button" className="photo-tag" aria-label={`Ver ${o.photo_count === 1 ? '1 foto' : `${o.photo_count} fotos`}`} onClick={() => setDetail(o)}>
-                        <Icon.camera /> {o.photo_count}
-                      </button>
-                    )}
-                  </div>
-                  <div className="order-meta">
-                    Entrega {fmtDateLabel(o.delivery_date, o.delivery_time)} · {SERVICE_TYPE_LABEL[o.service_type]}
-                  </div>
+                <div className="row-wrap order-name">
+                  <strong className="order-customer">{o.customer_name}</strong>
+                  <span className="mono folio-tag">#{o.folio}</span>
+                  {!!o.photo_count && (
+                    <button type="button" className="photo-tag" aria-label={`Ver ${o.photo_count === 1 ? '1 foto' : `${o.photo_count} fotos`}`} onClick={() => setDetail(o)}>
+                      <Icon.camera /> {o.photo_count}
+                    </button>
+                  )}
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div className="mono" style={{ fontSize: 15.5, fontWeight: 700 }}>{fmtMoney(o.total)}</div>
-                  <button type="button" className={`pill pill-${o.payment_status}`} style={{ marginTop: 4 }} onClick={() => setPayment(o)}>
-                    {o.payment_status === 'anticipo' ? `Anticipo · Saldo ${fmtMoney(bal)}` : PAYMENT_SHORT[o.payment_status]}
-                  </button>
+                <div className="mono order-amount">{fmtMoney(o.total)}</div>
+              </div>
+              <div className="row-between">
+                <div className="order-meta">
+                  Entrega {fmtDateLabel(o.delivery_date, o.delivery_time)} · {SERVICE_TYPE_LABEL[o.service_type]}
                 </div>
+                <button type="button" className={`pill pill-${o.payment_status}`} style={{ flexShrink: 0 }} onClick={() => setPayment(o)}>
+                  {o.payment_status === 'anticipo' ? `Saldo ${fmtMoney(bal)}` : PAYMENT_SHORT[o.payment_status]}
+                </button>
               </div>
 
               <div className="order-items">
                 {o.items.map((i) => `${fmtQty(i)} ${i.name}`).join(' · ')}
               </div>
 
-              <div className="stage-row">
+              <div className="order-bar">
                 <button type="button" className={`pill stage-current pill-${o.status}`} aria-label={`Etapa: ${STATUS_LABEL[o.status]}. Cambiar etapa`} onClick={() => setStageFor(o)}>
                   <span className="stage-dot" aria-hidden="true" />{STATUS_LABEL[o.status]}<Icon.chevR />
                 </button>
-                {next && (
-                  <button type="button" className="btn btn-primary btn-sm" disabled={setStatus.isPending} onClick={() => changeStage(o, next)}>
-                    {NEXT_ACTION[next]} <Icon.arrowR />
-                  </button>
-                )}
-              </div>
-
-              <div className="row-wrap order-actions">
-                <div className="row-wrap">
-                  <button type="button" className="btn btn-wa btn-xs" onClick={() => setPng(o)}><Icon.wa /> Enviar nota</button>
-                  <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDetail(o)}><Icon.eye /> Ver detalle</button>
-                </div>
-                {isAdminRole(role) && (
-                  <button type="button" className="btn-icon danger" aria-label={`Cancelar orden #${o.folio}`} onClick={() => askCancel(o)}><Icon.trash /></button>
-                )}
+                <span className="order-bar-end">
+                  <button type="button" className="btn-icon btn-wa" aria-label="Enviar nota" title="Enviar nota" onClick={() => setPng(o)}><Icon.wa /></button>
+                  <button type="button" className="btn-icon" aria-label="Ver detalle" title="Ver detalle" onClick={() => setDetail(o)}><Icon.eye /></button>
+                  {next && (
+                    <button type="button" className="btn btn-primary btn-sm" aria-label={`${NEXT_SHORT[next]}: ${NEXT_ACTION[next]}`} disabled={setStatus.isPending} onClick={() => changeStage(o, next)}>
+                      {NEXT_SHORT[next]}
+                    </button>
+                  )}
+                </span>
               </div>
             </article>
             </Fragment>
@@ -175,7 +167,8 @@ export function OrdersPage() {
         })}
       </div>
 
-      <OrderDetailSheet order={detail} settings={s} onClose={() => setDetail(null)} onOpenPng={(o) => setPng(o)} />
+      <OrderDetailSheet order={detail} settings={s} onClose={() => setDetail(null)} onOpenPng={(o) => setPng(o)}
+        onCancel={isAdminRole(role) ? (o) => { setDetail(null); askCancel(o); } : undefined} />
       <PaymentSheet order={payment} onClose={() => setPayment(null)} />
       <PaymentSheet order={deliverFor} onClose={() => setDeliverFor(null)} onDeliver={() => deliverFor && applyStage(deliverFor, 'entregado')} />
       <PngSheet order={png} settings={s} onClose={() => setPng(null)} />

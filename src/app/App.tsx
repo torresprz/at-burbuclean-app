@@ -12,6 +12,7 @@ import { LegacyTrackRedirect } from './LegacyTrackRedirect';
 // Las pantallas del personal se cargan bajo demanda: el cliente que rastrea su orden no las descarga.
 const ClientLookupPage = lazy(() => import('../pages/ClientLookupPage').then((m) => ({ default: m.ClientLookupPage })));
 const TrackPage = lazy(() => import('../pages/TrackPage').then((m) => ({ default: m.TrackPage })));
+const PrivacyPage = lazy(() => import('../pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
 const RecoveryPage = lazy(() => import('../pages/RecoveryPage').then((m) => ({ default: m.RecoveryPage })));
 const AccountPage = lazy(() => import('../pages/AccountPage').then((m) => ({ default: m.AccountPage })));
 const EnrollPage = lazy(() => import('../pages/EnrollPage').then((m) => ({ default: m.EnrollPage })));
@@ -42,6 +43,7 @@ export function App() {
                 <Route path="/" element={<LoginPage />} />
                 <Route path="/cliente" element={<ClientLookupPage />} />
                 <Route path="/seguimiento/:folio/:code" element={<TrackPage />} />
+                <Route path="/privacidad" element={<PrivacyPage />} />
                 <Route path="/entrar" element={<Navigate to="/" replace />} />
                 <Route path="/recuperar" element={<RecoveryPage />} />
                 <Route path="/vincular/:token" element={<EnrollPage />} />

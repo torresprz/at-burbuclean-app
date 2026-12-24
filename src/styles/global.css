@@ -2020,3 +2020,24 @@ button.photo-thumb { cursor: pointer; }
 .photo-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 2px 9px; border: 0; border-radius: 999px; background: rgba(11, 79, 168, 0.09); color: var(--brand-blue); font-size: 12px; font-weight: 700; cursor: pointer; }
 .photo-tag svg { width: 14px; height: 14px; }
 [data-theme='dark'] .photo-tag { background: rgba(255, 255, 255, 0.08); color: var(--text-2); }
+
+/* Tarjeta de orden compacta: datos arriba y una sola fila de acciones. */
+.order-compact { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; }
+.order-compact .order-meta { margin: 0; min-width: 0; }
+.order-name { min-width: 0; flex: 1; gap: 4px 8px; }
+.order-amount { flex-shrink: 0; font-size: 15.5px; font-weight: 700; }
+.card.order-compact .order-items, [data-theme='dark'] .card.order-compact .order-items { padding: 0; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.order-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.order-bar-end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.order-bar .btn-icon { width: 40px; height: 40px; border-radius: 12px; }
+.order-bar .btn-icon:not(.btn-wa) { background: rgba(255, 255, 255, 0.5); color: var(--text-2); }
+[data-theme='dark'] .order-bar .btn-icon:not(.btn-wa) { background: rgba(255, 255, 255, 0.07); }
+
+/* Aviso de privacidad */
+.legal { font-size: 14.5px; line-height: 1.55; color: var(--text-2); }
+.legal h2:not(.h2) { margin: 20px 0 4px; font-size: 15.5px; font-weight: 700; color: var(--text); }
+.legal p { margin: 0 0 8px; }
+.legal ul { margin: 0 0 8px; padding-left: 20px; list-style: disc; }
+.legal li { margin-bottom: 3px; }
+.legal .btn { margin-top: 14px; }
+.legal-link { display: block; width: fit-content; margin: 6px auto 0; padding: 8px 12px; font-size: 12.5px; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
