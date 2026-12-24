@@ -28,7 +28,7 @@ export function LoginPage() {
     if (role) {
       if (member?.display_name) setLastUser(member.display_name);
       toast(`Hola, ${member?.display_name ?? ''}`.trim());
-      navigate('/app/hoy', { replace: true });
+      navigate('/app/ordenes', { replace: true });
     }
   }, [role, member, navigate, toast]);
 

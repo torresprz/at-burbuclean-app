@@ -15,7 +15,7 @@ import { useToast } from './Toast';
 const KIND_LABEL: Record<CashMovement['kind'], string> = { gasto: 'Gasto', retiro: 'Retiro' };
 
 /**
- * Caja del local: un solo botón en el encabezado de Hoy. Todo lo demás vive en una hoja.
+ * Caja del local: un solo botón en el encabezado de Órdenes. Todo lo demás vive en una hoja.
  * Se destaca solo cuando hay algo que hacer: abrir la caja del día o hacer el corte (al cerrar, o si quedó de otro día).
  * Corte a ciegas: con la caja abierta el empleado no recibe el esperado (expected = null).
  */
@@ -29,7 +29,7 @@ function useClosingTime() {
   return closing;
 }
 
-/** Recordatorio en Hoy para que la caja no se quede sin corte. */
+/** Recordatorio en Órdenes para que la caja no se quede sin corte. */
 export function CashReminder() {
   const { data } = useCashStatus();
   const closing = useClosingTime();

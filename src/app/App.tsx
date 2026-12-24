@@ -17,7 +17,6 @@ const RecoveryPage = lazy(() => import('../pages/RecoveryPage').then((m) => ({ d
 const AccountPage = lazy(() => import('../pages/AccountPage').then((m) => ({ default: m.AccountPage })));
 const EnrollPage = lazy(() => import('../pages/EnrollPage').then((m) => ({ default: m.EnrollPage })));
 const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
-const TodayPage = lazy(() => import('../pages/TodayPage').then((m) => ({ default: m.TodayPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const SummaryPage = lazy(() => import('../pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
 const AlertsPage = lazy(() => import('../pages/AlertsPage').then((m) => ({ default: m.AlertsPage })));
@@ -49,8 +48,8 @@ export function App() {
                 <Route path="/vincular/:token" element={<EnrollPage />} />
                 <Route path="/acceso/*" element={<Navigate to="/" replace />} />
                 <Route path="/app" element={<RequireRole roles={['employee', 'admin', 'owner']}><StaffLayout /></RequireRole>}>
-                  <Route index element={<Navigate to="hoy" replace />} />
-                  <Route path="hoy" element={<TodayPage />} />
+                  <Route index element={<Navigate to="ordenes" replace />} />
+                  <Route path="hoy" element={<Navigate to="/app/ordenes" replace />} />
                   <Route path="nueva" element={<NewOrderPage />} />
                   <Route path="ordenes" element={<OrdersPage />} />
                   <Route path="pedidos" element={<Navigate to="/app/ordenes" replace />} />
