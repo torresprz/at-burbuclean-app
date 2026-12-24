@@ -33,7 +33,6 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await page.getByRole('button', { name: /Agregar servicio/ }).click();
   await expect(page.getByRole('list', { name: 'Servicios de la orden' }).getByRole('listitem')).toHaveCount(1);
 
-  await expect(page.getByText('Descuento (opcional)')).toHaveCount(0); // solo administradores
   await page.getByRole('group', { name: 'Pago' }).getByRole('button', { name: 'Pagado' }).click();
   await page.getByRole('group', { name: 'Método de pago' }).getByRole('button', { name: 'Efectivo' }).click();
   await page.getByLabel(/Desliza para crear la orden/).press('Enter');
@@ -99,8 +98,8 @@ test('el administrador ve el corte en Resumen', async ({ page }) => {
 
 });
 
-test('el administrador hace un descuento y sale en la orden', async ({ page }) => {
-  await loginAs(page, 'admin');
+test('el empleado hace un descuento y sale en la orden', async ({ page }) => {
+  await loginAs(page, 'employee');
   await page.goto('/#/app/nueva');
   await page.getByPlaceholder('Nombre o teléfono').fill(CLIENTE);
   await page.getByRole('option').first().click();

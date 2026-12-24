@@ -1256,6 +1256,8 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 .h2 { font-size: 17px; }
 .label { font-size: 13px; font-weight: 600; color: var(--text); }
 .field { gap: 7px; }
+.phone-missing { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.35; color: var(--text); background: var(--warn-bg); }
+.phone-missing svg { flex-shrink: 0; margin-top: 1px; color: var(--warn); }
 .field-help { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 6px 2px 2px; }
 .page-hint, .subtext { margin: 4px 0 0; font-size: 13.5px; color: var(--text-muted); }
@@ -1522,6 +1524,7 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 .bottom-nav.cols-5 { --count: 5; }
 .today-late { color: var(--danger); }
 .today-ready { color: var(--ok); }
+.today-forgotten { color: var(--warn); }
 /* Filtro de fechas de Resumen */
 .date-filter { flex-shrink: 0; }
 .date-filter svg { width: 16px; height: 16px; }

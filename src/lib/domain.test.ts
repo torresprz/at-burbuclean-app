@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAlerts, pickupMilestone, readyForPickup, uncollected, upcomingOrders, workForToday, type Order } from './domain';
+import { buildAlerts, pickupMilestone, readyForPickup, uncollected, upcomingOrders, withBalance, workForToday, type Order } from './domain';
 
 const o = (id: string, status: Order['status'], delivery_date: string | null, delivery_time: string | null = null) =>
   ({ id, status, delivery_date, delivery_time }) as Order;
@@ -78,4 +78,14 @@ describe('ropa sin recoger', () => {
       ['pickup-veinte-15', '2026-12-03'],
     ]);
   });
+});
+
+it('withBalance: solo las que deben, la más vieja primero, con el saldo del anticipo', () => {
+  const p = (id: string, payment_status: Order['payment_status'], total: number, advance_paid: number, created_at: string) =>
+    ({ id, status: 'listo', payment_status, total, advance_paid, created_at }) as Order;
+  const r = withBalance([
+    p('nueva', 'pendiente', 100.1, 0, '2026-12-05'), p('pagada', 'pagado', 80, 80, '2026-12-04'), p('vieja', 'anticipo', 50.2, 20, '2026-12-01'),
+  ]);
+  expect(r.orders.map((x) => x.id)).toEqual(['vieja', 'nueva']);
+  expect(r.total).toBe(130.3);
 });

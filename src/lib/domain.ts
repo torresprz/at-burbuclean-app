@@ -257,6 +257,12 @@ export function uncollected(orders: Order[], today: string): { order: Order; day
     .sort((a, b) => b.days - a.days);
 }
 
+/** Órdenes con saldo por cobrar, la más vieja primero, y cuánto suman. */
+export function withBalance(orders: Order[]): { orders: Order[]; total: number } {
+  const list = orders.filter((o) => orderBalance(o) > 0).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return { orders: list, total: round2(list.reduce((sum, o) => sum + orderBalance(o), 0)) };
+}
+
 export interface AlertItem {
   /** Estable por orden y aviso: sirve para recordar cuáles ya se revisaron. */
   id: string;
