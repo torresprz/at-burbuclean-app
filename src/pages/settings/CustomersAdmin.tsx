@@ -9,7 +9,7 @@ import { fmtRelative } from '../../lib/format';
 import { formatPhone, isValidPhone, normalizePhone } from '../../lib/phone';
 import { searchCustomers } from '../../lib/search';
 import { errorMessage } from '../../lib/supabase';
-import { parseVCards, type VCardParseResult } from '../../lib/vcard';
+import { parseVCards, saveContacts, type VCardParseResult } from '../../lib/vcard';
 
 const PAGE = 60;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -84,6 +84,7 @@ export function CustomersAdmin() {
                   {c.orders_count > 0 && <> · {c.orders_count} {c.orders_count === 1 ? 'orden' : 'órdenes'} · {fmtRelative(c.last_order_at)}</>}
                 </div>
               </div>
+              <button type="button" className="btn-icon" aria-label={`Guardar a ${c.name} en contactos`} title="Guardar en contactos" onClick={() => void saveContacts([c], `${c.name}.vcf`)}><Icon.userPlus /></button>
               <button type="button" className="btn-icon" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)}><Icon.edit /></button>
               <button type="button" className="btn-icon danger" aria-label={`Eliminar ${c.name}`} onClick={() => setToDelete(c)}><Icon.trash /></button>
             </div>

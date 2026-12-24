@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { CustomerPicker } from '../components/CustomerPicker';
-import { normalizePhone } from '../lib/phone';
+import { isValidPhone, normalizePhone } from '../lib/phone';
 import { Icon } from '../components/icons';
 import { PageHeader } from '../components/Section';
 import { ServicePicker } from '../components/ServicePicker';
 import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
-import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useOrders, usePublicSettings, useServices } from '../data/api';
+import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useCustomers, useOrders, usePublicSettings, useServices } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, isSunday, nextDeliveryISO, todayISO } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
@@ -105,6 +105,9 @@ export function NewOrderPage() {
   const { data: s = DEFAULT_PUBLIC_SETTINGS } = usePublicSettings();
   const { data: orders } = useOrders();
   const createOrder = useCreateOrder();
+  const { data: customers } = useCustomers();
+  // Cliente que no estaba en el directorio: se ofrece guardarlo en Contactos antes de mandar la nota.
+  const [newContact, setNewContact] = useState<{ name: string; phone: string } | null>(null);
 
   const [savedId, setSavedId] = useState<string | null>(null);
   const savedOrder = savedId ? orders?.find((o) => o.id === savedId) ?? null : null;
@@ -150,10 +153,12 @@ export function NewOrderPage() {
     if (d.paymentStatus === 'anticipo' && !paysNow) return toast('Escribe el monto del anticipo', true);
     if (paysNow && !d.paymentMethod) return toast('Elige el método de pago', true);
     if (isSunday(d.deliveryDate)) return toast('No hay entregas en domingo. Cambia la fecha de entrega.', true);
+    const phone = normalizePhone(d.customerPhone);
+    const isNew = !!customers && isValidPhone(phone) && !customers.some((c) => c.phone === phone);
     createOrder.mutate(
       {
         customer_name: d.customerName.trim(),
-        customer_phone: normalizePhone(d.customerPhone),
+        customer_phone: phone,
         service_type: d.serviceType,
         delivery_fee: Number(d.deliveryFee) || 0,
         delivery_date: d.deliveryDate,
@@ -170,6 +175,7 @@ export function NewOrderPage() {
         onSuccess: (res) => {
           setDraft(blankDraft());
           setSavedId(res.id);
+          setNewContact(isNew ? { name: d.customerName.trim(), phone } : null);
           toast(`Orden #${res.folio} creada`);
         },
         onError: (err) => toast(errorMessage(err, 'No se pudo crear la orden'), true),
@@ -328,7 +334,7 @@ export function NewOrderPage() {
         <SlideToConfirm variant="ios" label="Desliza para crear la orden" busyLabel="Creando…" busy={createOrder.isPending} disabled={!d.items.length} onConfirm={save} />
       </div>
 
-      <SendOrderSheet order={savedOrder} settings={s} onClose={() => setSavedId(null)} />
+      <SendOrderSheet order={savedOrder} settings={s} newContact={newContact} onClose={() => setSavedId(null)} />
     </>
   );
 }

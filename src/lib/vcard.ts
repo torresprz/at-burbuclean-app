@@ -1,3 +1,4 @@
+import { saveCsv } from './csv';
 import { isValidPhone, normalizePhone } from './phone';
 
 export interface VCardContact {
@@ -116,4 +117,21 @@ export function parseVCards(text: string): VCardParseResult {
   }
   contacts.sort((a, b) => a.name.localeCompare(b.name, 'es'));
   return { contacts, skipped, duplicates };
+}
+
+const escapeValue = (v: string) => v.replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&').replace(/\r?\n/g, ' ');
+
+/** Teléfono en formato internacional: México a +52, los demás ya traen lada. */
+const intlPhone = (phone: string) => `+${phone.length === 10 ? `52${phone}` : phone}`;
+
+/** Genera un .vcf (vCard 3.0) que Contactos de Android y iPhone importan de una vez. */
+export function toVCards(contacts: VCardContact[]): string {
+  return contacts
+    .map(({ name, phone }) => ['BEGIN:VCARD', 'VERSION:3.0', `FN:${escapeValue(name)}`, `N:;${escapeValue(name)};;;`, `TEL;TYPE=CELL:${intlPhone(phone)}`, 'END:VCARD'].join('\r\n'))
+    .join('\r\n') + '\r\n';
+}
+
+/** Abre la hoja de compartir con el .vcf (en la computadora lo descarga). Llamar dentro del toque del usuario. */
+export function saveContacts(contacts: VCardContact[], filename = 'contacto.vcf'): Promise<void> {
+  return saveCsv(filename, toVCards(contacts), 'text/vcard');
 }
