@@ -25,22 +25,22 @@
   /* Status Palette */
   --st-recibido-fg: #475569;
   --st-recibido-bg: #F1F5F9;
-  --st-en-proceso-fg: #B45309;
-  --st-en-proceso-bg: #FEF3C7;
-  --st-listo-fg: #047857;
-  --st-listo-bg: #D1FAE5;
+  --st-en-proceso-fg: #8A5A1C;
+  --st-en-proceso-bg: #F6EEDC;
+  --st-listo-fg: #2B7055;
+  --st-listo-bg: #E1F0E9;
   --st-entregado-fg: #0B4FA8;
   --st-entregado-bg: #EAF5FF;
 
-  --ok: #059669;
-  --ok-bg: #ECFDF5;
-  --ok-border: #A7F3D0;
-  --warn: #D97706;
-  --warn-bg: #FFFBEB;
-  --warn-border: #FDE68A;
-  --danger: #DC2626;
-  --danger-bg: #FEF2F2;
-  --danger-border: #FECACA;
+  --ok: #2F7A5B;
+  --ok-bg: #EEF6F2;
+  --ok-border: #CFE5DA;
+  --warn: #875716;
+  --warn-bg: #FAF5EA;
+  --warn-border: #EBDDBF;
+  --danger: #B8453F;
+  --danger-bg: #FAF0EF;
+  --danger-border: #EFD3D0;
   --wa: #16A34A;
   --wa-dark: #15803D;
 
@@ -949,9 +949,10 @@ img {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(42% 30% at 8% 0%, rgba(28, 146, 232, 0.16), transparent 70%),
-    radial-gradient(38% 28% at 100% 22%, rgba(11, 79, 168, 0.10), transparent 70%),
-    radial-gradient(50% 30% at 50% 100%, rgba(28, 146, 232, 0.12), transparent 70%);
+    radial-gradient(60% 32% at 5% 2%, rgba(28, 146, 232, 0.26), transparent 72%),
+    radial-gradient(60% 30% at 100% 34%, rgba(56, 189, 248, 0.26), transparent 72%),
+    radial-gradient(62% 30% at 0% 66%, rgba(99, 132, 246, 0.2), transparent 72%),
+    radial-gradient(65% 30% at 90% 100%, rgba(28, 146, 232, 0.24), transparent 72%);
 }
 :where(.app-shell > *) { position: relative; z-index: 1; }
 
@@ -1248,7 +1249,7 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
   --field-border: #E3E9F1;
   --card-border: rgba(15, 23, 42, 0.06);
   --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
-  --primary-grad: linear-gradient(180deg, #1663C7 0%, #0B4FA8 100%);
+  --primary-grad: linear-gradient(180deg, #3F76B5 0%, #346AA8 100%);
 }
 
 /* Tipografía */
@@ -1328,7 +1329,7 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 .btn { min-height: 48px; border-radius: 14px; font-size: 15px; }
 .btn-sm { min-height: 40px; border-radius: 12px; font-size: 13.5px; }
 .btn-xs { min-height: 34px; border-radius: 10px; font-size: 12.5px; }
-.btn-primary { background: var(--primary-grad); box-shadow: 0 6px 16px -8px rgba(11, 79, 168, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.btn-primary { background: var(--primary-grad); box-shadow: 0 6px 16px -8px rgba(11, 79, 168, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
 .btn-primary:hover { background: var(--primary-grad); filter: brightness(1.06); }
 .btn-primary:disabled { background: #B8C6D9; box-shadow: none; opacity: 1; }
 .btn-outline { background: #fff; border-color: var(--field-border); }
@@ -1457,12 +1458,12 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 
   --st-recibido-fg: #D4D4D4;   --st-recibido-bg: #1F1F1F;
   --st-en-proceso-fg: #FCD34D; --st-en-proceso-bg: #2B2008;
-  --st-listo-fg: #6EE7B7;      --st-listo-bg: #082A1E;
+  --st-listo-fg: #9CCFB8;      --st-listo-bg: #14251E;
   --st-entregado-fg: #93C5FD;  --st-entregado-bg: #0B1826;
 
-  --ok: #34D399;     --ok-bg: #082A1E;     --ok-border: #14532D;
-  --warn: #FBBF24;   --warn-bg: #2B2008;   --warn-border: #5C4410;
-  --danger: #F87171; --danger-bg: #2A0F12; --danger-border: #5F1D22;
+  --ok: #7DBFA2;     --ok-bg: #082A1E;     --ok-border: #14532D;
+  --warn: #DDB566;   --warn-bg: #2B2008;   --warn-border: #5C4410;
+  --danger: #E08F8A; --danger-bg: #2A0F12; --danger-border: #5F1D22;
 
   --glass-tint: rgba(18, 18, 18, 0.28);
   --glass-tint-strong: rgba(38, 38, 38, 0.42);
@@ -1478,7 +1479,7 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
   --field-border: #2A2A2A;
   --card-border: rgba(255, 255, 255, 0.08);
   --card-shadow: none;
-  --primary-grad: linear-gradient(180deg, #2B7BDA 0%, #1660BE 100%);
+  --primary-grad: linear-gradient(180deg, #40709F 0%, #345F8C 100%);
 }
 [data-theme='dark'] body { background: var(--desktop-bg); color: var(--text); }
 [data-theme='dark'] .app-shell::before { display: none; }
@@ -1531,7 +1532,7 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 .date-option { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text); font: inherit; font-weight: 600; font-size: 14.5px; text-align: left; cursor: pointer; }
 .date-option.active { border-color: var(--brand-blue); color: var(--brand-blue); background: var(--brand-ice); }
 .date-option svg { width: 18px; height: 18px; }
-.today-card-late { border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.glass-card.today-card-late { border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 .today-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .today-items li { display: flex; gap: 10px; font-size: 14px; color: var(--text); }
 .today-items .mono { min-width: 54px; color: var(--text-muted); font-size: 13px; }
@@ -1974,4 +1975,34 @@ html[data-nav='compact'] .top-bar.split .avatar-btn { width: 28px; height: 28px;
 @media (prefers-reduced-motion: reduce) {
   .snow { display: none; }
   .xmas-bulb, .xmas-wish { animation: none; }
+}
+
+/* -----------------------------------------------------------------------------
+   Tarjetas de órdenes en vidrio. Sin backdrop-filter: detrás solo hay un degradado
+   suave (desenfocarlo no se nota) y con decenas de tarjetas trabaría el desplazamiento.
+   ----------------------------------------------------------------------------- */
+.glass-card {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.16));
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 14px 30px -20px rgba(11, 37, 69, 0.35), 0 0 0 0.5px rgba(11, 79, 168, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+}
+.glass-card .order-items { background: rgba(255, 255, 255, 0.28); }
+.glass-card .btn-ghost { background: rgba(255, 255, 255, 0.5); }
+.glass-card .order-actions { border-top-color: rgba(11, 79, 168, 0.1); }
+html:not([data-theme='dark']) .chip.active { background: #346AA8; border-color: #346AA8; }
+/* Un solo botón de color por tarjeta: WhatsApp y cancelar van en tono suave. */
+.glass-card .btn-wa, .glass-card .btn-wa:hover { background: rgba(47, 122, 91, 0.13); color: #256349; box-shadow: none; }
+.glass-card .btn-icon.danger { background: none; color: var(--text-muted); }
+[data-theme='dark'] .glass-card .btn-wa, [data-theme='dark'] .glass-card .btn-wa:hover { background: rgba(125, 191, 162, 0.14); color: #A5D3BE; }
+[data-theme='dark'] .glass-card {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.045));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+[data-theme='dark'] .glass-card:not(.today-card-late) { border-color: rgba(255, 255, 255, 0.12); }
+[data-theme='dark'] .glass-card .order-items { background: rgba(255, 255, 255, 0.04); }
+[data-theme='dark'] .glass-card .btn-ghost { background: rgba(255, 255, 255, 0.07); }
+[data-theme='dark'] .glass-card .order-actions { border-top-color: rgba(255, 255, 255, 0.08); }
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card, [data-theme='dark'] .glass-card { background: var(--surface); border-color: var(--card-border); }
 }

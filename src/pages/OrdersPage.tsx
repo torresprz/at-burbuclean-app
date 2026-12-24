@@ -121,7 +121,7 @@ export function OrdersPage() {
                 <span>{list.filter((x) => x.delivery_date === o.delivery_date).length}</span>
               </div>
             )}
-            <article className="card stack-sm">
+            <article className="card glass-card stack-sm">
               <div className="row-between" style={{ alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="row-wrap">
