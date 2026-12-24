@@ -16,7 +16,7 @@ export function RequireRole({ roles, children }: { roles: StaffRole[]; children:
   const { ready, role } = useAuth();
   if (!ready) return null;
   if (!role) return <Navigate to="/" replace />;
-  if (!roles.includes(role)) return <Navigate to="/app/hoy" replace />;
+  if (!roles.includes(role)) return <Navigate to="/app/ordenes" replace />;
   return <>{children}</>;
 }
 
@@ -38,15 +38,13 @@ export function StaffLayout() {
     if (canClean) void cleanExpiredPhotos(todayISO());
   }, [canClean]);
   const { data: orders } = useOrders();
-  const active = orders?.filter((o) => o.status !== 'entregado').length ?? 0;
   const work = workForToday(orders ?? [], todayISO(0));
   const dueToday = work.late.length + work.today.length;
   const { unread } = useAlerts();
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
   const tabs: NavTab[] = [
-    { to: '/app/hoy', icon: <Icon.navWasher />, label: 'Hoy', badge: dueToday },
-    { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: active },
+    { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: dueToday },
     { to: '/app/avisos', icon: <Icon.navBell />, label: 'Avisos', badge: unread },
     // Ajustes se abre desde Mi cuenta para que el + quede al centro.
     ...(isAdmin ? [{ to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' }] : []),

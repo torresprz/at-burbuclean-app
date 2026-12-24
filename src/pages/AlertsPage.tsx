@@ -43,7 +43,7 @@ export function AlertsPage() {
               {g.items.map((a) => (
                 <AlertRow key={a.id} alert={a} unread={!read.has(a.id)} onOpen={() => {
                   markRead([a.id]);
-                  if (a.kind === 'late') navigate('/app/hoy');
+                  if (a.kind === 'late') navigate('/app/ordenes');
                 }} />
               ))}
             </section>

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { loginAs } from './auth';
 
 // Un día completo en el mostrador: abrir caja, crear y cobrar una orden (entrega otro día), llevarla a
-// Listo, verla en Próximos y no en Hoy, entregarla y hacer el corte a ciegas. Luego el administrador revisa el corte en Resumen.
+// Listo, verla en Próximas y no en Hoy, entregarla y hacer el corte a ciegas. Luego el administrador revisa el corte en Resumen.
 test.describe.configure({ mode: 'serial' });
 
 const CLIENTE = 'Cliente Prueba E2E';
@@ -11,7 +11,7 @@ const toast = (page: import('@playwright/test').Page, text: string | RegExp) =>
 
 test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await loginAs(page, 'employee');
-  await page.goto('/#/app/hoy');
+  await page.goto('/#/app/ordenes');
 
   // Abrir caja: la caja es un solo botón en el encabezado
   await page.getByRole('button', { name: 'Caja sin abrir' }).click();
@@ -41,25 +41,24 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
 
   // Avanzar etapas en Órdenes
   await page.goto('/#/app/ordenes');
+  await page.getByRole('button', { name: 'Todas', exact: true }).click();
   const card = page.locator('article').filter({ hasText: CLIENTE });
   for (const [boton, etapa] of [['Iniciar proceso', 'En proceso'], ['Marcar como lista', 'Listo']]) {
     await card.getByRole('button', { name: boton }).click();
     await toast(page, new RegExp(`· ${etapa}`));
   }
 
-  // La entrega es otro día: no sale en Hoy, sí en Órdenes → Próximos.
-  await page.goto('/#/app/hoy');
+  // La entrega es otro día: no sale en Hoy, sí en Próximas.
+  await page.getByRole('button', { name: 'Hoy', exact: true }).click();
   await expect(page.getByText('¡Todo al día!')).toBeVisible();
   await expect(page.getByText(CLIENTE)).toHaveCount(0);
-  await page.goto('/#/app/ordenes');
-  await page.getByRole('button', { name: 'Próximos' }).click();
+  await page.getByRole('button', { name: 'Próximas' }).click();
   const proxima = page.locator('article').filter({ hasText: CLIENTE });
   await expect(proxima).toBeVisible();
   await expect(page.locator('.section-title').first()).toHaveText(/(Mañana|lunes|martes|miércoles|jueves|viernes|sábado)/i);
   await proxima.getByRole('button', { name: 'Marcar como entregada' }).click();
   await toast(page, /· Entregado/);
 
-  await page.goto('/#/app/hoy');
   // Corte a ciegas: el empleado no ve cuánto debe haber
   await page.getByRole('button', { name: 'Caja abierta' }).click();
   await page.getByRole('button', { name: 'Hacer corte' }).click();
@@ -133,13 +132,13 @@ test('el empleado hace un descuento y sale en la orden', async ({ page }) => {
 test('el empleado no puede entrar a Resumen', async ({ page }) => {
   await loginAs(page, 'employee');
   await page.goto('/#/app/resumen');
-  await expect(page).toHaveURL(/#\/app\/hoy/);
+  await expect(page).toHaveURL(/#\/app\/ordenes/);
 });
 
 test('por inactividad la sesión se cierra una sola vez y con un solo aviso', async ({ page }) => {
   await page.clock.install();
   await loginAs(page, 'employee');
-  await page.goto('/#/app/hoy');
+  await page.goto('/#/app/ordenes');
   await expect(page.getByRole('navigation', { name: 'Menú principal' })).toBeVisible();
   let closings = 0;
   page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/rpc/staff_end_session')) closings++; });
@@ -172,6 +171,7 @@ test('una foto se guarda con la orden y solo el administrador la elimina', async
   await page.keyboard.press('Escape');
 
   await page.goto('/#/app/ordenes');
+  await page.getByRole('button', { name: 'Todas', exact: true }).click();
   const card = page.locator('article').filter({ hasText: 'Cliente con foto' });
   await card.getByRole('button', { name: 'Ver 1 foto' }).click();
   const fotos = page.getByRole('region', { name: 'Fotos de la orden' });
@@ -186,6 +186,7 @@ test('una foto se guarda con la orden y solo el administrador la elimina', async
   await loginAs(page, 'admin');
   await page.goto('/#/app/ordenes');
   await page.reload();
+  await page.getByRole('button', { name: 'Todas', exact: true }).click();
   await card.getByRole('button', { name: 'Ver 2 fotos' }).click();
   await fotos.getByRole('button', { name: 'Ver foto 1' }).click();
   await fotos.getByRole('button', { name: 'Eliminar' }).click();

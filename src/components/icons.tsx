@@ -10,8 +10,6 @@ export const Icon = {
   bell: () => svg(20, 1.9, <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></>),
   plus: () => svg(16, 2.3, <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>),
   // Menú inferior: figuras cerradas para que el relleno translúcido del activo se note.
-  // Lavadora del logo, en trazo.
-  navWasher: () => svg(24, 1.8, <><rect x="4" y="2.5" width="16" height="19" rx="3.5" /><path d="M7.5 6h3" /><circle cx="16.3" cy="6" r="0.4" /><circle cx="12" cy="13.6" r="4.9" /><path d="M7.9 14.6c1.4 1.1 2.7 1.1 4.1 0s2.7-1.1 4.1 0" /></>),
   navNew: () => svg(24, 1.8, <><path d="M14 2.5H7a2.5 2.5 0 0 0-2.5 2.5v14A2.5 2.5 0 0 0 7 21.5h10a2.5 2.5 0 0 0 2.5-2.5V8z" /><path d="M14 2.5V8h5.5" /><path d="M12 11.5v6M9 14.5h6" /></>),
   navBell: () => svg(24, 1.8, <><path d="M6 10a6 6 0 0 1 12 0c0 5.5 2.2 7.5 2.2 7.5H3.8S6 15.5 6 10z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></>),
   navOrders: () => svg(24, 1.8, <><rect x="4.5" y="4" width="15" height="17.5" rx="2.5" /><rect x="8.5" y="2.5" width="7" height="3.5" rx="1.2" /><path d="M8.5 11h7M8.5 15h4.5" /></>),
