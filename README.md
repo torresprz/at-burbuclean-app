@@ -1,6 +1,6 @@
-# Burbuclean — Notas digitales y seguimiento en vivo
+# BurbuClean — Notas digitales y seguimiento en vivo
 
-App móvil para la lavandería Burbuclean. Tiene tres roles:
+App móvil para la lavandería BurbuClean. Tiene tres roles:
 
 - **Cliente:** consulta su pedido con folio + clave, ve el avance en vivo y descarga su nota en PNG.
 - **Empleado:** crea notas desde el catálogo (kilos con decimales), mueve etapas, registra pagos y avisa por WhatsApp.

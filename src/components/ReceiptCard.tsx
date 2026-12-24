@@ -76,7 +76,8 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
         <div className="receipt-foot">
           <strong className={xmas ? 'xmas' : undefined}>{receiptThanks()}</strong>
           <div>{settings.address}</div>
-          <div>{[settings.hours, settings.whatsapp && `WhatsApp ${formatPhone(settings.whatsapp)}`].filter(Boolean).join(' · ')}</div>
+          <div>{settings.hours}</div>
+          {settings.whatsapp && <div>WhatsApp {formatPhone(settings.whatsapp)}</div>}
           <small>Este documento no es un comprobante fiscal.</small>
         </div>
       </div>
