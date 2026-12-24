@@ -70,6 +70,14 @@ jobs:
           echo "VITE_SUPABASE_URL=$url" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_ANON_KEY=$key" >> "$GITHUB_ENV"
       - run: npx playwright test
+      # La última prueba deja una foto guardada: el respaldo debe poder bajarla.
+      - name: Respaldo de fotos
+        run: |
+          DB_URL=$(grep -E '^DB_URL=' .supa.env | cut -d= -f2- | tr -d '"')
+          export DB_URL SUPABASE_URL="$VITE_SUPABASE_URL" SUPABASE_KEY="$VITE_SUPABASE_ANON_KEY"
+          bash scripts/respaldar-fotos.sh "$RUNNER_TEMP/fotos" 7 | tee "$RUNNER_TEMP/salida"
+          grep -q 'Fotos respaldadas: [1-9]' "$RUNNER_TEMP/salida"
+          test "$(psql "$DB_URL" -At -c 'select count(*) from private.backup_tokens')" = 0
       - if: failure()
         run: npx supabase logs --help >/dev/null 2>&1; docker ps --format '{{.Names}}' | grep -i edge | xargs -r docker logs --tail 80
       - if: failure()

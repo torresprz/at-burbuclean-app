@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(19);
+select plan(23);
 
 insert into private.staff_members (id, display_name, role) values
   ('00000000-0000-0000-0000-0000000000f1', 'Empleado fotos', 'employee'),
@@ -44,6 +44,21 @@ select throws_ok($$ select * from public.expired_photo_paths() $$, '42501', null
 set local request.jwt.claims = '{"role": "authenticated"}';
 select is((select count(*)::int from storage.objects where bucket_id = 'order-photos'), 0, 'sin sesión del personal no se ven los archivos');
 select is((select count(*)::int from public.order_photos), 0, 'ni los registros');
+
+-- Respaldo: sin sesión, solo con la clave temporal vigente
+reset role;
+insert into private.backup_tokens values
+  (encode(sha256('vigente'), 'hex'), now() + interval '5 minutes'), (encode(sha256('vencida'), 'hex'), now() - interval '1 minute');
+set local role anon;
+set local request.jwt.claims = '{"role": "anon"}';
+select is((select count(*)::int from storage.objects where bucket_id = 'order-photos'), 0, 'sin clave no se bajan fotos');
+set local request.headers = '{"x-backup-token": "vencida"}';
+select is((select count(*)::int from storage.objects where bucket_id = 'order-photos'), 0, 'con la clave vencida tampoco');
+set local request.headers = '{"x-backup-token": "vigente"}';
+select is((select count(*)::int from storage.objects where bucket_id = 'order-photos'), 7, 'el respaldo las lee con la clave vigente');
+select throws_ok($$ select * from private.backup_tokens $$, '42501', null, 'las claves no se pueden consultar');
+set local request.headers = '{}';
+set local role authenticated;
 
 set local request.jwt.claims = '{"role": "authenticated", "session_id": "20000000-0000-0000-0000-0000000000f2"}';
 select lives_ok($$ select public.delete_order_photo((select id from public.order_photos where path = pg_temp.ruta(6))) $$, 'el administrador elimina una');

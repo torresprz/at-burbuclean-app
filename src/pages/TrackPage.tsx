@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Shell } from '../app/Shell';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
@@ -133,6 +133,7 @@ export function TrackPage() {
         </div>
       )}
       {body}
+      <Link to="/privacidad" className="legal-link">Aviso de privacidad</Link>
     </Shell>
   );
 }

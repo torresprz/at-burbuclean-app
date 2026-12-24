@@ -25,6 +25,9 @@ export const NEXT_ACTION: Record<OrderStatus, string> = {
   entregado: 'Marcar como entregada',
 };
 
+/** Versión corta, para la tarjeta de la orden. */
+export const NEXT_SHORT: Record<OrderStatus, string> = { recibido: 'Recibida', en_proceso: 'Iniciar', listo: 'Terminar', entregado: 'Entregar' };
+
 export const STAGE_DESC: Record<OrderStatus, string> = {
   recibido: 'Tus prendas fueron registradas y etiquetadas en sucursal.',
   en_proceso: 'Estamos lavando, planchando y doblando tu ropa.',
