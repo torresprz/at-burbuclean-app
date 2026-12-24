@@ -498,7 +498,7 @@ export function useOrderPayments(orderId: string | null) {
   });
 }
 
-function usePaymentMutation<T>(fn: (v: T) => Promise<void>) {
+function usePaymentMutation<T, R = void>(fn: (v: T) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
@@ -515,6 +515,19 @@ export const useAddPayment = () =>
   usePaymentMutation(async ({ orderId, amount, method }: { orderId: string; amount: number; method: PaymentMethod }) => {
     const { error } = await supabase.rpc('add_order_payment', { p_order_id: orderId, p_amount: amount, p_method: method });
     if (error) throw error;
+  });
+
+const discountedSchema = z.object({
+  discount_pct: z.number(), discount_amount: z.number(), total: z.number(), advance_paid: z.number(),
+  payment_status: z.enum(['pendiente', 'anticipo', 'pagado']),
+});
+
+/** Pone, cambia o quita (0) el descuento de una orden ya creada; devuelve sus importes nuevos. */
+export const useSetDiscount = () =>
+  usePaymentMutation(async ({ orderId, type, value }: { orderId: string; type: DiscountType; value: number }) => {
+    const { data, error } = await supabase.rpc('set_order_discount', { p_order_id: orderId, p_type: type, p_value: value });
+    if (error) throw error;
+    return discountedSchema.parse(data);
   });
 
 export const useVoidPayment = () =>

@@ -758,6 +758,10 @@ export type Database = {
         Returns: undefined
       }
       track_order: { Args: { p_code: string; p_folio: number }; Returns: Json }
+      set_order_discount: {
+        Args: { p_order_id: string; p_type: string; p_value: number }
+        Returns: Json
+      }
       void_cash_movement: { Args: { p_id: string }; Returns: undefined }
       void_order_payment: { Args: { p_payment_id: string }; Returns: undefined }
     }
