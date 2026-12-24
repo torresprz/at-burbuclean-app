@@ -3,6 +3,7 @@ import { useCustomers } from '../data/api';
 import type { Customer } from '../lib/domain';
 import { fmtRelative, initials } from '../lib/format';
 import { formatPhone, isValidPhone, normalizePhone } from '../lib/phone';
+import { tidyName } from '../lib/names';
 import { foldText, searchCustomers } from '../lib/search';
 import { saveContacts } from '../lib/vcard';
 import { Icon } from './icons';
@@ -250,7 +251,7 @@ function NewCustomerForm({ initialName, customers, onClose, onPick, onCreate }: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (owner) return onPick(owner);
-    if (name.trim() && phoneOk) onCreate(name.trim(), digits);
+    if (name.trim() && phoneOk) onCreate(tidyName(name), digits);
   };
 
   return (
@@ -258,7 +259,7 @@ function NewCustomerForm({ initialName, customers, onClose, onPick, onCreate }: 
       <SheetHeader title="Nuevo cliente" subtitle="Se guardará al crear la orden" onClose={onClose} />
       <div className="field">
         <label className="label" htmlFor="nc-name">Nombre</label>
-        <input id="nc-name" className="input" maxLength={120} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!initialName} />
+        <input id="nc-name" className="input" maxLength={120} autoComplete="off" autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!initialName} />
       </div>
       <div className="field">
         <label className="label" htmlFor="nc-phone">Teléfono (WhatsApp)</label>
