@@ -3,7 +3,7 @@
 import { SERVICE_TYPE_LABEL, orderBalance, receiptLines, receiptTerms, type PublicSettings, type ReceiptOrder } from './domain';
 import { fmtDelivery, fmtItemDetail, fmtLongDay, fmtMoney, fmtPhone } from './format';
 import { HEADER_H, HEADER_W, receiptHeader } from './receiptHeader';
-import { isChristmas } from './season';
+import { isChristmas, receiptThanks } from './season';
 
 export interface PngAsset {
   dataUrl: string;
@@ -191,7 +191,7 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
 
     const mid = W / 2;
     y += 26;
-    text(xmas ? '¡Felices fiestas! Gracias por tu preferencia.' : 'Gracias por tu preferencia.', mid, y, '700 14px', xmas ? '#C81E1E' : BLUE, 'center');
+    text(receiptThanks(), mid, y, '700 14px', xmas ? '#C81E1E' : BLUE, 'center');
     y += 20;
     y += para(s.address, mid, y, '400 11.5px', MUTED, 16, iw, 'center');
     y += para([s.hours, s.whatsapp && `WhatsApp ${fmtPhone(s.whatsapp)}`].filter(Boolean).join(' · '), mid, y, '400 11.5px', MUTED, 16, iw, 'center');

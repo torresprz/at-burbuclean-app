@@ -2,7 +2,7 @@ import { SERVICE_TYPE_LABEL, receiptLines, receiptTerms, type PublicSettings, ty
 import { fmtDelivery, fmtItemDetail, fmtLongDay, fmtMoney } from '../lib/format';
 import { formatPhone } from '../lib/phone';
 import { receiptHeader } from '../lib/receiptHeader';
-import { isChristmas } from '../lib/season';
+import { isChristmas, receiptThanks } from '../lib/season';
 
 /** La nota en pantalla. Mismo diseño que la imagen de src/lib/receiptPng.ts: si cambia una, cambia la otra. */
 export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptOrder; settings: PublicSettings; showInternal: boolean }) {
@@ -74,7 +74,7 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           {receiptTerms(order.service_type).map((t) => <p key={t.title}><strong>{t.title}</strong>{t.text}</p>)}
         </div>
         <div className="receipt-foot">
-          <strong className={xmas ? 'xmas' : undefined}>{xmas ? '¡Felices fiestas! ' : ''}Gracias por tu preferencia.</strong>
+          <strong className={xmas ? 'xmas' : undefined}>{receiptThanks()}</strong>
           <div>{settings.address}</div>
           <div>{[settings.hours, settings.whatsapp && `WhatsApp ${formatPhone(settings.whatsapp)}`].filter(Boolean).join(' · ')}</div>
           <small>Este documento no es un comprobante fiscal.</small>
