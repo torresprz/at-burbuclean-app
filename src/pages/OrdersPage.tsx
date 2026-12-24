@@ -125,7 +125,7 @@ export function OrdersPage() {
                   </div>
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div className="mono" style={{ fontSize: 15.5, fontWeight: 800 }}>{fmtMoney(o.total)}</div>
+                  <div className="mono" style={{ fontSize: 15.5, fontWeight: 700 }}>{fmtMoney(o.total)}</div>
                   <button type="button" className={`pill pill-${o.payment_status}`} style={{ marginTop: 4 }} onClick={() => setPayment(o)}>
                     {o.payment_status === 'anticipo' ? `Anticipo · Saldo ${fmtMoney(bal)}` : PAYMENT_SHORT[o.payment_status]}
                   </button>

@@ -203,7 +203,7 @@ function Stat({ label, value, color }: { label: string; value: number; color?: s
   return (
     <div className="card" style={{ padding: 12, boxShadow: 'none' }}>
       <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 600 }}>{label}</div>
-      <div className="mono" style={{ fontSize: 22, fontWeight: 800, color }}>{value}</div>
+      <div className="mono" style={{ fontSize: 22, fontWeight: 700, color }}>{value}</div>
     </div>
   );
 }

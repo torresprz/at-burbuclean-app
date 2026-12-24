@@ -29,7 +29,6 @@ export const qk = {
   services: ['services'] as const,
   orders: ['orders'] as const,
   audit: ['audit'] as const,
-  clientErrors: ['client-errors'] as const,
   staff: ['staff-overview'] as const,
   customers: ['customers'] as const,
   payments: (orderId: string) => ['payments', orderId] as const,
@@ -229,23 +228,6 @@ export function useAudit(enabled: boolean) {
       const { data, error } = await supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(50);
       if (error) throw error;
       return data as AuditEntry[];
-    },
-  });
-}
-
-export interface ClientError { id: number; at: string; actor_name: string; message: string; url: string; version: string }
-
-/** Errores de la app de los últimos 7 días (solo el administrador). */
-export function useClientErrors(enabled: boolean) {
-  return useQuery({
-    queryKey: qk.clientErrors,
-    enabled,
-    queryFn: async (): Promise<ClientError[]> => {
-      const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-      const { data, error } = await supabase.from('client_errors')
-        .select('id, at, actor_name, message, url, version').gte('at', since).order('at', { ascending: false }).limit(30);
-      if (error) throw error;
-      return data;
     },
   });
 }
@@ -591,17 +573,6 @@ export function useDeleteService() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('services').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.services }),
-  });
-}
-
-export function useRestoreCatalog() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('restore_default_catalog');
       if (error) throw error;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: qk.services }),

@@ -114,10 +114,10 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
       const r = Math.min(50 / logo.width, 46 / logo.height);
       ctx.drawImage(logo, ix + 24 - (logo.width * r) / 2, y + 60 - (logo.height * r) / 2, logo.width * r, logo.height * r);
     }
-    text(s.short_name || 'BurbuClean', pad + 92, y + 61, '800 21px', '#FFFFFF', 'left', 170);
+    text(s.short_name || 'BurbuClean', pad + 92, y + 61, '700 21px', '#FFFFFF', 'left', 170);
     text('Lavandería & Planchaduría', pad + 92, y + 78, '600 11px', '#D6E8FB');
     text('Orden', right, y + 46, '600 11px', '#D6E8FB', 'right');
-    text(`#${order.folio}`, right, y + 69, '800 22px', '#FFFFFF', 'right', 100);
+    text(`#${order.folio}`, right, y + 69, '700 22px', '#FFFFFF', 'right', 100);
     y += HEADER_H + 18;
 
     text('Cliente', ix, y, '600 11px', MUTED);
@@ -160,8 +160,8 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
       y += 21;
     }
     y += 14;
-    text('Total', ix, y, '800 17px', INK);
-    text(fmtMoney(order.total), right, y, '800 25px', BLUE, 'right');
+    text('Total', ix, y, '700 17px', INK);
+    text(fmtMoney(order.total), right, y, '700 25px', BLUE, 'right');
     y += 26;
     for (const l of after) {
       const color = l.tone ? TONE[l.tone] : GRAY;
