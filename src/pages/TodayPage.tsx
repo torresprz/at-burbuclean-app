@@ -81,7 +81,7 @@ function TodayCard({ order: o, late }: { order: Order; late: boolean }) {
   };
 
   return (
-    <article className={'card stack-sm' + (late ? ' today-card-late' : '')}>
+    <article className={'card glass-card stack-sm' + (late ? ' today-card-late' : '')}>
       <div className="row-between" style={{ alignItems: 'flex-start' }}>
         <div style={{ minWidth: 0 }}>
           <div className="row-wrap">
@@ -125,7 +125,7 @@ function ReadyCard({ order: o, onCharge }: { order: Order; onCharge: () => void 
   );
 
   return (
-    <article className="card stack-sm">
+    <article className="card glass-card stack-sm">
       <div className="row-between" style={{ alignItems: 'flex-start' }}>
         <div style={{ minWidth: 0 }}>
           <div className="row-wrap">
