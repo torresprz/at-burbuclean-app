@@ -24,8 +24,8 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
     <div className="app-shell">
       <Snow />
       {showBar && (
-        <header className="top-bar glass">
-          <div className="brand-lockup">
+        <header className={'top-bar ' + (userName ? 'split' : 'glass')}>
+          <div className={'brand-lockup' + (userName ? ' glass' : '')}>
             {/* Con sesión, la mascota (Mi cuenta) va junto al saludo en lugar del logo. */}
             {userName ? account : <Logo size={30} />}
             <div className="brand-text">
@@ -42,7 +42,7 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
               )}
             </div>
           </div>
-          <div className="top-bar-end">
+          <div className={'top-bar-end' + (userName ? ' glass' : '')}>
             {userName && <TodayLabel />}
             {onSwitchRole && (
               <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">

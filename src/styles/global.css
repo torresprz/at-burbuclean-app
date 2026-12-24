@@ -1611,22 +1611,47 @@ html:not([data-theme='dark']) .bottom-nav .nav-btn, html:not([data-theme='dark']
 
 .seg-tight .seg-btn { font-size: 14px; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 
-/* ---------- Encabezado como píldora flotante (mismo vidrio que el menú inferior) ---------- */
-.top-bar.glass {
+/* ---------- Encabezado flotante (mismo vidrio que el menú inferior) ---------- */
+.top-bar.glass, .top-bar.split {
   top: calc(8px + env(safe-area-inset-top, 0px));
   width: calc(100% - 28px);
   max-width: 452px;
   margin: calc(8px + env(safe-area-inset-top, 0px)) auto 0;
+}
+.top-bar.glass, .top-bar.split > * {
   padding: 7px 7px 7px 12px;
   border-radius: 999px;
   background: linear-gradient(150deg, var(--glass-tint-strong), var(--glass-tint));
   border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-shadow), var(--glass-inner);
 }
-.top-bar.glass .today-label { padding-right: 2px; }
+
+/* Personal: dos píldoras en la misma línea, nombre a la izquierda y fecha a la derecha.
+   Al bajar se hacen más bajas, a la vez que se encoge el menú. El margen inferior crece
+   lo mismo que ellas se reducen, para que el contenido no brinque. */
+:root { --top-pill-full: 54px; --top-pill-h: var(--top-pill-full); }
+html[data-nav='compact'] { --top-pill-h: 38px; }
+.top-bar.split {
+  height: var(--top-pill-h); padding: 0; margin-bottom: calc(var(--top-pill-full) - var(--top-pill-h));
+  background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
+}
+.top-bar.split > * { height: 100%; padding: 4px 16px; pointer-events: auto; }
+.top-bar.split > .brand-lockup { flex: 0 1 auto; padding-left: 7px; }
+.top-bar.split .greet-sub { display: block; max-height: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-nav='compact'] .top-bar.split > * { padding: 4px 14px; }
+html[data-nav='compact'] .top-bar.split > .brand-lockup { padding-left: 5px; }
+html[data-nav='compact'] .top-bar.split .greet-sub { max-height: 0; opacity: 0; }
+html[data-nav='compact'] .top-bar.split .greet-name { font-size: 15px; }
+html[data-nav='compact'] .top-bar.split .avatar-btn { width: 28px; height: 28px; }
+.top-bar.split, .top-bar.split > *, .filter-bar { transition: height 0.25s ease, margin 0.25s ease, padding 0.25s ease, top 0.25s ease; }
+.top-bar.split .greet-sub { transition: max-height 0.25s ease, opacity 0.15s ease; }
+.top-bar.split .greet-name { transition: font-size 0.25s ease; }
+.top-bar.split .avatar-btn { transition: width 0.25s ease, height 0.25s ease; }
+@media (prefers-reduced-transparency: reduce) {
+  .top-bar.split > * { background: var(--surface); }
+}
 
 /* ---------- Buscador + filtros de Órdenes: se quedan pegados bajo el encabezado ---------- */
-:root { --top-pill-h: 51px; }
 .filter-bar {
   position: sticky;
   top: calc(16px + var(--top-pill-h) + env(safe-area-inset-top, 0px));
