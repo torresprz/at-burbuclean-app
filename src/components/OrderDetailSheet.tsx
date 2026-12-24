@@ -8,6 +8,7 @@ import { generateReceiptPng, type PngAsset } from '../lib/receiptPng';
 import { sendNote } from '../lib/sendNote';
 import { trackUrl } from '../lib/whatsapp';
 import { Icon } from './icons';
+import { OrderPhotos } from './OrderPhotos';
 import { ReceiptCard } from './ReceiptCard';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
@@ -56,7 +57,10 @@ export function OrderDetailSheet({ order, settings, newlySaved, onClose, onOpenP
       {order && (
         <div className="stack-sm">
           <SheetHeader title={newlySaved ? 'Orden creada' : `Orden #${order.folio}`} onClose={onClose} />
+          {/* Con fotos van arriba, para verlas al abrir; sin ellas, abajo solo queda el botón. */}
+          {!!order.photo_count && <OrderPhotos orderId={order.id} />}
           <ReceiptCard order={order} settings={settings} showInternal />
+          {!order.photo_count && <OrderPhotos orderId={order.id} />}
           {order.created_by_name && (
             <div className="subtext" style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
               <Icon.user /> Atendió: <strong style={{ color: 'var(--text-2)' }}>{order.created_by_name}</strong>

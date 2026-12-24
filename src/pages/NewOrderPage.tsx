@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DiscountField } from '../components/DiscountField';
+import { PhotoButton } from '../components/OrderPhotos';
+import { MAX_PHOTOS, useAddPhotos } from '../data/photos';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { isValidPhone, normalizePhone } from '../lib/phone';
 import { tidyName } from '../lib/names';
@@ -106,6 +108,11 @@ export function NewOrderPage() {
   // Cliente que no estaba en el directorio: se ofrece guardarlo en Contactos antes de mandar la nota.
   const [newContact, setNewContact] = useState<{ name: string; phone: string } | null>(null);
 
+  // Se suben al guardar la orden; mientras tanto viven solo en esta pantalla.
+  const [photos, setPhotos] = useState<{ blob: Blob; url: string }[]>([]);
+  const addPhotos = useAddPhotos();
+  const clearPhotos = () => { photos.forEach((p) => URL.revokeObjectURL(p.url)); setPhotos([]); };
+
   const [savedId, setSavedId] = useState<string | null>(null);
   const savedOrder = savedId ? orders?.find((o) => o.id === savedId) ?? null : null;
 
@@ -181,6 +188,12 @@ export function NewOrderPage() {
           setSavedId(res.id);
           setNewContact(isNew ? { name: tidyName(d.customerName), phone } : null);
           toast(`Orden #${res.folio} creada`);
+          if (photos.length) {
+            addPhotos.mutate({ orderId: res.id, photos: photos.map((p) => p.blob) }, {
+              onError: () => toast(`La orden #${res.folio} se guardó, pero faltaron fotos. Agrégalas desde «Ver detalle».`, true),
+            });
+            clearPhotos();
+          }
         },
         onError: (err) => toast(errorMessage(err, 'No se pudo crear la orden'), true),
       },
@@ -192,7 +205,7 @@ export function NewOrderPage() {
       <PageHeader
         title="Nueva orden"
         action={
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDraft(blankDraft()); toast('Orden reiniciada'); }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDraft(blankDraft()); clearPhotos(); toast('Orden reiniciada'); }}>
             <Icon.refresh /> <span>Reiniciar</span>
           </button>
         }
@@ -344,6 +357,24 @@ export function NewOrderPage() {
         <div className="field">
           <label className="label" htmlFor="dn-inotes">Comentarios internos</label>
           <input id="dn-inotes" type="text" className="input" maxLength={500} value={d.internalNotes} onChange={(e) => set('internalNotes', e.target.value)} placeholder="Solo los ve el personal" />
+        </div>
+
+        <div className="field">
+          <div className="row-between">
+            <span className="label">Fotos (opcional)</span>
+            <PhotoButton room={MAX_PHOTOS - photos.length} onPhotos={(list) => setPhotos((p) => [...p, ...list.map((blob) => ({ blob, url: URL.createObjectURL(blob) }))].slice(0, MAX_PHOTOS))} />
+          </div>
+          {photos.length > 0 ? (
+            <div className="photo-grid">
+              {photos.map((p, n) => (
+                <div key={p.url} className="photo-thumb">
+                  <img src={p.url} alt={`Foto ${n + 1}`} />
+                  <button type="button" className="photo-remove" aria-label={`Quitar foto ${n + 1}`}
+                    onClick={() => { URL.revokeObjectURL(p.url); setPhotos((list) => list.filter((x) => x.url !== p.url)); }}>×</button>
+                </div>
+              ))}
+            </div>
+          ) : <span className="field-help">Manchas, daños o detalles por recordar. Solo las ve el personal.</span>}
         </div>
 
         <SlideToConfirm variant="ios" label="Desliza para crear la orden" busyLabel="Creando…" busy={createOrder.isPending} disabled={!d.items.length} onConfirm={save} />

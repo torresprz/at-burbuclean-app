@@ -152,6 +152,8 @@ export interface Order extends ReceiptOrder {
   created_at: string;
   updated_at: string;
   events: Partial<Record<OrderStatus, string>>;
+  /** Cuántas fotos tiene (solo las ve el personal). */
+  photo_count?: number;
 }
 
 export interface TrackedOrder extends ReceiptOrder {
