@@ -4,6 +4,7 @@ import type { Customer } from '../lib/domain';
 import { fmtRelative, initials } from '../lib/format';
 import { formatPhone, isValidPhone, normalizePhone } from '../lib/phone';
 import { foldText, searchCustomers } from '../lib/search';
+import { saveContacts } from '../lib/vcard';
 import { Icon } from './icons';
 import { Sheet, SheetHeader } from './Sheet';
 
@@ -272,6 +273,12 @@ function NewCustomerForm({ initialName, customers, onClose, onPick, onCreate }: 
       <button type="submit" className="btn btn-primary btn-full" disabled={!owner && (!name.trim() || !phoneOk)}>
         {owner ? `Usar a ${owner.name}` : 'Agregar cliente'}
       </button>
+      {!owner && name.trim() && phoneOk && (
+        <button type="button" className="btn btn-outline btn-sm btn-full"
+          onClick={() => void saveContacts([{ name: name.trim(), phone: digits }], `${name.trim()}.vcf`)}>
+          <Icon.userPlus /> <span>Guardar en contactos</span>
+        </button>
+      )}
     </form>
   );
 }
