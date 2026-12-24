@@ -127,7 +127,7 @@ export function AccessAdmin() {
           <div key={m.id} style={{ paddingTop: 10, borderTop: '1px solid var(--border)', opacity: m.active ? 1 : 0.55 }}>
             <div className="row-between" style={{ gap: 8 }}>
               <div className="row-wrap" style={{ gap: 10, minWidth: 0 }}>
-                <div className="role-icon" style={{ width: 38, height: 38, background: 'var(--brand-ice)', color: 'var(--brand-blue)', fontWeight: 800 }}>{initials(m.display_name)}</div>
+                <div className="role-icon" style={{ width: 38, height: 38, background: 'var(--brand-ice)', color: 'var(--brand-blue)', fontWeight: 700 }}>{initials(m.display_name)}</div>
                 <div style={{ minWidth: 0 }}>
                   <div className="row-wrap" style={{ gap: 6 }}>
                     <strong style={{ fontSize: 14 }}>{m.display_name}</strong>
@@ -210,7 +210,7 @@ function Step({ n, title, desc, done, children }: { n: number; title: string; de
     <div className="row-between" style={{ gap: 10, padding: '8px 0', borderTop: '1px solid var(--divider)', alignItems: 'flex-start' }}>
       <div className="row-wrap" style={{ gap: 10, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         <span className="mono" style={{
-          width: 24, height: 24, borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800,
+          width: 24, height: 24, borderRadius: 999, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700,
           background: done ? 'var(--ok-bg)' : 'var(--bg)', color: done ? 'var(--ok)' : 'var(--text-2)', border: '1px solid var(--border)',
         }}>{done ? '✓' : n}</span>
         <div>
@@ -247,7 +247,7 @@ function EnrollmentSheet({ enrollment, isMe, onClose }: { enrollment: Enrollment
       <SheetHeader title={`Vincular dispositivo de ${enrollment?.member.display_name ?? ''}`} subtitle="Escanea el código con la cámara del iPhone" onClose={onClose} />
       <div className="stack-sm" style={{ alignItems: 'center', textAlign: 'center' }}>
         <div className="qr-frame">{qr ? <img src={qr} alt="Código QR de vinculación" /> : <div className="skeleton" style={{ width: 220, height: 220 }} />}</div>
-        <div className={'mono'} style={{ fontWeight: 800, color: left ? 'var(--brand-blue)' : 'var(--danger, #DC2626)' }}>
+        <div className={'mono'} style={{ fontWeight: 700, color: left ? 'var(--brand-blue)' : 'var(--danger, #DC2626)' }}>
           {left ? `Vence en ${mmss}` : 'Venció. Genera uno nuevo.'}
         </div>
         <ol className="subtext" style={{ textAlign: 'left', fontSize: 12.5, paddingLeft: 18, margin: 0 }}>

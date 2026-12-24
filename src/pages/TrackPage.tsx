@@ -92,7 +92,7 @@ export function TrackPage() {
           <div className="card" style={{ borderColor: 'var(--brand-ice-border)' }}>
             <div className="row-between" style={{ marginBottom: 6 }}>
               <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--brand-blue)', textTransform: 'uppercase' }}>Pago por transferencia</span>
-              <span className="mono" style={{ fontSize: 13, fontWeight: 800 }}>Saldo: {fmtMoney(bal)}</span>
+              <span className="mono" style={{ fontSize: 13, fontWeight: 700 }}>Saldo: {fmtMoney(bal)}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-2)', marginBottom: 8 }}>{[s.bank_name, s.bank_holder].filter(Boolean).join(' · ')}</div>
             <div className="row-between" style={{ padding: '8px 10px', borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)' }}>

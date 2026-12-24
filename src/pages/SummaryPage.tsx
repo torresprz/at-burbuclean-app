@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { QUICK_PERIODS, periodLabel, periodRange, type Period } from '../lib/period';
 import { Sheet, SheetHeader } from '../components/Sheet';
-import { fetchCashCuts, fetchOrdersForExport, fetchPaymentsForExport, useAudit, useCashCuts, useClientErrors, usePaymentsInRange, useSalesSummary, type CashCut, type PaymentRow } from '../data/api';
+import { fetchCashCuts, fetchOrdersForExport, fetchPaymentsForExport, useAudit, useCashCuts, usePaymentsInRange, useSalesSummary, type CashCut, type PaymentRow } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, ROLE_LABEL, SERVICE_TYPE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL } from '../lib/domain';
 import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
@@ -15,7 +15,7 @@ function Kpi({ label, value, color }: { label: string; value: string; color?: st
   return (
     <div className="card">
       <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>{label}</div>
-      <div className="mono" style={{ fontSize: 19, fontWeight: 800, color, marginTop: 4 }}>{value}</div>
+      <div className="mono" style={{ fontSize: 19, fontWeight: 700, color, marginTop: 4 }}>{value}</div>
     </div>
   );
 }
@@ -28,7 +28,6 @@ export function SummaryPage() {
   const { from, to, fromDate, toDate } = range;
   const { data: sum, isLoading, error } = useSalesSummary(from, to);
   const { data: audit = [] } = useAudit(true);
-  const { data: appErrors = [] } = useClientErrors(true);
   const { data: cuts = [] } = useCashCuts(fromDate, toDate);
 
   const counts = STAGES.map((st) => sum?.stages[st] ?? 0);
@@ -92,25 +91,6 @@ export function SummaryPage() {
       <PaymentsList from={from} to={to} />
       <CashCuts cuts={cuts} />
       <ExportCard period={period} range={{ ...range, custom }} />
-
-      {appErrors.length > 0 && (
-        <div className="card stack-sm">
-          <div className="section-title today-late"><span>Errores de la app</span><span>{appErrors.length} en los últimos 7 días</span></div>
-          <div className="stack-xs">
-            {appErrors.map((e) => (
-              <div key={e.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', fontSize: 12 }}>
-                <div className="row-between" style={{ gap: 8 }}>
-                  <strong style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{e.message}</strong>
-                  <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', flexShrink: 0 }}>{fmtTimestamp(e.at)}</span>
-                </div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 11.5, marginTop: 2 }}>
-                  {e.actor_name || '—'} · {e.url || '—'} · v{e.version || '?'}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className="card stack-sm">
         <div className="section-title"><span>Actividad reciente</span><span>{audit.length} eventos</span></div>
@@ -274,7 +254,7 @@ function PaymentsList({ from, to }: { from: string | null; to: string | null }) 
                   {fmtTimestamp(p.received_at)} · {p.method ? PAYMENT_METHOD_LABEL[p.method] : 'Sin especificar'}{p.received_by_name ? ` · ${p.received_by_name}` : ''}{voided ? ' · Anulado' : ''}
                 </div>
               </div>
-              <span className="mono" style={{ fontWeight: 800, flexShrink: 0, textDecoration: voided ? 'line-through' : undefined }}>{fmtMoney(Number(p.amount))}</span>
+              <span className="mono" style={{ fontWeight: 700, flexShrink: 0, textDecoration: voided ? 'line-through' : undefined }}>{fmtMoney(Number(p.amount))}</span>
             </div>
           );
         })}

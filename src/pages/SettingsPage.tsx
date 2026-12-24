@@ -10,7 +10,6 @@ import { Sheet, SheetHeader } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import {
   useDeleteService,
-  useRestoreCatalog,
   useSaveService,
   useSaveSettings,
   useServices,
@@ -41,7 +40,7 @@ export function SettingsPage() {
           <button key={k} type="button" role="tab" aria-selected={current === k} className={'seg-btn' + (current === k ? ' active' : '')} onClick={() => setSub(k)}>{label}</button>
         ))}
       </div>
-      {current === 'catalog' && <CatalogAdmin canRestore={isOwner} />}
+      {current === 'catalog' && <CatalogAdmin />}
       {current === 'customers' && <CustomersAdmin />}
       {current === 'business' && <BusinessAdmin />}
       {current === 'access' && <AccessAdmin />}
@@ -52,15 +51,13 @@ export function SettingsPage() {
 // ---------------------------------------------------------------------------
 // Catálogo
 // ---------------------------------------------------------------------------
-function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
+function CatalogAdmin() {
   const toast = useToast();
   const { data: services = [] } = useServices();
   const del = useDeleteService();
-  const restore = useRestoreCatalog();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Service | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<Service | null>(null);
-  const [confirmRestore, setConfirmRestore] = useState(false);
 
   const q = search.trim().toLowerCase();
   const rows = services.filter((c) => !q || c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
@@ -70,7 +67,6 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
       <div className="row-between">
         <strong style={{ fontSize: 14.5 }}>Catálogo ({services.length})</strong>
         <div className="row-wrap">
-          {canRestore && <button type="button" className="btn btn-outline btn-xs" onClick={() => setConfirmRestore(true)}>Restaurar</button>}
           <button type="button" className="btn btn-primary btn-xs" onClick={() => setEditing('new')}><Icon.plus /> Agregar</button>
         </div>
       </div>
@@ -85,7 +81,7 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-              <span className="mono" style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--brand-blue)', marginRight: 4 }}>{fmtMoney(c.price)}</span>
+              <span className="mono" style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--brand-blue)', marginRight: 4 }}>{fmtMoney(c.price)}</span>
               <button type="button" className="btn-icon" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)}><Icon.edit /></button>
               <button type="button" className="btn-icon danger" aria-label={`Eliminar ${c.name}`} onClick={() => setToDelete(c)}><Icon.trash /></button>
             </div>
@@ -106,19 +102,6 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
         })}
       >
         Se quitará <strong>{toDelete?.name}</strong> del catálogo. Las órdenes existentes no cambian.
-      </ConfirmSheet>
-      <ConfirmSheet
-        open={confirmRestore}
-        title="¿Restaurar catálogo original?"
-        confirmLabel="Restaurar"
-        busy={restore.isPending}
-        onClose={() => setConfirmRestore(false)}
-        onConfirm={() => restore.mutate(undefined, {
-          onSuccess: () => { toast('Catálogo original de 59 servicios restaurado'); setConfirmRestore(false); },
-          onError: (e) => toast(errorMessage(e), true),
-        })}
-      >
-        Se reemplazarán todos los servicios por los 59 originales. Las órdenes existentes no cambian.
       </ConfirmSheet>
     </div>
   );
@@ -223,7 +206,7 @@ async function resizeLogo(file: File): Promise<string> {
 function BusinessAdmin() {
   const { data: settings } = useSettings();
   if (!settings) return <div className="card"><div className="skeleton" style={{ height: 240 }} /></div>;
-  return <BusinessForm key={settings.next_folio + settings.business_name} settings={settings} />;
+  return <BusinessForm key={settings.business_name} settings={settings} />;
 }
 
 function BusinessForm({ settings }: { settings: Settings }) {
@@ -233,7 +216,6 @@ function BusinessForm({ settings }: { settings: Settings }) {
     business_name: settings.business_name,
     address: settings.address,
     whatsapp: settings.whatsapp,
-    next_folio: String(settings.next_folio),
     hours: settings.hours,
     catalog_url: settings.catalog_url,
     bank_name: settings.bank_name,
@@ -262,7 +244,6 @@ function BusinessForm({ settings }: { settings: Settings }) {
     const clabe = f.bank_clabe.replace(/\D/g, '');
     if (clabe && clabe.length !== 18) return toast('La CLABE debe tener 18 dígitos', true);
     const businessName = f.business_name.trim() || 'BurbuClean Lavandería & Planchaduría';
-    const nextFolio = parseInt(f.next_folio, 10);
     save.mutate(
       {
         business_name: businessName,
@@ -274,7 +255,6 @@ function BusinessForm({ settings }: { settings: Settings }) {
         bank_name: f.bank_name.trim(),
         bank_holder: f.bank_holder.trim(),
         bank_clabe: clabe,
-        ...(Number.isInteger(nextFolio) && nextFolio > 0 && nextFolio !== settings.next_folio ? { next_folio: nextFolio } : {}),
       },
       {
         onSuccess: () => toast('Datos del negocio guardados'),
@@ -295,8 +275,8 @@ function BusinessForm({ settings }: { settings: Settings }) {
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onLogo} />
             </label>
             {settings.logo_data_url && (
-              <button type="button" className="btn btn-outline btn-xs" onClick={() => save.mutate({ logo_data_url: '' }, { onSuccess: () => toast('Logotipo original restaurado') })}>
-                Restaurar isotipo SVG
+              <button type="button" className="btn btn-outline btn-xs" onClick={() => save.mutate({ logo_data_url: '' }, { onSuccess: () => toast('Logotipo quitado') })}>
+                Quitar logotipo
               </button>
             )}
           </div>
@@ -313,15 +293,9 @@ function BusinessForm({ settings }: { settings: Settings }) {
           <label className="label" htmlFor="sb-addr">Dirección</label>
           <input id="sb-addr" className="input" maxLength={240} value={f.address} onChange={set('address')} />
         </div>
-        <div className="grid-2">
-          <div className="field">
-            <label className="label" htmlFor="sb-wa">WhatsApp</label>
-            <input id="sb-wa" inputMode="numeric" className="input mono" value={f.whatsapp} onChange={set('whatsapp')} />
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="sb-folio">Próximo folio</label>
-            <input id="sb-folio" type="number" min="1" className="input mono" value={f.next_folio} onChange={set('next_folio')} />
-          </div>
+        <div className="field">
+          <label className="label" htmlFor="sb-wa">WhatsApp</label>
+          <input id="sb-wa" inputMode="numeric" className="input mono" value={f.whatsapp} onChange={set('whatsapp')} />
         </div>
         <div className="field">
           <label className="label" htmlFor="sb-hours">Horario</label>
