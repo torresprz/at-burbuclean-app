@@ -308,3 +308,22 @@ export function workForToday(orders: Order[], today: string): { late: Order[]; t
     .sort((a, b) => `${a.delivery_date} ${a.delivery_time ?? '99'}`.localeCompare(`${b.delivery_date} ${b.delivery_time ?? '99'}`));
   return { late: pending.filter((o) => o.delivery_date! < today), today: pending.filter((o) => o.delivery_date === today) };
 }
+
+export interface ReceiptLine { label: string; amount: number; tone?: 'ok' | 'warn' }
+
+/**
+ * Renglones de la nota antes y después del total. El descuento no se muestra (decisión del negocio);
+ * con descuento tampoco va el subtotal, porque no cuadraría con el total.
+ */
+export function receiptLines(o: ReceiptOrder): { before: ReceiptLine[]; after: ReceiptLine[] } {
+  const balance = orderBalance(o);
+  return {
+    before: [
+      ...(o.discount_amount > 0 ? [] : [{ label: 'Subtotal', amount: o.subtotal }]),
+      ...(o.delivery_fee > 0 ? [{ label: 'Envío / Recolección', amount: o.delivery_fee }] : []),
+    ],
+    after: o.payment_status === 'pagado' ? [{ label: 'Pagado', amount: o.total, tone: 'ok' }]
+      : o.payment_status === 'anticipo' ? [{ label: 'Anticipo', amount: o.advance_paid }, { label: 'Saldo pendiente', amount: balance, tone: 'warn' }]
+        : [{ label: 'Pendiente de pago', amount: balance, tone: 'warn' }],
+  };
+}
