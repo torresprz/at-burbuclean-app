@@ -9,7 +9,7 @@ import { DiscountField } from './DiscountField';
 import { Sheet, SheetHeader } from './Sheet';
 import { useToast } from './Toast';
 
-/** Con `onDeliver`, la hoja es el paso previo a entregar: cobrar el saldo (y entregar) o entregar sin cobrar, confirmándolo. */
+/** Con `onDeliver`, la hoja es el paso previo a entregar: cobrar el saldo y entregar. Con saldo no se entrega. */
 export function PaymentSheet({ order, onClose, onDeliver }: { order: Order | null; onClose: () => void; onDeliver?: () => void }) {
   return (
     <Sheet open={!!order} onClose={onClose} label="Pagos de la orden">
@@ -32,7 +32,6 @@ function PaymentPanel({ order: initial, onClose, onDeliver }: { order: Order; on
   const [amount, setAmount] = useState(balance > 0 ? String(balance) : '');
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [confirmVoid, setConfirmVoid] = useState<string | null>(null);
-  const [confirmOwe, setConfirmOwe] = useState(false);
   const paysAll = round2(Number(amount) || 0) === balance;
 
   const submit = (e: React.FormEvent) => {
@@ -81,7 +80,6 @@ function PaymentPanel({ order: initial, onClose, onDeliver }: { order: Order; on
           const left = orderBalance({ ...order, ...next });
           setChanges(next);
           setAmount(left > 0 ? String(left) : '');
-          setConfirmOwe(false);
           setEditDiscount(false);
         }} />
       ) : (balance > 0 || order.discount_amount > 0) && (
@@ -149,13 +147,7 @@ function PaymentPanel({ order: initial, onClose, onDeliver }: { order: Order; on
           <button type="submit" className="btn btn-primary btn-full" disabled={add.isPending}>
             {add.isPending ? 'Guardando…' : `${onDeliver && paysAll ? 'Cobrar y entregar' : 'Registrar pago'}${Number(amount) > 0 ? ` · ${fmtMoney(round2(Number(amount)))}` : ''}`}
           </button>
-          {onDeliver && (confirmOwe ? (
-            <button type="button" className="btn btn-danger btn-full" onClick={() => { onDeliver(); onClose(); }}>
-              Sí, entregar con saldo de {fmtMoney(balance)}
-            </button>
-          ) : (
-            <button type="button" className="btn btn-ghost btn-full" onClick={() => setConfirmOwe(true)}>Entregar sin cobrar (fiado)</button>
-          ))}
+          {onDeliver && <p className="field-help" style={{ margin: 0, textAlign: 'center' }}>Para entregar la orden, primero cobra el saldo completo.</p>}
         </form>
       ) : (
         <>

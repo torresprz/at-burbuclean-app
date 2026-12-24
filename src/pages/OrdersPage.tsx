@@ -47,7 +47,7 @@ export function OrdersPage() {
 
   const changeStage = (o: Order, st: OrderStatus) => {
     if (o.status === st) return;
-    // No se entrega con saldo sin pasar por el cobro (ahí se puede fiar, confirmándolo).
+    // Con saldo no se entrega: primero se cobra (la base de datos también lo exige).
     if (st === 'entregado' && orderBalance(o) > 0) return setDeliverFor(o);
     applyStage(o, st);
   };
