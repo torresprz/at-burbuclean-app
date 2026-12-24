@@ -121,3 +121,20 @@ test('el empleado no puede entrar a Resumen', async ({ page }) => {
   await page.goto('/#/app/resumen');
   await expect(page).toHaveURL(/#\/app\/hoy/);
 });
+
+test('por inactividad la sesión se cierra una sola vez y con un solo aviso', async ({ page }) => {
+  await page.clock.install();
+  await loginAs(page, 'employee');
+  await page.goto('/#/app/hoy');
+  await expect(page.getByRole('navigation', { name: 'Menú principal' })).toBeVisible();
+  let closings = 0;
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/rpc/staff_end_session')) closings++; });
+
+  // Al volver a la app coinciden el temporizador y el evento de visibilidad.
+  await page.clock.fastForward('16:00');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+  await expect(page.locator('.toast').filter({ hasText: 'Sesión bloqueada por inactividad' })).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/$/);
+  expect(closings).toBe(1);
+});

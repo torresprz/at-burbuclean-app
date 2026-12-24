@@ -174,12 +174,17 @@ function BottomNav({ tabs }: { tabs: NavTab[] }) {
 const IDLE_MS = 15 * 60_000;
 
 /** Cierra la sesión tras 15 min sin uso (p. ej. el celular olvidado en el mostrador). */
-function useIdleLock(onIdle: () => void) {
+function useIdleLock(onIdle: () => Promise<void>) {
+  // Al volver a la app coinciden el temporizador y visibilitychange: solo el primero cierra la sesión.
+  const locking = useRef(false);
   useEffect(() => {
     let last = Date.now();
     const bump = () => { last = Date.now(); };
     const check = () => {
-      if (Date.now() - last > IDLE_MS) onIdle();
+      if (locking.current || Date.now() - last <= IDLE_MS) return;
+      locking.current = true;
+      // Si el cierre falla, se vuelve a intentar en la siguiente revisión.
+      onIdle().catch(() => { locking.current = false; });
     };
     const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'] as const;
     events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
