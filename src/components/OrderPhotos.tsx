@@ -16,6 +16,7 @@ export function PhotoButton({ room, busy, onPhotos }: { room: number; busy?: boo
   const pick = async (files: File[]) => {
     if (!files.length) return;
     if (files.length > room) toast(`Solo caben ${MAX_PHOTOS} fotos por orden`, true);
+    if (room <= 0) return;
     setReading(true);
     try {
       onPhotos(await Promise.all(files.slice(0, room).map(shrinkPhoto)));
