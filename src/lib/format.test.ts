@@ -1,12 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fmtUpcomingDay, isSunday, nextDeliveryISO } from './format';
+import { closedOn, fmtUpcomingDay, nextDeliveryISO } from './format';
 
-describe('entregas sin domingo', () => {
+describe('días sin entregas', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('detecta domingos', () => {
-    expect(isSunday('2026-12-06')).toBe(true);
-    expect(isSunday('2026-12-07')).toBe(false);
+  it('detecta domingos y días festivos', () => {
+    expect(closedOn('2026-12-06')).toBe('en domingo');
+    expect(closedOn('2026-12-07')).toBeNull();
+    expect(closedOn('2026-12-25')).toBe('el 25 de diciembre');
+    expect(closedOn('2027-01-01')).toBe('el 1 de enero');
+  });
+
+  it.each([
+    ['2026-12-24T10:00:00', '2026-12-26'], // jueves → sábado
+    ['2026-12-31T10:00:00', '2027-01-02'],
+    ['2027-12-24T10:00:00', '2027-12-27'], // el 25 cae en sábado: salta también el domingo
+  ])('desde %s, la entrega por defecto es %s', (now, expected) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
+    expect(nextDeliveryISO(1)).toBe(expected);
   });
 
   it('si mañana es domingo, la entrega por defecto pasa al lunes', () => {

@@ -9,11 +9,11 @@ import { PngSheet } from '../components/PngSheet';
 import { Sheet, SheetHeader } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCancelOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
-import { NEXT_ACTION, PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, upcomingOrders, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
+import { NEXT_ACTION, PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, upcomingOrders, withBalance, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, fmtQty, fmtUpcomingDay, todayISO } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
-type Filter = 'todos' | 'proximos' | OrderStatus;
+type Filter = 'todos' | 'proximos' | 'saldo' | OrderStatus;
 
 export function OrdersPage() {
   const toast = useToast();
@@ -36,9 +36,10 @@ export function OrdersPage() {
   const q = search.trim().toLowerCase();
   const today = todayISO(0);
   // «Próximos»: lo que se entrega después de hoy, en orden de entrega y agrupado por día.
-  const base = filter === 'proximos' ? upcomingOrders(orders, today) : orders;
+  const owed = withBalance(orders);
+  const base = filter === 'proximos' ? upcomingOrders(orders, today) : filter === 'saldo' ? owed.orders : orders;
   const list = base.filter((o) => {
-    const okStatus = filter === 'todos' || filter === 'proximos' || o.status === filter;
+    const okStatus = filter === 'todos' || filter === 'proximos' || filter === 'saldo' || o.status === filter;
     const okQuery = !q || o.customer_name.toLowerCase().includes(q) || String(o.folio).includes(q.replace('#', '')) || o.code.toLowerCase().includes(q);
     return okStatus && okQuery;
   });
@@ -88,10 +89,10 @@ export function OrdersPage() {
           <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
           <input type="search" className="input combo-input search-elevated" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cliente, folio o clave" aria-label="Buscar órdenes" />
         </div>
-        <div className="chip-scroll" role="group" aria-label="Filtrar por etapa">
-          {(['todos', 'proximos', ...STAGES] as Filter[]).map((st) => (
+        <div className="chip-scroll" role="group" aria-label="Filtrar órdenes">
+          {(['todos', 'proximos', 'saldo', ...STAGES] as Filter[]).map((st) => (
             <button key={st} type="button" className={'chip' + (filter === st ? ' active' : '')} aria-pressed={filter === st} onClick={() => setFilter(st)}>
-              {st === 'todos' ? 'Todos' : st === 'proximos' ? 'Próximos' : STATUS_LABEL[st]}
+              {st === 'todos' ? 'Todos' : st === 'proximos' ? 'Próximos' : st === 'saldo' ? 'Con saldo' : STATUS_LABEL[st]}
             </button>
           ))}
         </div>
@@ -100,7 +101,14 @@ export function OrdersPage() {
       <div className="stack-sm">
         {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 150 }} /></div>)}
         {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
-        {!isLoading && !error && !list.length && <div className="card empty-state">{filter === 'proximos' && !search ? 'No hay entregas programadas para los próximos días.' : search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nueva orden».'}</div>}
+        {!isLoading && !error && !list.length && <div className="card empty-state">{filter === 'proximos' && !search ? 'No hay entregas programadas para los próximos días.' : filter === 'saldo' && !search ? 'No hay órdenes con saldo por cobrar.' : search || filter !== 'todos' ? 'Ninguna orden coincide con tu búsqueda.' : 'Aún no hay órdenes. Crea la primera desde «Nueva orden».'}</div>}
+        {filter === 'saldo' && !search && list.length > 0 && (
+          <div className="section-title">
+            <span>Por cobrar</span>
+            {/* El total es del negocio: solo lo ven los administradores, igual que en Resumen. */}
+            <span>{isAdminRole(role) ? `${list.length} · ${fmtMoney(owed.total)}` : list.length}</span>
+          </div>
+        )}
         {list.map((o, i) => {
           const next = STAGES[STAGES.indexOf(o.status) + 1];
           const bal = orderBalance(o);

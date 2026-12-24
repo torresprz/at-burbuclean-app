@@ -85,13 +85,19 @@ export function todayISO(offsetDays = 0): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** true si la fecha YYYY-MM-DD cae en domingo (día sin entregas). */
-export const isSunday = (iso: string) => new Date(`${iso}T12:00:00`).getDay() === 0;
+/** Días del año en que no se abre (MM-DD). */
+const HOLIDAYS: Record<string, string> = { '12-25': 'el 25 de diciembre', '01-01': 'el 1 de enero' };
 
-/** Siguiente día con entregas a partir de hoy + N días (salta domingos). */
+/** Por qué no hay entregas en esa fecha YYYY-MM-DD («en domingo», «el 25 de diciembre») o null si sí hay. */
+export function closedOn(iso: string): string | null {
+  return HOLIDAYS[iso.slice(5)] ?? (new Date(`${iso}T12:00:00`).getDay() === 0 ? 'en domingo' : null);
+}
+
+/** Siguiente día con entregas a partir de hoy + N días (salta domingos y días festivos). */
 export function nextDeliveryISO(offsetDays = 1): string {
-  const iso = todayISO(offsetDays);
-  return isSunday(iso) ? todayISO(offsetDays + 1) : iso;
+  let days = offsetDays;
+  while (closedOn(todayISO(days))) days++;
+  return todayISO(days);
 }
 
 /** "hoy", "ayer", "hace 3 días", "hace 2 meses". */

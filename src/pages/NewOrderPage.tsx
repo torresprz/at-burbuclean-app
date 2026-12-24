@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAuth } from '../auth/AuthProvider';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { isValidPhone, normalizePhone } from '../lib/phone';
 import { tidyName } from '../lib/names';
@@ -10,8 +9,8 @@ import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useCustomers, useOrders, usePublicSettings, useServices } from '../data/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, isAdminRole, type DiscountType, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
-import { fmtDateLabel, fmtItemDetail, fmtMoney, isSunday, nextDeliveryISO, todayISO, unitLabel } from '../lib/format';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountType, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
+import { closedOn, firstName, fmtDateLabel, fmtItemDetail, fmtMoney, nextDeliveryISO, todayISO, unitLabel } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
 
@@ -106,7 +105,6 @@ function useDraft() {
 
 export function NewOrderPage() {
   const toast = useToast();
-  const isAdmin = isAdminRole(useAuth().role);
   const [d, setDraft] = useDraft();
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((prev) => ({ ...prev, [k]: v }));
 
@@ -126,7 +124,7 @@ export function NewOrderPage() {
   const live = selected && d.qtyInput ? calculateServiceLine(selected, d.qtyInput) : null;
   const qtyRef = useRef<HTMLInputElement>(null);
 
-  const discountValue = isAdmin ? Number(d.discountValue) || 0 : 0;
+  const discountValue = Number(d.discountValue) || 0;
   const tot = computeTotals({
     lineSubtotals: d.items.map((i) => i.subtotal),
     discountType: d.discountType,
@@ -166,7 +164,8 @@ export function NewOrderPage() {
     if (!d.paymentStatus) return toast('Indica el pago: Pendiente, Anticipo o Pagado', true);
     if (d.paymentStatus === 'anticipo' && !paysNow) return toast('Escribe el monto del anticipo', true);
     if (paysNow && !d.paymentMethod) return toast('Elige el método de pago', true);
-    if (isSunday(d.deliveryDate)) return toast('No hay entregas en domingo. Cambia la fecha de entrega.', true);
+    const closed = closedOn(d.deliveryDate);
+    if (closed) return toast(`No hay entregas ${closed}. Cambia la fecha de entrega.`, true);
     const phone = normalizePhone(d.customerPhone);
     const isNew = !!customers && isValidPhone(phone) && !customers.some((c) => c.phone === phone);
     createOrder.mutate(
@@ -237,6 +236,12 @@ export function NewOrderPage() {
           <Icon.plus /> <span>Agregar servicio{live && live.subtotal > 0 ? ` · ${fmtMoney(live.subtotal)}` : ''}</span>
         </button>
 
+        {d.items.length > 0 && d.customerName.trim() && !d.customerPhone && (
+          <p className="phone-missing" role="status">
+            <Icon.info /> <span>Sin teléfono no podrás avisarle a {firstName(tidyName(d.customerName))} cuando su orden esté lista. Agrégalo con «Nuevo», junto al nombre.</span>
+          </p>
+        )}
+
         {d.items.length > 0 && (
           <ul className="line-items" aria-label="Servicios de la orden">
             {d.items.map((it, i) => (
@@ -296,30 +301,29 @@ export function NewOrderPage() {
             onChange={(e) => {
               const v = e.target.value;
               if (!v) return;
-              if (isSunday(v)) return toast('No hay entregas en domingo. Elige otro día.', true);
+              const closed = closedOn(v);
+              if (closed) return toast(`No hay entregas ${closed}. Elige otro día.`, true);
               set('deliveryDate', v);
             }} />
         </label>
 
-        {isAdmin && (
-          <div className="field">
-            <span className="label">Descuento (opcional)</span>
-            <div className="seg seg-2" role="group" aria-label="Tipo de descuento">
-              {DISCOUNT_TYPES.map((t) => (
-                <button key={t.value} type="button" className={'seg-btn' + (d.discountType === t.value ? ' active' : '')} aria-pressed={d.discountType === t.value}
-                  onClick={() => { if (t.value !== d.discountType) setDraft((p) => ({ ...p, discountType: t.value, discountValue: '' })); }}>
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <div className={'input-affix' + (d.discountType === 'porcentaje' ? ' suffix' : '')}>
-              <span aria-hidden="true">{d.discountType === 'pesos' ? '$' : '%'}</span>
-              <input type="text" inputMode={d.discountType === 'pesos' ? 'decimal' : 'numeric'} className="input mono" autoComplete="off" maxLength={8}
-                aria-label={d.discountType === 'pesos' ? 'Descuento en pesos' : 'Descuento en porcentaje'} value={d.discountValue} placeholder="Sin descuento"
-                onChange={(e) => set('discountValue', onlyNumber(e.target.value, d.discountType === 'pesos'))} />
-            </div>
+        <div className="field">
+          <span className="label">Descuento (opcional)</span>
+          <div className="seg seg-2" role="group" aria-label="Tipo de descuento">
+            {DISCOUNT_TYPES.map((t) => (
+              <button key={t.value} type="button" className={'seg-btn' + (d.discountType === t.value ? ' active' : '')} aria-pressed={d.discountType === t.value}
+                onClick={() => { if (t.value !== d.discountType) setDraft((p) => ({ ...p, discountType: t.value, discountValue: '' })); }}>
+                {t.label}
+              </button>
+            ))}
           </div>
-        )}
+          <div className={'input-affix' + (d.discountType === 'porcentaje' ? ' suffix' : '')}>
+            <span aria-hidden="true">{d.discountType === 'pesos' ? '$' : '%'}</span>
+            <input type="text" inputMode={d.discountType === 'pesos' ? 'decimal' : 'numeric'} className="input mono" autoComplete="off" maxLength={8}
+              aria-label={d.discountType === 'pesos' ? 'Descuento en pesos' : 'Descuento en porcentaje'} value={d.discountValue} placeholder="Sin descuento"
+              onChange={(e) => set('discountValue', onlyNumber(e.target.value, d.discountType === 'pesos'))} />
+          </div>
+        </div>
 
         <div className="order-total">
           <span>Total a pagar</span>

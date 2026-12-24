@@ -6,7 +6,7 @@ import { PaymentSheet } from '../components/PaymentSheet';
 import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
 import { useOrders, useSetOrderStatus } from '../data/api';
-import { NEXT_ACTION, STAGES, STATUS_LABEL, daysWaiting, orderBalance, readyForPickup, workForToday, type Order } from '../lib/domain';
+import { NEXT_ACTION, STAGES, STATUS_LABEL, daysWaiting, orderBalance, readyForPickup, uncollected, workForToday, type Order } from '../lib/domain';
 import { fmtDateLabel, fmtMoney, fmtQty, todayISO } from '../lib/format';
 import { readyWhatsAppUrl } from '../lib/whatsapp';
 import { errorMessage } from '../lib/supabase';
@@ -15,7 +15,10 @@ import { errorMessage } from '../lib/supabase';
 export function TodayPage() {
   const { data: orders = [], isLoading, error } = useOrders();
   const { late, today } = workForToday(orders, todayISO(0));
-  const ready = readyForPickup(orders, todayISO(0));
+  const pickup = readyForPickup(orders, todayISO(0));
+  // Lo que lleva 7 días o más esperando va aparte, para que no se pierda entre lo recién terminado.
+  const forgotten = uncollected(pickup, todayISO(0)).map((x) => x.order);
+  const ready = pickup.filter((o) => !forgotten.includes(o));
   const total = late.length + today.length;
   const [payment, setPayment] = useState<Order | null>(null);
 
@@ -25,7 +28,7 @@ export function TodayPage() {
 
       {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 110 }} /></div>)}
       {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar las órdenes.')}</div>}
-      {!isLoading && !error && total === 0 && ready.length === 0 && (
+      {!isLoading && !error && total === 0 && pickup.length === 0 && (
         <div className="card today-empty">
           <Mascot mood="happy" />
           <strong>¡Todo al día!</strong>
@@ -35,6 +38,12 @@ export function TodayPage() {
 
       {late.length > 0 && <TodayGroup title="Atrasadas" tone="late" orders={late} />}
       {today.length > 0 && <TodayGroup title="Para hoy" tone="today" orders={today} />}
+      {forgotten.length > 0 && (
+        <section className="stack-sm">
+          <div className="section-title today-forgotten"><span>Sin recoger</span><span>{forgotten.length}</span></div>
+          {forgotten.map((o) => <ReadyCard key={o.id} order={o} onCharge={() => setPayment(o)} />)}
+        </section>
+      )}
       {ready.length > 0 && (
         <section className="stack-sm">
           <div className="section-title today-ready"><span>Listas para entregar</span><span>{ready.length}</span></div>
@@ -131,6 +140,7 @@ function ReadyCard({ order: o, onCharge }: { order: Order; onCharge: () => void 
       </div>
 
       <div className="row-wrap" style={{ justifyContent: 'flex-end' }}>
+        {!wa && <span className="order-meta" style={{ marginRight: 'auto' }}>Sin teléfono para avisar</span>}
         {wa && <a className="btn btn-wa btn-sm" href={wa} target="_blank" rel="noopener noreferrer"><Icon.wa /> {stale ? 'Recordar' : 'Avisar'}</a>}
         {balance > 0
           ? <button type="button" className="btn btn-primary btn-sm" onClick={onCharge}>Cobrar {fmtMoney(balance)}</button>

@@ -1,4 +1,4 @@
--- Descuento a mano: solo administradores, en pesos o porcentaje, sobre los servicios.
+-- Descuento a mano: todo el personal, en pesos o porcentaje, sobre los servicios.
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
@@ -28,7 +28,7 @@ set local request.jwt.claims = '{"role": "authenticated", "session_id": "2000000
 select is(pg_temp.orden('{}'), '0 0.00 330.00', 'sin capturarlo no hay descuento');
 select is(pg_temp.orden('{"discount_type": "pesos", "discount_value": 0}'), '0 0.00 330.00', 'el empleado crea órdenes sin descuento');
 select is(pg_temp.orden('{"discount_key": "loyalty5"}'), '0 0.00 330.00', 'los descuentos por visita ya no existen');
-select throws_ok($$ select pg_temp.orden('{"discount_type": "pesos", "discount_value": 10}') $$, '42501', null, 'el empleado no puede descontar');
+select is(pg_temp.orden('{"discount_type": "pesos", "discount_value": 10}'), '0 10.00 320.00', 'el empleado puede descontar');
 
 set local request.jwt.claims = '{"role": "authenticated", "session_id": "20000000-0000-0000-0000-0000000000a1"}';
 select is(pg_temp.orden('{"discount_type": "pesos", "discount_value": 50.5}'), '0 50.50 279.50', 'descuento en pesos');
