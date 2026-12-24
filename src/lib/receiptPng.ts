@@ -194,7 +194,8 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
     text(receiptThanks(), mid, y, '700 14px', xmas ? '#C81E1E' : BLUE, 'center');
     y += 20;
     y += para(s.address, mid, y, '400 11.5px', MUTED, 16, iw, 'center');
-    y += para([s.hours, s.whatsapp && `WhatsApp ${fmtPhone(s.whatsapp)}`].filter(Boolean).join(' · '), mid, y, '400 11.5px', MUTED, 16, iw, 'center');
+    y += para(s.hours, mid, y, '400 11.5px', MUTED, 16, iw, 'center');
+    y += para(s.whatsapp && `WhatsApp ${fmtPhone(s.whatsapp)}`, mid, y, '400 11.5px', MUTED, 16, iw, 'center');
     text('Este documento no es un comprobante fiscal.', mid, y + 4, '400 10.5px', MUTED, 'center');
     return y + 4 + 18;
   };
