@@ -180,6 +180,7 @@ test('una foto se guarda con la orden y solo el administrador la elimina', async
   const card = page.locator('article').filter({ hasText: 'Cliente con foto' });
   await card.getByRole('button', { name: 'Ver 1 foto' }).click();
   const fotos = page.getByRole('region', { name: 'Fotos de la orden' });
+  await expect(fotos.getByRole('button', { name: 'Agregar foto' })).toBeEnabled(); // espera a que carguen las que ya hay
   await fotos.getByLabel('Elegir fotos').setInputFiles(foto);
   await toast(page, /Foto guardada/);
   await fotos.getByRole('button', { name: 'Ver foto 2' }).click();
