@@ -18,7 +18,7 @@ import {
   type ServiceInput,
 } from '../data/api';
 import { CATEGORIES, type Category, type Service, type ServiceUnit, type Settings } from '../lib/domain';
-import { fmtMoney } from '../lib/format';
+import { fmtMoney, unitLabel } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
 type Sub = 'catalog' | 'customers' | 'business' | 'access';
@@ -81,7 +81,7 @@ function CatalogAdmin({ canRestore }: { canRestore: boolean }) {
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 13.5, fontWeight: 600 }}>{c.name}</div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                {c.category} · {c.unit}{c.extra_100g ? ` · 100g: ${fmtMoney(c.extra_100g)}` : ''}
+                {[c.category, unitLabel(c)].filter(Boolean).join(' · ')}{c.extra_100g ? ` · 100 g: ${fmtMoney(c.extra_100g)}` : ''}
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
@@ -176,7 +176,7 @@ function ServiceForm({ svc, onClose }: { svc: Service | null; onClose: () => voi
         <div className="field">
           <label className="label" htmlFor="se-unit">Unidad</label>
           <select id="se-unit" className="select" value={unit} onChange={(e) => setUnit(e.target.value as ServiceUnit)}>
-            <option value="pza">pza</option>
+            <option value="pza">pieza</option>
             <option value="kg">kg</option>
           </select>
         </div>

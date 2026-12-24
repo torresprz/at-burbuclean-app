@@ -1,7 +1,7 @@
 // Vista previa de importes en el navegador. La fuente de verdad es el servidor
 // (private.calc_line / public.create_order); esta función replica la misma regla
 // para mostrar el cálculo en vivo mientras se captura la nota.
-import { DISCOUNTS, round2, type DiscountKey, type PaymentStatus, type ServiceType, type ServiceUnit } from './domain';
+import { round2, type DiscountType, type PaymentStatus, type ServiceType, type ServiceUnit } from './domain';
 import { fmtMoney } from './format';
 
 export interface PricedService {
@@ -49,7 +49,8 @@ export function calculateServiceLine(svc: PricedService, qtyRaw: number | string
 
 export interface DraftTotalsInput {
   lineSubtotals: number[];
-  discountKey: DiscountKey;
+  discountType: DiscountType;
+  discountValue: number | string;
   serviceType: ServiceType;
   deliveryFee: number | string;
   paymentStatus: PaymentStatus;
@@ -58,8 +59,6 @@ export interface DraftTotalsInput {
 
 export interface DraftTotals {
   subtotal: number;
-  discountPct: number;
-  discountLabel: string;
   discountAmount: number;
   deliveryFee: number;
   total: number;
@@ -69,8 +68,9 @@ export interface DraftTotals {
 
 export function computeTotals(input: DraftTotalsInput): DraftTotals {
   const subtotal = round2(input.lineSubtotals.reduce((a, b) => a + b, 0));
-  const d = DISCOUNTS[input.discountKey];
-  const discountAmount = round2(subtotal * (d.pct / 100));
+  // Sobre los servicios, no sobre el envío, y nunca más que su costo.
+  const value = Math.max(0, Number(input.discountValue) || 0);
+  const discountAmount = Math.min(subtotal, round2(input.discountType === 'porcentaje' ? subtotal * value / 100 : value));
   const deliveryFee = input.serviceType === 'domicilio' ? round2(Math.max(0, Number(input.deliveryFee) || 0)) : 0;
   const total = Math.max(0, round2(subtotal - discountAmount + deliveryFee));
   const advancePaid = input.paymentStatus === 'pagado'
@@ -80,8 +80,6 @@ export function computeTotals(input: DraftTotalsInput): DraftTotals {
       : 0;
   return {
     subtotal,
-    discountPct: d.pct,
-    discountLabel: d.label,
     discountAmount,
     deliveryFee,
     total,

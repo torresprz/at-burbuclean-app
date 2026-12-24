@@ -10,7 +10,7 @@ import { Sheet, SheetHeader } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCancelOrder, useOrders, usePublicSettings, useSetOrderStatus } from '../data/api';
 import { NEXT_ACTION, PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGES, STATUS_LABEL, orderBalance, upcomingOrders, type Order, type OrderStatus, type ReceiptOrder, isAdminRole } from '../lib/domain';
-import { fmtDateLabel, fmtMoney, fmtUpcomingDay, todayISO } from '../lib/format';
+import { fmtDateLabel, fmtMoney, fmtQty, fmtUpcomingDay, todayISO } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
 type Filter = 'todos' | 'proximos' | OrderStatus;
@@ -133,7 +133,7 @@ export function OrdersPage() {
               </div>
 
               <div className="order-items">
-                {o.items.map((i) => `${i.qty} ${i.unit} ${i.name}`).join(' · ')}
+                {o.items.map((i) => `${fmtQty(i)} ${i.name}`).join(' · ')}
               </div>
 
               <div className="stage-row">

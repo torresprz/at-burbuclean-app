@@ -8,7 +8,7 @@ import {
   CATEGORIES,
   type AuditEntry,
   type Customer,
-  type DiscountKey,
+  type DiscountType,
   type Order,
   type OrderItem,
   type OrderStatus,
@@ -76,7 +76,7 @@ const trackedSchema = z.object({
   delivery_date: z.string().nullable(),
   delivery_time: z.string().nullable(),
   subtotal: z.number(),
-  discount_key: z.enum(['none', 'loyalty3', 'loyalty5']),
+  discount_pct: z.number(),
   discount_amount: z.number(),
   total: z.number(),
   payment_status: z.enum(['pendiente', 'anticipo', 'pagado']),
@@ -307,7 +307,8 @@ export type NewOrderInput = {
   delivery_date: string;
   delivery_time: string;
   items: { service_id: string; qty: number }[];
-  discount_key: DiscountKey;
+  discount_type: DiscountType;
+  discount_value: number;
   payment_status: PaymentStatus;
   payment_method: PaymentMethod | null;
   advance_paid: number;

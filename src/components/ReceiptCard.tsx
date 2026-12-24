@@ -1,5 +1,5 @@
-import { SERVICE_TYPE_LABEL, receiptLines, type PublicSettings, type ReceiptLine, type ReceiptOrder } from '../lib/domain';
-import { fmtDayLabel, fmtDelivery, fmtMoney } from '../lib/format';
+import { SERVICE_TYPE_LABEL, receiptLines, receiptTerms, type PublicSettings, type ReceiptLine, type ReceiptOrder } from '../lib/domain';
+import { fmtDelivery, fmtItemDetail, fmtLongDay, fmtMoney } from '../lib/format';
 import { formatPhone } from '../lib/phone';
 import { receiptHeader } from '../lib/receiptHeader';
 import { isChristmas } from '../lib/season';
@@ -30,7 +30,7 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           {order.created_at && (
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               <div className="receipt-caption">Recibida</div>
-              <div style={{ fontSize: 13.5, fontWeight: 600 }}>{fmtDayLabel(order.created_at)}</div>
+              <div style={{ fontSize: 13.5, fontWeight: 600 }}>{fmtLongDay(new Date(order.created_at))}</div>
             </div>
           )}
         </div>
@@ -46,7 +46,7 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
             <li key={i}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600 }}>{it.name}</div>
-                <div className="receipt-qty">{it.breakdown || `${it.qty} ${it.unit}`}</div>
+                <div className="receipt-qty">{fmtItemDetail(it)}</div>
               </div>
               <strong>{fmtMoney(it.subtotal)}</strong>
             </li>
@@ -70,9 +70,8 @@ export function ReceiptCard({ order, settings, showInternal }: { order: ReceiptO
           {after.map((l) => <TotalLine key={l.label} line={l} />)}
         </div>
 
-        <div className="receipt-track">
-          <span>Para ver tu orden en línea</span>
-          <strong>Folio {order.folio} · Clave {order.code}</strong>
+        <div className="receipt-policy">
+          {receiptTerms(order.service_type).map((t) => <p key={t.title}><strong>{t.title}</strong>{t.text}</p>)}
         </div>
         <div className="receipt-foot">
           <strong className={xmas ? 'xmas' : undefined}>{xmas ? '¡Felices fiestas! ' : ''}Gracias por tu preferencia.</strong>

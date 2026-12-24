@@ -37,25 +37,34 @@ describe('calculateServiceLine', () => {
 });
 
 describe('computeTotals', () => {
-  const base = { serviceType: 'mostrador' as const, deliveryFee: 0, paymentStatus: 'pendiente' as const, advancePaid: 0 };
+  const base = { discountType: 'pesos' as const, discountValue: '', serviceType: 'mostrador' as const, deliveryFee: 0, paymentStatus: 'pendiente' as const, advancePaid: 0 };
 
-  it('aplica descuento de lealtad sobre el subtotal', () => {
-    const t = computeTotals({ ...base, lineSubtotals: [91, 90], discountKey: 'loyalty3' });
-    expect(t).toMatchObject({ subtotal: 181, discountAmount: 27.15, total: 153.85, balance: 153.85 });
+  it('sin capturar descuento no descuenta nada', () => {
+    expect(computeTotals({ ...base, lineSubtotals: [181] })).toMatchObject({ discountAmount: 0, total: 181 });
+  });
+
+  it.each([
+    ['porcentaje', '15', 27.15, 183.85],
+    ['pesos', '30.5', 30.5, 180.5],
+    ['pesos', '999', 181, 30], // nunca descuenta el envío
+    ['porcentaje', '100', 181, 30],
+  ] as const)('descuento en %s de %s', (discountType, discountValue, discountAmount, total) => {
+    const t = computeTotals({ ...base, serviceType: 'domicilio', deliveryFee: 30, lineSubtotals: [91, 90], discountType, discountValue });
+    expect(t).toMatchObject({ subtotal: 181, discountAmount, total });
   });
 
   it('suma envío solo en servicio a domicilio', () => {
-    expect(computeTotals({ ...base, lineSubtotals: [100], discountKey: 'none', deliveryFee: 30 }).total).toBe(100);
-    expect(computeTotals({ ...base, serviceType: 'domicilio', lineSubtotals: [100], discountKey: 'none', deliveryFee: 30 }).total).toBe(130);
+    expect(computeTotals({ ...base, lineSubtotals: [100], deliveryFee: 30 }).total).toBe(100);
+    expect(computeTotals({ ...base, serviceType: 'domicilio', lineSubtotals: [100], deliveryFee: 30 }).total).toBe(130);
   });
 
   it('el anticipo nunca excede el total', () => {
-    const t = computeTotals({ ...base, lineSubtotals: [100], discountKey: 'none', paymentStatus: 'anticipo', advancePaid: 500 });
+    const t = computeTotals({ ...base, lineSubtotals: [100], paymentStatus: 'anticipo', advancePaid: 500 });
     expect(t).toMatchObject({ advancePaid: 100, balance: 0 });
   });
 
   it('pagado liquida todo', () => {
-    const t = computeTotals({ ...base, lineSubtotals: [304], discountKey: 'none', paymentStatus: 'pagado' });
+    const t = computeTotals({ ...base, lineSubtotals: [304], paymentStatus: 'pagado' });
     expect(t).toMatchObject({ advancePaid: 304, balance: 0 });
   });
 });
