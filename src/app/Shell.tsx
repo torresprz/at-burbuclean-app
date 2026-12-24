@@ -13,7 +13,7 @@ interface ShellProps {
   onSwitchRole?: () => void;
   /** Acceso a la cuenta (mascota) junto al saludo. */
   account?: ReactNode;
-  /** Cápsula derecha del encabezado. Sin ella se muestra la fecha. */
+  /** Botones de la cápsula derecha del encabezado (avisos y, en Órdenes, la lupa). */
   corner?: ReactNode;
   nav?: ReactNode;
   children: ReactNode;
@@ -44,8 +44,8 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, corner, nav,
               )}
             </div>
           </div>
-          <div className={'top-bar-end' + (userName ? ' glass' : '') + (corner ? ' is-round' : '')}>
-            {userName && (corner ?? <TodayLabel />)}
+          <div className={'top-bar-end' + (userName ? ' glass' : '')}>
+            {corner}
             {onSwitchRole && (
               <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">
                 <Icon.logout /> <span>Salir</span>
@@ -62,15 +62,3 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, corner, nav,
     </div>
   );
 }
-
-/** Fecha de hoy en dos líneas, alineada a la derecha: «Sábado» / «5 de diciembre». */
-function TodayLabel({ now = new Date() }: { now?: Date }) {
-  const weekday = now.toLocaleDateString('es-MX', { weekday: 'long' });
-  return (
-    <time className="today-label" dateTime={now.toISOString().slice(0, 10)}>
-      <span className="greet-sub">{weekday.charAt(0).toUpperCase() + weekday.slice(1)}</span>
-      <span className="today-date">{now.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}</span>
-    </time>
-  );
-}
-

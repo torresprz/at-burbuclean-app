@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Icon } from '../components/icons';
-import { PageHeader } from '../components/Section';
-import { useToast } from '../components/Toast';
 import { useAlerts } from '../data/alerts';
 import { addDaysISO, type AlertItem } from '../lib/domain';
 import { fmtDateLabel } from '../lib/format';
 import { disablePush, enablePush, getPushState, type PushState } from '../lib/push';
 import { errorMessage } from '../lib/supabase';
 import { readyWhatsAppUrl } from '../lib/whatsapp';
+import { Icon } from './icons';
+import { Sheet, SheetHeader } from './Sheet';
+import { useToast } from './Toast';
 
 /** «10/12/2026» a partir de «2026-12-10». */
 const fmtShortDate = (iso: string) => iso.split('-').reverse().join('/');
 
-/** Lista única de avisos agrupada en Hoy, Ayer y Anteriores. */
-export function AlertsPage() {
+/** Avisos agrupados en Hoy, Ayer y Anteriores. Se abre con la campana del encabezado. */
+export function AlertsSheet({ onClose }: { onClose: () => void }) {
   const { alerts, read, unread, markRead, today } = useAlerts();
   const navigate = useNavigate();
 
@@ -26,31 +26,33 @@ export function AlertsPage() {
   ].filter((g) => g.items.length > 0);
 
   return (
-    <>
-      <PageHeader title="Avisos" hint={unread ? `${unread} sin revisar` : alerts.length ? 'Todo revisado' : 'Todo en orden'} />
-      <PushToggle />
+    <Sheet open onClose={onClose} label="Avisos">
+      <div className="stack-sm">
+        <SheetHeader title="Avisos" onClose={onClose} subtitle={unread ? `${unread} sin revisar` : alerts.length ? 'Todo revisado' : 'Todo en orden'} />
+        <PushToggle />
 
-      {alerts.length === 0 && <div className="card empty-state">No hay órdenes atrasadas ni ropa sin recoger.</div>}
+        {alerts.length === 0 && <div className="card empty-state">No hay órdenes atrasadas ni ropa sin recoger.</div>}
 
-      {alerts.length > 0 && (
-        <div className="alert-list">
-          {unread > 0 && (
-            <button type="button" className="alert-mark-all" onClick={() => markRead(alerts.map((a) => a.id))}>Marcar todo como revisado</button>
-          )}
-          {groups.map((g) => (
-            <section key={g.title}>
-              <h3 className="alert-group">{g.title}</h3>
-              {g.items.map((a) => (
-                <AlertRow key={a.id} alert={a} unread={!read.has(a.id)} onOpen={() => {
-                  markRead([a.id]);
-                  if (a.kind === 'late') navigate('/app/ordenes');
-                }} />
-              ))}
-            </section>
-          ))}
-        </div>
-      )}
-    </>
+        {alerts.length > 0 && (
+          <div className="alert-list">
+            {unread > 0 && (
+              <button type="button" className="alert-mark-all" onClick={() => markRead(alerts.map((a) => a.id))}>Marcar todo como revisado</button>
+            )}
+            {groups.map((g) => (
+              <section key={g.title}>
+                <h3 className="alert-group">{g.title}</h3>
+                {g.items.map((a) => (
+                  <AlertRow key={a.id} alert={a} unread={!read.has(a.id)} onOpen={() => {
+                    markRead([a.id]);
+                    if (a.kind === 'late') { onClose(); navigate('/app/ordenes'); window.scrollTo({ top: 0 }); }
+                  }} />
+                ))}
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+    </Sheet>
   );
 }
 

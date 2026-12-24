@@ -3,7 +3,7 @@ import { buildAlerts } from '../lib/domain';
 import { todayISO } from '../lib/format';
 import { useOrders } from './api';
 
-// Avisos revisados, por celular. Se comparte entre la pestaña del menú (contador) y esta página.
+// Avisos revisados, por celular. Se comparte entre la campana del encabezado (contador) y la hoja de avisos.
 const READ_KEY = 'burbuclean-alerts-read';
 const listeners = new Set<() => void>();
 let readRaw = localStorage.getItem(READ_KEY) ?? '[]';

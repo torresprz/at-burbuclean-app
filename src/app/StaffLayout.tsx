@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/icons';
 import { useAlerts } from '../data/alerts';
@@ -20,7 +20,17 @@ export function RequireRole({ roles, children }: { roles: StaffRole[]; children:
   return <>{children}</>;
 }
 
+const AlertsSheet = lazy(() => import('../components/AlertsSheet').then((m) => ({ default: m.AlertsSheet })));
+
 export interface SearchContext { searching: boolean; setSearching: (open: boolean) => void }
+interface StaffContext extends SearchContext { openAlerts: () => void }
+
+/** «/app/avisos», el enlace de la notificación de cada mañana: abre los avisos sobre Órdenes. */
+export function OpenAlerts() {
+  const { openAlerts } = useOutletContext<StaffContext>();
+  useEffect(openAlerts, [openAlerts]);
+  return <Navigate to="/app/ordenes" replace />;
+}
 
 export function StaffLayout() {
   const { role, member, logout } = useAuth();
@@ -45,17 +55,19 @@ export function StaffLayout() {
   const { unread } = useAlerts();
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
-  // En Órdenes la cápsula de la fecha es la lupa que despliega el buscador y los filtros.
+  // En Órdenes, junto a la campana, una lupa despliega el buscador y los filtros.
   const [searching, setSearching] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const openAlerts = useCallback(() => setAlertsOpen(true), []);
+  const closeAlerts = useCallback(() => setAlertsOpen(false), []);
   const inOrders = pathname === '/app/ordenes';
   const tabs: NavTab[] = [
     { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: dueToday },
-    { to: '/app/avisos', icon: <Icon.navBell />, label: 'Avisos', badge: unread },
     // Ajustes se abre desde Mi cuenta para que el + quede al centro.
     ...(isAdmin ? [{ to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' }] : []),
   ];
   // «Nueva orden» va al centro del menú como burbuja de vidrio.
-  tabs.splice(Math.floor(tabs.length / 2), 0, { to: '/app/nueva', icon: <Icon.plus />, label: 'Nueva orden', plus: true });
+  tabs.splice(Math.ceil(tabs.length / 2), 0, { to: '/app/nueva', icon: <Icon.plus />, label: 'Nueva orden', plus: true });
   const userName = member?.display_name || (role ? ROLE_LABEL[role] : '');
 
   return (
@@ -66,16 +78,23 @@ export function StaffLayout() {
           <Mascot className="mascot-mini" />
         </NavLink>
       }
-      corner={inOrders ? (
-        <button type="button" className="search-toggle" aria-label={searching ? 'Cerrar búsqueda' : 'Buscar y filtrar'} aria-expanded={searching} onClick={() => setSearching(!searching)}>
-          {searching ? <Icon.x /> : <Icon.search />}
+      corner={<>
+        {inOrders && (
+          <button type="button" className="corner-btn" aria-label={searching ? 'Cerrar búsqueda' : 'Buscar y filtrar'} aria-expanded={searching} onClick={() => setSearching(!searching)}>
+            {searching ? <Icon.x /> : <Icon.search />}
+          </button>
+        )}
+        <button type="button" className="corner-btn" aria-haspopup="dialog" aria-label={unread ? `Avisos, ${unread} sin revisar` : 'Avisos'} onClick={openAlerts}>
+          <Icon.navBell />
+          {!!unread && <span className="nav-badge" aria-hidden="true">{unread}</span>}
         </button>
-      ) : undefined}
+      </>}
       nav={<BottomNav tabs={tabs} />}
     >
       <div key={pathname} className="page page-enter">
-        <Outlet context={{ searching, setSearching } satisfies SearchContext} />
+        <Outlet context={{ searching, setSearching, openAlerts } satisfies StaffContext} />
       </div>
+      {alertsOpen && <Suspense fallback={null}><AlertsSheet onClose={closeAlerts} /></Suspense>}
     </Shell>
   );
 }
