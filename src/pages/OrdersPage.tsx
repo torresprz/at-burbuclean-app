@@ -1,4 +1,6 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router';
+import type { SearchContext } from '../app/StaffLayout';
 import { useAuth } from '../auth/AuthProvider';
 import { CashButton, CashReminder } from '../components/CashCard';
 import { ConfirmSheet } from '../components/ConfirmSheet';
@@ -31,6 +33,8 @@ export function OrdersPage() {
   const setStatus = useSetOrderStatus();
   const cancelOrder = useCancelOrder();
 
+  const { searching, setSearching } = useOutletContext<SearchContext>();
+  useEffect(() => () => setSearching(false), [setSearching]); // al salir de Órdenes se cierra
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('hoy');
   const [detail, setDetail] = useState<Order | null>(null);
@@ -180,19 +184,27 @@ export function OrdersPage() {
       />
       <CashReminder />
 
-      <div className="stack-sm filter-bar glass">
-        <div className="combo">
-          <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
-          <input type="search" className="input combo-input search-elevated" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cliente, folio o clave" aria-label="Buscar órdenes" />
+      {searching && (
+        <div className="stack-sm filter-bar glass" role="search">
+          <div className="combo">
+            <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
+            <input type="search" className="input combo-input search-elevated" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cliente, folio o clave" aria-label="Buscar órdenes" />
+          </div>
+          <div className="filter-chips" role="group" aria-label="Filtrar órdenes">
+            {FILTERS.map((st) => (
+              <button key={st} type="button" className={'chip' + (filter === st ? ' active' : '')} aria-pressed={filter === st} onClick={() => { setFilter(st); setSearching(false); window.scrollTo({ top: 0 }); }}>
+                {FILTER_LABEL[st]}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="chip-scroll" role="group" aria-label="Filtrar órdenes">
-          {FILTERS.map((st) => (
-            <button key={st} type="button" className={'chip' + (filter === st ? ' active' : '')} aria-pressed={filter === st} onClick={() => setFilter(st)}>
-              {FILTER_LABEL[st]}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
+      {/* Con el buscador cerrado se ve qué se está filtrando y se quita con un toque. */}
+      {!searching && (filter !== 'hoy' || q) && (
+        <button type="button" className="chip active filter-tag" aria-label="Quitar filtro y volver a Hoy" onClick={() => { setFilter('hoy'); setSearch(''); }}>
+          {[filter !== 'hoy' && FILTER_LABEL[filter], q && `«${search.trim()}»`].filter(Boolean).join(' · ')} <Icon.x />
+        </button>
+      )}
 
       <div className="stack-sm">
         {isLoading && [0, 1].map((i) => <div key={i} className="card"><div className="skeleton" style={{ height: 150 }} /></div>)}

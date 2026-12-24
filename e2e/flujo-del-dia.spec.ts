@@ -8,6 +8,11 @@ test.describe.configure({ mode: 'serial' });
 const CLIENTE = 'Cliente Prueba E2E';
 const toast = (page: import('@playwright/test').Page, text: string | RegExp) =>
   expect(page.locator('.toast').filter({ hasText: text }).first()).toBeVisible();
+/** Abre la lupa del encabezado y elige un filtro; al elegir se cierra sola. */
+const filtrar = async (page: import('@playwright/test').Page, nombre: string) => {
+  await page.getByRole('button', { name: 'Buscar y filtrar' }).click();
+  await page.getByRole('group', { name: 'Filtrar órdenes' }).getByRole('button', { name: nombre, exact: true }).click();
+};
 
 test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await loginAs(page, 'employee');
@@ -41,7 +46,7 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
 
   // Avanzar etapas en Órdenes
   await page.goto('/#/app/ordenes');
-  await page.getByRole('button', { name: 'Todas', exact: true }).click();
+  await filtrar(page, 'Todas');
   const card = page.locator('article').filter({ hasText: CLIENTE });
   for (const [boton, etapa] of [['Iniciar proceso', 'En proceso'], ['Marcar como lista', 'Listo']]) {
     await card.getByRole('button', { name: boton }).click();
@@ -49,10 +54,10 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   }
 
   // La entrega es otro día: no sale en Hoy, sí en Próximas.
-  await page.getByRole('button', { name: 'Hoy', exact: true }).click();
+  await filtrar(page, 'Hoy');
   await expect(page.getByText('¡Todo al día!')).toBeVisible();
   await expect(page.getByText(CLIENTE)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Próximas' }).click();
+  await filtrar(page, 'Próximas');
   const proxima = page.locator('article').filter({ hasText: CLIENTE });
   await expect(proxima).toBeVisible();
   await expect(page.locator('.section-title').first()).toHaveText(/(Mañana|lunes|martes|miércoles|jueves|viernes|sábado)/i);
@@ -119,7 +124,7 @@ test('el empleado hace un descuento y sale en la orden', async ({ page }) => {
 
   // Al cobrar se puede cambiar: con 100 % ya no debe nada.
   await page.goto('/#/app/ordenes');
-  await page.getByRole('button', { name: 'Con saldo' }).click();
+  await filtrar(page, 'Con saldo');
   await page.locator('article').filter({ hasText: CLIENTE }).first().getByRole('button', { name: /Pendiente/ }).click();
   const pagos = page.getByRole('dialog', { name: 'Pagos de la orden' });
   await pagos.getByRole('button', { name: 'Cambiar descuento' }).click();
@@ -171,7 +176,7 @@ test('una foto se guarda con la orden y solo el administrador la elimina', async
   await page.keyboard.press('Escape');
 
   await page.goto('/#/app/ordenes');
-  await page.getByRole('button', { name: 'Todas', exact: true }).click();
+  await filtrar(page, 'Todas');
   const card = page.locator('article').filter({ hasText: 'Cliente con foto' });
   await card.getByRole('button', { name: 'Ver 1 foto' }).click();
   const fotos = page.getByRole('region', { name: 'Fotos de la orden' });
@@ -186,7 +191,7 @@ test('una foto se guarda con la orden y solo el administrador la elimina', async
   await loginAs(page, 'admin');
   await page.goto('/#/app/ordenes');
   await page.reload();
-  await page.getByRole('button', { name: 'Todas', exact: true }).click();
+  await filtrar(page, 'Todas');
   await card.getByRole('button', { name: 'Ver 2 fotos' }).click();
   await fotos.getByRole('button', { name: 'Ver foto 1' }).click();
   await fotos.getByRole('button', { name: 'Eliminar' }).click();

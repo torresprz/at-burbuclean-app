@@ -13,11 +13,13 @@ interface ShellProps {
   onSwitchRole?: () => void;
   /** Acceso a la cuenta (mascota) junto al saludo. */
   account?: ReactNode;
+  /** Cápsula derecha del encabezado. Sin ella se muestra la fecha. */
+  corner?: ReactNode;
   nav?: ReactNode;
   children: ReactNode;
 }
 
-export function Shell({ roleLabel, userName, onSwitchRole, account, nav, children }: ShellProps) {
+export function Shell({ roleLabel, userName, onSwitchRole, account, corner, nav, children }: ShellProps) {
   const { data: s } = usePublicSettings();
   const showBar = !!(roleLabel || userName);
   return (
@@ -42,8 +44,8 @@ export function Shell({ roleLabel, userName, onSwitchRole, account, nav, childre
               )}
             </div>
           </div>
-          <div className={'top-bar-end' + (userName ? ' glass' : '')}>
-            {userName && <TodayLabel />}
+          <div className={'top-bar-end' + (userName ? ' glass' : '') + (corner ? ' is-round' : '')}>
+            {userName && (corner ?? <TodayLabel />)}
             {onSwitchRole && (
               <button type="button" className="btn btn-ghost btn-xs" onClick={onSwitchRole} aria-label="Cerrar sesión">
                 <Icon.logout /> <span>Salir</span>

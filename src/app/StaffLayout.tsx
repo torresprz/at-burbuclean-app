@@ -20,6 +20,8 @@ export function RequireRole({ roles, children }: { roles: StaffRole[]; children:
   return <>{children}</>;
 }
 
+export interface SearchContext { searching: boolean; setSearching: (open: boolean) => void }
+
 export function StaffLayout() {
   const { role, member, logout } = useAuth();
   const navigate = useNavigate();
@@ -43,6 +45,9 @@ export function StaffLayout() {
   const { unread } = useAlerts();
   const isAdmin = isAdminRole(role);
   const { pathname } = useLocation();
+  // En Órdenes la cápsula de la fecha es la lupa que despliega el buscador y los filtros.
+  const [searching, setSearching] = useState(false);
+  const inOrders = pathname === '/app/ordenes';
   const tabs: NavTab[] = [
     { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: dueToday },
     { to: '/app/avisos', icon: <Icon.navBell />, label: 'Avisos', badge: unread },
@@ -61,10 +66,15 @@ export function StaffLayout() {
           <Mascot className="mascot-mini" />
         </NavLink>
       }
+      corner={inOrders ? (
+        <button type="button" className="search-toggle" aria-label={searching ? 'Cerrar búsqueda' : 'Buscar y filtrar'} aria-expanded={searching} onClick={() => setSearching(!searching)}>
+          {searching ? <Icon.x /> : <Icon.search />}
+        </button>
+      ) : undefined}
       nav={<BottomNav tabs={tabs} />}
     >
       <div key={pathname} className="page page-enter">
-        <Outlet />
+        <Outlet context={{ searching, setSearching } satisfies SearchContext} />
       </div>
     </Shell>
   );
