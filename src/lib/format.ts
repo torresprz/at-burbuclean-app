@@ -16,6 +16,15 @@ export function fmtDateLabel(dateStr: string | null | undefined, timeStr?: strin
   return time ? `${txt} · ${time}` : txt;
 }
 
+/** Entrega en la nota: { day: «Sábado 26 de diciembre», time: «5:00 p.m.» }. */
+export function fmtDelivery(dateStr: string | null | undefined, timeStr?: string | null): { day: string; time: string } {
+  const d = new Date(`${dateStr}T${timeStr ? timeStr.slice(0, 5) : '12:00'}:00`);
+  if (!dateStr || Number.isNaN(d.getTime())) return { day: 'Por confirmar', time: '' };
+  const day = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const time = timeStr ? d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true }) : '';
+  return { day: day.charAt(0).toUpperCase() + day.slice(1), time };
+}
+
 /** Fecha (sin hora) de un timestamp ISO en hora local: "vie 04 dic". */
 export function fmtDayLabel(iso: string | null | undefined): string {
   if (!iso) return '';

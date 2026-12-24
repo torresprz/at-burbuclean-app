@@ -1,4 +1,4 @@
-import { isChristmas } from '../lib/season';
+import { SANTA_HAT, isChristmas } from '../lib/season';
 
 export type MascotMood = 'idle' | 'happy' | 'sad';
 
@@ -74,13 +74,7 @@ export function Mascot({ mood = 'idle', className = '' }: { mood?: MascotMood; c
         </>
       )}
 
-      {isChristmas() && (
-        <g transform="translate(410 0) scale(-1 1)" strokeLinejoin="round" stroke="#0B4FA8" strokeWidth="9">
-          <path d="M136 92C146 36 190 4 238 14c34 7 58 30 62 62l-24 -8c-4 -8 -8 -12 -14 -14c8 14 12 26 14 40z" fill="#DC2626" />
-          <circle cx="298" cy="82" r="17" fill="#FFFFFF" />
-          <rect x="120" y="80" width="170" height="34" rx="17" fill="#FFFFFF" />
-        </g>
-      )}
+      {isChristmas() && <g dangerouslySetInnerHTML={{ __html: SANTA_HAT }} />}
     </svg>
   );
 }
