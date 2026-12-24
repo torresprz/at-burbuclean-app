@@ -6,7 +6,7 @@ export type PaymentStatus = 'pendiente' | 'anticipo' | 'pagado';
 export type PaymentMethod = 'efectivo' | 'tarjeta' | 'transferencia';
 export type ServiceUnit = 'kg' | 'pza';
 export type ServiceType = 'mostrador' | 'domicilio';
-export type DiscountKey = 'none' | 'loyalty3' | 'loyalty5';
+export type DiscountType = 'pesos' | 'porcentaje';
 
 export const STAGES: readonly OrderStatus[] = ['recibido', 'en_proceso', 'listo', 'entregado'];
 
@@ -84,12 +84,6 @@ export const SERVICE_TYPE_LABEL: Record<ServiceType, string> = {
   domicilio: 'A domicilio',
 };
 
-export const DISCOUNTS: Record<DiscountKey, { pct: number; label: string; short: string }> = {
-  none: { pct: 0, label: '', short: 'Ninguno' },
-  loyalty3: { pct: 15, label: '3ª visita (-15%)', short: '3ª (-15%)' },
-  loyalty5: { pct: 25, label: '5ª visita (-25%)', short: '5ª (-25%)' },
-};
-
 export const CATEGORIES = [
   'Lavado por Kilo',
   'Planchado',
@@ -138,7 +132,8 @@ export interface ReceiptOrder {
   delivery_time: string | null;
   items: OrderItem[];
   subtotal: number;
-  discount_key: DiscountKey;
+  /** Porcentaje del descuento a mano; 0 si se dio en pesos o no hay. */
+  discount_pct: number;
   discount_amount: number;
   total: number;
   payment_status: PaymentStatus;
@@ -152,7 +147,6 @@ export interface Order extends ReceiptOrder {
   id: string;
   customer_phone: string;
   internal_notes: string;
-  discount_pct: number;
   created_by: StaffRole | null;
   created_by_name: string;
   created_at: string;
@@ -309,17 +303,29 @@ export function workForToday(orders: Order[], today: string): { late: Order[]; t
   return { late: pending.filter((o) => o.delivery_date! < today), today: pending.filter((o) => o.delivery_date === today) };
 }
 
+/** Condiciones que van al pie de la nota. El resguardo solo aplica a lo que se recoge en sucursal. */
+export function receiptTerms(serviceType: ServiceType): { title: string; text: string }[] {
+  return [
+    ...(serviceType === 'mostrador' ? [{
+      title: 'Resguardo de prendas',
+      text: 'Sin costo hasta 30 días naturales después de la fecha de entrega. Del día 31 al 60, cargo de $2 por día. Después de 60 días se dispondrá de las prendas, previo aviso.',
+    }] : []),
+    {
+      title: 'Cuidado de las prendas',
+      text: 'Respondemos por daños o pérdidas atribuibles al servicio. Favor de revisar las prendas al recibirlas y reportar cualquier inconformidad a la brevedad.',
+    },
+  ];
+}
+
 export interface ReceiptLine { label: string; amount: number; tone?: 'ok' | 'warn' }
 
-/**
- * Renglones de la nota antes y después del total. El descuento no se muestra (decisión del negocio);
- * con descuento tampoco va el subtotal, porque no cuadraría con el total.
- */
+/** Renglones de la nota antes y después del total. Los de antes siempre suman el total. */
 export function receiptLines(o: ReceiptOrder): { before: ReceiptLine[]; after: ReceiptLine[] } {
   const balance = orderBalance(o);
   return {
     before: [
-      ...(o.discount_amount > 0 ? [] : [{ label: 'Subtotal', amount: o.subtotal }]),
+      { label: 'Subtotal', amount: o.subtotal },
+      ...(o.discount_amount > 0 ? [{ label: o.discount_pct > 0 ? `Descuento (${o.discount_pct}%)` : 'Descuento', amount: -o.discount_amount }] : []),
       ...(o.delivery_fee > 0 ? [{ label: 'Envío / Recolección', amount: o.delivery_fee }] : []),
     ],
     after: o.payment_status === 'pagado' ? [{ label: 'Pagado', amount: o.total, tone: 'ok' }]

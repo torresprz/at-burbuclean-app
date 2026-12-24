@@ -7,7 +7,7 @@ import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
 import { useOrders, useSetOrderStatus } from '../data/api';
 import { NEXT_ACTION, STAGES, STATUS_LABEL, daysWaiting, orderBalance, readyForPickup, workForToday, type Order } from '../lib/domain';
-import { fmtDateLabel, fmtMoney, todayISO } from '../lib/format';
+import { fmtDateLabel, fmtMoney, fmtQty, todayISO } from '../lib/format';
 import { readyWhatsAppUrl } from '../lib/whatsapp';
 import { errorMessage } from '../lib/supabase';
 
@@ -87,7 +87,7 @@ function TodayCard({ order: o, late }: { order: Order; late: boolean }) {
 
       <ul className="today-items">
         {o.items.map((i, idx) => (
-          <li key={idx}><span className="mono">{i.qty} {i.unit}</span>{i.name}</li>
+          <li key={idx}><span className="mono">{fmtQty(i)}</span>{i.name}</li>
         ))}
       </ul>
 

@@ -1,7 +1,7 @@
 // Genera la nota de servicio como imagen PNG (2x) con Canvas nativo.
 // Nunca incluye notas internas: solo datos visibles para el cliente.
-import { SERVICE_TYPE_LABEL, orderBalance, receiptLines, type PublicSettings, type ReceiptOrder } from './domain';
-import { fmtDayLabel, fmtDelivery, fmtMoney, fmtPhone } from './format';
+import { SERVICE_TYPE_LABEL, orderBalance, receiptLines, receiptTerms, type PublicSettings, type ReceiptOrder } from './domain';
+import { fmtDelivery, fmtItemDetail, fmtLongDay, fmtMoney, fmtPhone } from './format';
 import { HEADER_H, HEADER_W, receiptHeader } from './receiptHeader';
 import { isChristmas } from './season';
 
@@ -121,12 +121,12 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
     y += HEADER_H + 18;
 
     text('Cliente', ix, y, '600 11px', MUTED);
-    const received = fmtDayLabel(order.created_at);
+    const received = order.created_at ? fmtLongDay(new Date(order.created_at)) : '';
     if (received) {
       text('Recibida', right, y, '600 11px', MUTED, 'right');
       text(received, right, y + 18, '600 13.5px', INK, 'right');
     }
-    y += 18 + para(order.customer_name, ix, y + 18, '700 15px', INK, 19, iw - 110);
+    y += 18 + para(order.customer_name, ix, y + 18, '700 15px', INK, 19, received ? iw - 200 : iw);
 
     const delivery = fmtDelivery(order.delivery_date, order.delivery_time);
     box(y, 78, '#EAF5FF');
@@ -138,8 +138,7 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
     for (const it of order.items) {
       text(fmtMoney(it.subtotal), right, y + 17, '700 14px', INK, 'right');
       y += 17 + para(it.name, ix, y + 17, '600 14px', INK, 18, iw - 95);
-      // El desglose ya trae la cantidad; sin él se muestra sola.
-      y += para(it.breakdown || `${it.qty} ${it.unit}`, ix, y, '400 12px', MUTED, 16, iw - 95) - 5;
+      y += para(fmtItemDetail(it), ix, y, '400 12px', MUTED, 16, iw - 95) - 5;
       line(y);
       y += 1 + 5;
     }
@@ -180,10 +179,14 @@ export async function generateReceiptPng(order: ReceiptOrder, s: PublicSettings)
       y += 70 + 8;
     }
 
-    y += 12;
-    text('Para ver tu orden en línea', ix, y, '400 12px', GRAY);
-    text(`Folio ${order.folio} · Clave ${order.code}`, right, y, '700 12px', INK, 'right');
-    y += 14;
+    y -= 4;
+    line(y);
+    for (const t of receiptTerms(order.service_type)) {
+      text(t.title, ix, y + 21, '700 11.5px', INK);
+      y += 37;
+      y += para(t.text, ix, y, '400 11.5px', GRAY, 16, iw) - 12;
+    }
+    y += 7;
     line(y);
 
     const mid = W / 2;

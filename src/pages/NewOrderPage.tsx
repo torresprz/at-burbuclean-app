@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../auth/AuthProvider';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { isValidPhone, normalizePhone } from '../lib/phone';
 import { Icon } from '../components/icons';
@@ -8,8 +9,8 @@ import { SlideToConfirm } from '../components/SlideToConfirm';
 import { SendOrderSheet } from '../components/SendOrderSheet';
 import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useCustomers, useOrders, usePublicSettings, useServices } from '../data/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountKey, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
-import { fmtDateLabel, fmtMoney, isSunday, nextDeliveryISO, todayISO } from '../lib/format';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, isAdminRole, type DiscountType, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
+import { fmtDateLabel, fmtItemDetail, fmtMoney, isSunday, nextDeliveryISO, todayISO, unitLabel } from '../lib/format';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
 
@@ -36,7 +37,8 @@ interface Draft {
   selectedServiceId: string;
   qtyInput: string;
   items: DraftItem[];
-  discountKey: DiscountKey;
+  discountType: DiscountType;
+  discountValue: string;
   paymentStatus: PaymentStatus | null;
   paymentMethod: PaymentMethod | null;
   advancePaid: string;
@@ -57,7 +59,8 @@ const blankDraft = (): Draft => ({
   selectedServiceId: '',
   qtyInput: '1',
   items: [],
-  discountKey: 'none',
+  discountType: 'pesos',
+  discountValue: '',
   paymentStatus: null, // sin preselección: hay que preguntar si ya pagó
   paymentMethod: null,
   advancePaid: '',
@@ -71,6 +74,10 @@ const PAYMENTS = PAYMENT_STATUSES.map((value) => ({ value, label: PAYMENT_SHORT[
 const DELIVERY: { value: ServiceType; label: string }[] = [
   { value: 'mostrador', label: 'Sucursal' },
   { value: 'domicilio', label: 'Domicilio' },
+];
+const DISCOUNT_TYPES: { value: DiscountType; label: string }[] = [
+  { value: 'pesos', label: 'Pesos' },
+  { value: 'porcentaje', label: 'Porcentaje' },
 ];
 /** Solo dígitos (y un punto decimal si se permite). */
 const onlyNumber = (v: string, decimals: boolean) => {
@@ -98,6 +105,7 @@ function useDraft() {
 
 export function NewOrderPage() {
   const toast = useToast();
+  const isAdmin = isAdminRole(useAuth().role);
   const [d, setDraft] = useDraft();
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((prev) => ({ ...prev, [k]: v }));
 
@@ -117,9 +125,11 @@ export function NewOrderPage() {
   const live = selected && d.qtyInput ? calculateServiceLine(selected, d.qtyInput) : null;
   const qtyRef = useRef<HTMLInputElement>(null);
 
+  const discountValue = isAdmin ? Number(d.discountValue) || 0 : 0;
   const tot = computeTotals({
     lineSubtotals: d.items.map((i) => i.subtotal),
-    discountKey: d.discountKey,
+    discountType: d.discountType,
+    discountValue,
     serviceType: d.serviceType,
     deliveryFee: d.deliveryFee,
     paymentStatus: d.paymentStatus ?? 'pendiente',
@@ -148,6 +158,9 @@ export function NewOrderPage() {
   const save = () => {
     if (!d.customerName.trim()) { window.scrollTo({ top: 0, behavior: 'smooth' }); return toast('Escribe el nombre del cliente', true); }
     if (!d.items.length) return toast('Agrega al menos un servicio', true);
+    if (d.discountType === 'porcentaje' ? discountValue > 100 : discountValue > tot.subtotal) {
+      return toast(d.discountType === 'porcentaje' ? 'El descuento no puede pasar de 100%' : 'El descuento no puede ser mayor al costo de los servicios', true);
+    }
     const paysNow = tot.advancePaid > 0;
     if (!d.paymentStatus) return toast('Indica el pago: Pendiente, Anticipo o Pagado', true);
     if (d.paymentStatus === 'anticipo' && !paysNow) return toast('Escribe el monto del anticipo', true);
@@ -164,7 +177,8 @@ export function NewOrderPage() {
         delivery_date: d.deliveryDate,
         delivery_time: d.deliveryTime,
         items: d.items.map((i) => ({ service_id: i.service_id, qty: i.qty })),
-        discount_key: d.discountKey,
+        discount_type: d.discountType,
+        discount_value: discountValue,
         payment_status: d.paymentStatus,
         payment_method: paysNow ? d.paymentMethod : null,
         advance_paid: Number(d.advancePaid) || 0,
@@ -212,9 +226,9 @@ export function NewOrderPage() {
                 autoComplete="off" value={d.qtyInput} placeholder={isKg ? '4.5' : '1'}
                 onChange={(e) => set('qtyInput', onlyNumber(e.target.value, isKg))}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } }} />
-              <div className="qty-unit">{selected.unit}</div>
+              {unitLabel(selected) && <div className="qty-unit">{unitLabel(selected, Number(d.qtyInput) || 2)}</div>}
             </div>
-            {live?.breakdown && <span className="field-help tabular" aria-live="polite">{live.breakdown}</span>}
+            {live?.breakdown && <span className="field-help tabular" aria-live="polite">{fmtItemDetail({ ...selected, ...live, unit_price: selected.price })} = {fmtMoney(live.subtotal)}</span>}
           </div>
         )}
 
@@ -228,7 +242,7 @@ export function NewOrderPage() {
               <li key={i} className="line-item">
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="line-name">{it.name}</div>
-                  <div className="line-meta tabular">{it.breakdown}</div>
+                  <div className="line-meta tabular">{fmtItemDetail(it)}</div>
                 </div>
                 <span className="mono line-amount">{fmtMoney(it.subtotal)}</span>
                 <button type="button" className="btn-icon danger" aria-label={`Quitar ${it.name}`} onClick={() => set('items', d.items.filter((_, j) => j !== i))}><Icon.trash /></button>
@@ -286,9 +300,30 @@ export function NewOrderPage() {
             }} />
         </label>
 
+        {isAdmin && (
+          <div className="field">
+            <span className="label">Descuento (opcional)</span>
+            <div className="seg seg-2" role="group" aria-label="Tipo de descuento">
+              {DISCOUNT_TYPES.map((t) => (
+                <button key={t.value} type="button" className={'seg-btn' + (d.discountType === t.value ? ' active' : '')} aria-pressed={d.discountType === t.value}
+                  onClick={() => { if (t.value !== d.discountType) setDraft((p) => ({ ...p, discountType: t.value, discountValue: '' })); }}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className={'input-affix' + (d.discountType === 'porcentaje' ? ' suffix' : '')}>
+              <span aria-hidden="true">{d.discountType === 'pesos' ? '$' : '%'}</span>
+              <input type="text" inputMode={d.discountType === 'pesos' ? 'decimal' : 'numeric'} className="input mono" autoComplete="off" maxLength={8}
+                aria-label={d.discountType === 'pesos' ? 'Descuento en pesos' : 'Descuento en porcentaje'} value={d.discountValue} placeholder="Sin descuento"
+                onChange={(e) => set('discountValue', onlyNumber(e.target.value, d.discountType === 'pesos'))} />
+            </div>
+          </div>
+        )}
+
         <div className="order-total">
           <span>Total a pagar</span>
           <strong className="mono">{fmtMoney(tot.total)}</strong>
+          {tot.discountAmount > 0 && <small>Incluye descuento de {fmtMoney(tot.discountAmount)}</small>}
           {tot.deliveryFee > 0 && <small>Incluye envío de {fmtMoney(tot.deliveryFee)}</small>}
         </div>
 

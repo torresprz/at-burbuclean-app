@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Service } from '../lib/domain';
-import { fmtMoney } from '../lib/format';
+import { fmtMoney, unitLabel } from '../lib/format';
 import { foldText } from '../lib/search';
 import { Icon } from './icons';
 
@@ -78,7 +78,7 @@ export function ServicePicker({ services, loading, value, onChange }: Props) {
                 <div className="combo-name">{s.name}</div>
                 <div className="combo-meta">{s.category}</div>
               </div>
-              <span className="mono combo-price">{fmtMoney(s.price)}<small>/{s.unit}</small></span>
+              <span className="mono combo-price">{fmtMoney(s.price)}{unitLabel(s) && <small>/{unitLabel(s)}</small>}</span>
             </li>
           ))}
         </ul>

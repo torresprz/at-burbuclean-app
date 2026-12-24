@@ -1,6 +1,29 @@
+import type { OrderItem } from './domain';
 import { formatPhone } from './phone';
+
 export function fmtMoney(n: number | null | undefined): string {
-  return '$' + (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const v = Number(n) || 0;
+  return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Unidad para mostrar: «kg», «pieza» o «piezas». Vacía en docenas y juegos, porque parecerían prendas sueltas. */
+export function unitLabel(it: Pick<OrderItem, 'name' | 'unit'>, qty = 1): string {
+  if (it.unit === 'kg') return 'kg';
+  return /docena|juego/i.test(it.name) ? '' : qty === 1 ? 'pieza' : 'piezas';
+}
+
+/** Cantidad con su unidad: «2 piezas», «3.5 kg», «1» (docena). */
+export const fmtQty = (it: Pick<OrderItem, 'name' | 'unit' | 'qty'>): string => `${it.qty} ${unitLabel(it, it.qty)}`.trim();
+
+/**
+ * Cantidad y precio de un servicio en la nota: «2 piezas × $145.00», «3.5 kg × $26.00».
+ * El importe no se repite (va a la derecha).
+ */
+export function fmtItemDetail(it: Pick<OrderItem, 'name' | 'unit' | 'qty' | 'unit_price' | 'breakdown'>): string {
+  if (it.unit === 'kg') {
+    return it.breakdown.replace(/ = \$[\d.,]+$/, '').replace(/×100g/g, ' × 100 g') || `${fmtQty(it)} × ${fmtMoney(it.unit_price)}`;
+  }
+  return `${fmtQty(it)} × ${fmtMoney(it.unit_price)}`;
 }
 
 /** @see formatPhone — se mantiene el nombre por compatibilidad. */
@@ -16,13 +39,18 @@ export function fmtDateLabel(dateStr: string | null | undefined, timeStr?: strin
   return time ? `${txt} · ${time}` : txt;
 }
 
+/** Día completo, sin abreviar: «Sábado 26 de diciembre». */
+export function fmtLongDay(d: Date): string {
+  const s = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** Entrega en la nota: { day: «Sábado 26 de diciembre», time: «5:00 p.m.» }. */
 export function fmtDelivery(dateStr: string | null | undefined, timeStr?: string | null): { day: string; time: string } {
   const d = new Date(`${dateStr}T${timeStr ? timeStr.slice(0, 5) : '12:00'}:00`);
   if (!dateStr || Number.isNaN(d.getTime())) return { day: 'Por confirmar', time: '' };
-  const day = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
   const time = timeStr ? d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true }) : '';
-  return { day: day.charAt(0).toUpperCase() + day.slice(1), time };
+  return { day: fmtLongDay(d), time };
 }
 
 /** Fecha (sin hora) de un timestamp ISO en hora local: "vie 04 dic". */
@@ -37,8 +65,7 @@ export function fmtUpcomingDay(dateISO: string, todayISOStr: string): string {
   const d = new Date(`${dateISO}T12:00:00`);
   const t = new Date(`${todayISOStr}T12:00:00`);
   if (Math.round((d.getTime() - t.getTime()) / 86_400_000) === 1) return 'Mañana';
-  const s = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return fmtLongDay(d);
 }
 
 export function fmtTimestamp(iso: string | null | undefined): string {

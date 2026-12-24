@@ -20,7 +20,7 @@ export function ClientLookupPage() {
         <div className="card stack-md">
           <div>
             <h2 className="h2">Rastrear mi orden</h2>
-            <p className="subtext">Ingresa el folio y la clave de tu nota.</p>
+            <p className="subtext">Ingresa el folio y la clave de tu orden. Si no tienes la clave, pídela en sucursal.</p>
           </div>
           <form onSubmit={submit} className="stack-sm">
             <div className="field">
@@ -28,7 +28,7 @@ export function ClientLookupPage() {
               <input id="cl-folio" type="text" inputMode="numeric" autoComplete="off" className="input mono" placeholder="Ej. 1048" value={folio} onChange={(e) => setFolio(e.target.value.replace(/\D/g, ''))} required />
             </div>
             <div className="field">
-              <label className="label" htmlFor="cl-code">Clave de la nota</label>
+              <label className="label" htmlFor="cl-code">Clave de la orden</label>
               <input id="cl-code" type="text" maxLength={6} autoComplete="off" autoCapitalize="characters" className="input mono" style={{ textTransform: 'uppercase' }} placeholder="Ej. B8K4QX" value={code} onChange={(e) => setCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())} required minLength={4} />
             </div>
             <button type="submit" className="btn btn-primary btn-full">Ver mi orden</button>
