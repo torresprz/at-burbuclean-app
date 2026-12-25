@@ -110,6 +110,13 @@ test('el administrador ve el corte en Resumen', async ({ page }) => {
   await page.getByRole('button', { name: 'Ver estas fechas' }).click();
   await expect(cobros.getByText(CLIENTE)).toBeVisible();
 
+  // Actividad: abre en lo importante y «Todo» suma lo rutinario.
+  await page.getByRole('button', { name: 'Ver actividad' }).click();
+  const actividad = page.getByRole('dialog', { name: 'Actividad' });
+  await expect(actividad.getByText('Corte de caja').first()).toBeVisible();
+  await expect(actividad.getByText('Inicio de sesión')).toHaveCount(0);
+  await actividad.getByRole('button', { name: 'Todo' }).click();
+  await expect(actividad.getByText('Inicio de sesión').first()).toBeVisible();
 });
 
 test('el empleado hace un descuento y sale en la orden', async ({ page }) => {

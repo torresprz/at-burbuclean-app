@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { supabase } from '../lib/supabase';
 import { tidyName } from '../lib/names';
@@ -236,12 +236,17 @@ export function useCustomers() {
   });
 }
 
-export function useAudit(enabled: boolean) {
+/** Lo rutinario: se oculta en «Importante». Es lista de exclusión para que una acción nueva se vea por defecto. */
+const ROUTINE_ACTIONS = ['Etapa actualizada', 'Inicio de sesión', 'Orden creada', 'Nota creada'];
+
+export function useAudit(all: boolean, limit: number) {
   return useQuery({
-    queryKey: qk.audit,
-    enabled,
+    queryKey: [...qk.audit, all, limit],
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<AuditEntry[]> => {
-      const { data, error } = await supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(50);
+      let q = supabase.from('audit_log').select('*');
+      if (!all) q = q.not('action', 'in', `(${ROUTINE_ACTIONS.map((a) => `"${a}"`).join(',')})`);
+      const { data, error } = await q.order('at', { ascending: false }).limit(limit);
       if (error) throw error;
       return data as AuditEntry[];
     },
