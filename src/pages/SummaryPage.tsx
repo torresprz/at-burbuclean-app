@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { QUICK_PERIODS, periodLabel, periodRange, type Period } from '../lib/period';
 import { Sheet, SheetHeader } from '../components/Sheet';
-import { fetchCashCuts, fetchOrdersForExport, fetchPaymentsForExport, useAudit, useCashCuts, usePaymentsInRange, useSalesSummary, type CashCut, type PaymentRow } from '../data/api';
-import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, ROLE_LABEL, SERVICE_TYPE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL } from '../lib/domain';
+import { fetchCashCuts, fetchOrdersForExport, fetchPaymentsForExport, useCashCuts, usePaymentsInRange, useSalesSummary, type CashCut, type PaymentRow } from '../data/api';
+import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, SERVICE_TYPE_LABEL, STAGE_COLOR, STAGES, STATUS_LABEL } from '../lib/domain';
+import { ActivitySheet } from '../components/ActivitySheet';
 import { PageHeader } from '../components/Section';
 import { useToast } from '../components/Toast';
 import { Icon } from '../components/icons';
@@ -24,10 +25,10 @@ export function SummaryPage() {
   const [period, setPeriod] = useState<Period>('hoy');
   const [custom, setCustom] = useState({ desde: todayISO(0), hasta: todayISO(0) });
   const [picking, setPicking] = useState(false);
+  const [activity, setActivity] = useState(false);
   const range = useMemo(() => periodRange(period, custom), [period, custom]);
   const { from, to, fromDate, toDate } = range;
   const { data: sum, isLoading, error } = useSalesSummary(from, to);
-  const { data: audit = [] } = useAudit(true);
   const { data: cuts = [] } = useCashCuts(fromDate, toDate);
 
   const counts = STAGES.map((st) => sum?.stages[st] ?? 0);
@@ -92,23 +93,8 @@ export function SummaryPage() {
       <CashCuts cuts={cuts} />
       <ExportCard period={period} range={{ ...range, custom }} />
 
-      <div className="card stack-sm">
-        <div className="section-title"><span>Actividad reciente</span><span>{audit.length} eventos</span></div>
-        <div className="stack-xs">
-          {!audit.length && <div className="empty-state">Aún no hay actividad registrada.</div>}
-          {audit.map((ev) => (
-            <div key={ev.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', fontSize: 12 }}>
-              <div className="row-between">
-                <strong>{ev.action}</strong>
-                <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{fmtTimestamp(ev.at)}</span>
-              </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 11.5, marginTop: 2 }}>
-                {ev.actor_name || (ev.actor ? ROLE_LABEL[ev.actor] : 'Sistema')} · {ev.folio ? `#${ev.folio}` : '—'}{ev.detail ? ` · ${ev.detail}` : ''}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <button type="button" className="btn btn-outline btn-full" onClick={() => setActivity(true)}>Ver actividad</button>
+      {activity && <ActivitySheet onClose={() => setActivity(false)} />}
     </>
   );
 }
