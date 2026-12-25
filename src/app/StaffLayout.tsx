@@ -63,11 +63,14 @@ export function StaffLayout() {
   const inOrders = pathname === '/app/ordenes';
   const tabs: NavTab[] = [
     { to: '/app/ordenes', icon: <Icon.navOrders />, label: 'Órdenes', badge: dueToday },
-    // Ajustes se abre desde Mi cuenta para que el + quede al centro.
-    ...(isAdmin ? [{ to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' }] : []),
+    { to: '/app/clientes', icon: <Icon.navCustomers />, label: 'Clientes' },
+    ...(isAdmin ? [
+      { to: '/app/resumen', icon: <Icon.navSummary />, label: 'Resumen' },
+      { to: '/app/ajustes', icon: <Icon.navSettings />, label: 'Ajustes' },
+    ] : []),
   ];
-  // «Nueva orden» va al centro del menú como burbuja de vidrio.
-  tabs.splice(Math.ceil(tabs.length / 2), 0, { to: '/app/nueva', icon: <Icon.plus />, label: 'Nueva orden', plus: true });
+  // «Nueva orden» va al centro del menú como burbuja de vidrio (siempre hay un número par de los demás).
+  tabs.splice(tabs.length / 2, 0, { to: '/app/nueva', icon: <Icon.plus />, label: 'Nueva orden', plus: true });
   const userName = member?.display_name || (role ? ROLE_LABEL[role] : '');
 
   return (

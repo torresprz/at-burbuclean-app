@@ -1,102 +1,124 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ConfirmSheet } from '../../components/ConfirmSheet';
-import { Icon } from '../../components/icons';
-import { Sheet, SheetHeader } from '../../components/Sheet';
-import { useToast } from '../../components/Toast';
-import { useCustomers, useDeleteCustomer, useImportCustomers, useSaveCustomer } from '../../data/api';
-import type { Customer } from '../../lib/domain';
-import { fmtRelative } from '../../lib/format';
-import { formatPhone, isValidPhone, normalizePhone } from '../../lib/phone';
-import { tidyName } from '../../lib/names';
-import { searchCustomers } from '../../lib/search';
-import { errorMessage } from '../../lib/supabase';
-import { parseVCards, saveContacts, type VCardParseResult } from '../../lib/vcard';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useAuth } from '../auth/AuthProvider';
+import { ConfirmSheet } from '../components/ConfirmSheet';
+import { CustomerSheet } from '../components/CustomerSheet';
+import { Icon } from '../components/icons';
+import { OrderDetailSheet } from '../components/OrderDetailSheet';
+import { PngSheet } from '../components/PngSheet';
+import { PageHeader } from '../components/Section';
+import { Sheet, SheetHeader } from '../components/Sheet';
+import { useToast } from '../components/Toast';
+import { DEFAULT_PUBLIC_SETTINGS, useCustomers, useDeleteCustomer, useImportCustomers, useOrders, usePublicSettings, useSaveCustomer } from '../data/api';
+import { balanceByCustomer, isAdminRole, type Customer, type Order, type ReceiptOrder } from '../lib/domain';
+import { fmtMoney, fmtRelative, initials } from '../lib/format';
+import { formatPhone, isValidPhone, normalizePhone } from '../lib/phone';
+import { tidyName } from '../lib/names';
+import { searchCustomers } from '../lib/search';
+import { errorMessage } from '../lib/supabase';
+import { parseVCards, type VCardParseResult } from '../lib/vcard';
 
 const PAGE = 60;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
-export function CustomersAdmin() {
+/** Directorio de clientes. Todo el personal consulta; agregar, importar, editar y eliminar es de administradores (lo exige la BD). */
+export function CustomersPage() {
   const toast = useToast();
+  const { role } = useAuth();
+  const isAdmin = isAdminRole(role);
+  const { data: s = DEFAULT_PUBLIC_SETTINGS } = usePublicSettings();
   const { data: customers = [], isLoading, error } = useCustomers();
+  const { data: orders } = useOrders();
   const del = useDeleteCustomer();
+  const file = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState('');
+  const [onlyDue, setOnlyDue] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [png, setPng] = useState<ReceiptOrder | null>(null);
   const [editing, setEditing] = useState<Customer | 'new' | null>(null);
   const [toDelete, setToDelete] = useState<Customer | null>(null);
   const [preview, setPreview] = useState<{ file: string; result: VCardParseResult } | null>(null);
 
-  const filtered = useMemo(
-    () => (q.trim() ? searchCustomers(customers, q, customers.length) : customers),
-    [customers, q],
-  );
+  const due = useMemo(() => balanceByCustomer(orders ?? []), [orders]);
+  const withDue = customers.filter((c) => due.has(c.id));
+  const filtered = useMemo(() => {
+    const base = onlyDue ? customers.filter((c) => due.has(c.id)) : customers;
+    return q.trim() ? searchCustomers(base, q, base.length) : base;
+  }, [customers, due, onlyDue, q]);
+  const open = customers.find((c) => c.id === openId) ?? null;
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const picked = e.target.files?.[0];
     e.target.value = ''; // permite volver a elegir el mismo archivo
-    if (!file) return;
-    if (file.size > MAX_FILE_BYTES) return toast('El archivo es demasiado grande (máx. 5 MB)', true);
-    const result = parseVCards(await file.text());
+    if (!picked) return;
+    if (picked.size > MAX_FILE_BYTES) return toast('El archivo es demasiado grande (máx. 5 MB)', true);
+    const result = parseVCards(await picked.text());
     if (!result.contacts.length) return toast('No se encontraron contactos con nombre y teléfono en el archivo', true);
-    setPreview({ file: file.name, result });
+    setPreview({ file: picked.name, result });
   };
 
   const confirmDelete = () => {
     if (!toDelete) return;
     del.mutate(toDelete.id, {
-      onSuccess: () => { toast('Cliente eliminado'); setToDelete(null); },
+      onSuccess: () => { toast('Cliente eliminado'); setToDelete(null); setOpenId(null); },
       onError: (err) => toast(errorMessage(err), true),
     });
   };
 
   return (
     <>
-      <div className="card stack-sm">
-        <div className="row-between">
-          <div className="section-title" style={{ margin: 0 }}><span>Clientes ({customers.length})</span></div>
-          <button type="button" className="btn btn-primary btn-xs" onClick={() => setEditing('new')}><Icon.plus /> Agregar</button>
+      <PageHeader title="Clientes" hint={isLoading ? 'Cargando…' : `${customers.length} en el directorio`}
+        action={isAdmin && <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing('new')}><Icon.plus /> <span>Agregar</span></button>} />
+
+      <div className="combo">
+        <span className="combo-icon" aria-hidden="true"><Icon.search /></span>
+        <input type="search" className="input combo-input search-elevated" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }}
+          placeholder="Buscar por nombre o teléfono" aria-label="Buscar clientes" />
+      </div>
+      {(withDue.length > 0 || onlyDue) && (
+        <div className="filter-chips" role="group" aria-label="Filtrar clientes">
+          <button type="button" className={'chip' + (onlyDue ? '' : ' active')} aria-pressed={!onlyDue} onClick={() => setOnlyDue(false)}>Todos</button>
+          <button type="button" className={'chip' + (onlyDue ? ' active' : '')} aria-pressed={onlyDue} onClick={() => { setOnlyDue(true); setLimit(PAGE); }}>Con saldo · {withDue.length}</button>
         </div>
+      )}
 
-        <label className="file-drop">
-          <input type="file" accept=".vcf,text/vcard,text/x-vcard" onChange={(e) => void onFile(e)} />
-          <Icon.upload />
-          <span>Importar contactos</span>
-          <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text-muted)' }}>
-            Exporta tus contactos desde WhatsApp o el iPhone. Verás un resumen antes de guardar.
-          </span>
-        </label>
-
-        <input type="search" className="input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }}
-          placeholder="Buscar por nombre o teléfono…" aria-label="Buscar clientes" />
-
-        {isLoading && <div className="skeleton" style={{ height: 120 }} />}
-        {error && <div className="empty-state">{errorMessage(error, 'No se pudieron cargar los clientes.')}</div>}
-        {!isLoading && !error && !filtered.length && (
-          <div className="empty-state">{customers.length ? 'Sin coincidencias.' : 'Aún no hay clientes. Importa tus contactos o crea una orden con el teléfono del cliente.'}</div>
-        )}
-
-        <div>
+      {isLoading && <div className="skeleton" style={{ height: 120 }} />}
+      {error && <div className="card empty-state">{errorMessage(error, 'No se pudieron cargar los clientes.')}</div>}
+      {!isLoading && !error && !filtered.length && (
+        <div className="card empty-state">{q.trim() ? 'Ningún cliente coincide con tu búsqueda.' : onlyDue ? 'Ningún cliente debe.' : 'Aún no hay clientes. Se agregan solos al crear una orden con teléfono.'}</div>
+      )}
+      {filtered.length > 0 && (
+        <div className="card customer-list">
           {filtered.slice(0, limit).map((c) => (
-            <div key={c.id} className="device-row" style={{ gap: 12 }}>
+            <button key={c.id} type="button" className="customer-row" onClick={() => setOpenId(c.id)}>
               <span className="avatar small" aria-hidden="true">{initials(c.name)}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>
-                  <span className="mono">{formatPhone(c.phone)}</span>
-                  {c.orders_count > 0 && <> · {c.orders_count} {c.orders_count === 1 ? 'orden' : 'órdenes'} · {fmtRelative(c.last_order_at)}</>}
-                </div>
-              </div>
-              <button type="button" className="btn-icon" aria-label={`Guardar a ${c.name} en contactos`} title="Guardar en contactos" onClick={() => void saveContacts([c], `${c.name}.vcf`)}><Icon.userPlus /></button>
-              <button type="button" className="btn-icon" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)}><Icon.edit /></button>
-              <button type="button" className="btn-icon danger" aria-label={`Eliminar ${c.name}`} onClick={() => setToDelete(c)}><Icon.trash /></button>
-            </div>
+              <span className="customer-row-text">
+                <strong>{c.name}</strong>
+                <span>{formatPhone(c.phone)}{c.orders_count > 0 && ` · ${c.orders_count} ${c.orders_count === 1 ? 'orden' : 'órdenes'} · ${fmtRelative(c.last_order_at)}`}</span>
+              </span>
+              {due.has(c.id) && <span className="customer-row-end"><strong className="today-forgotten">Debe {fmtMoney(due.get(c.id))}</strong></span>}
+            </button>
           ))}
         </div>
-        {filtered.length > limit && (
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setLimit((l) => l + PAGE)}>
-            Mostrar más ({filtered.length - limit} restantes)
-          </button>
-        )}
-      </div>
+      )}
+      {filtered.length > limit && (
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => setLimit((l) => l + PAGE)}>
+          Mostrar más ({filtered.length - limit} restantes)
+        </button>
+      )}
+      {isAdmin && (
+        <>
+          <input ref={file} type="file" hidden accept=".vcf,text/vcard,text/x-vcard" aria-label="Archivo de contactos" onChange={(e) => void onFile(e)} />
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => file.current?.click()}><Icon.upload /> <span>Importar contactos</span></button>
+        </>
+      )}
+
+      {/* Una hoja a la vez: al cerrar la orden o la edición se vuelve a la ficha del cliente. */}
+      <CustomerSheet customer={order || editing || toDelete ? null : open} balance={due.get(openId ?? '') ?? 0} onClose={() => setOpenId(null)}
+        onOpenOrder={setOrder} onEdit={setEditing} onDelete={setToDelete} />
+      <OrderDetailSheet order={order} settings={s} onClose={() => setOrder(null)} onOpenPng={setPng} />
+      <PngSheet order={png} settings={s} onClose={() => setPng(null)} />
 
       <Sheet open={!!editing} onClose={() => setEditing(null)} label={editing === 'new' ? 'Agregar cliente' : 'Editar cliente'}>
         {editing && <CustomerForm key={editing === 'new' ? 'new' : editing.id} customer={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
@@ -109,10 +131,6 @@ export function CustomersAdmin() {
       </ConfirmSheet>
     </>
   );
-}
-
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
 }
 
 function CustomerForm({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
@@ -135,7 +153,7 @@ function CustomerForm({ customer, onClose }: { customer: Customer | null; onClos
 
   return (
     <form className="stack-sm" onSubmit={submit}>
-      <SheetHeader title={customer ? 'Editar cliente' : 'Agregar cliente'} subtitle={customer ? `${customer.orders_count} órdenes` : undefined} onClose={onClose} />
+      <SheetHeader title={customer ? 'Editar cliente' : 'Agregar cliente'} onClose={onClose} />
       <div className="field">
         <label className="label" htmlFor="cf-name">Nombre *</label>
         <input id="cf-name" className="input" maxLength={120} autoCapitalize="words" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!customer} />

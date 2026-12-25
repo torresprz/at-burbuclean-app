@@ -207,6 +207,19 @@ export function useOrders() {
   });
 }
 
+/** Historial completo de un cliente, sin canceladas. Comparte el prefijo de `orders` para refrescarse con ellas. */
+export function useCustomerOrders(customerId: string) {
+  return useQuery({
+    queryKey: [...qk.orders, 'customer', customerId],
+    queryFn: async (): Promise<Order[]> => {
+      const rows = await fetchAll((a, b) => supabase.from('orders').select(ORDER_COLUMNS)
+        .eq('customer_id', customerId).is('cancelled_at', null)
+        .order('created_at', { ascending: false }).order('id').range(a, b));
+      return (rows as unknown as OrderRow[]).map(mapOrder);
+    },
+  });
+}
+
 /** Directorio completo (cientos de filas): se filtra en el cliente, sin ida y vuelta por tecla. */
 export function useCustomers() {
   return useQuery({

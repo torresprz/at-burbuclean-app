@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAlerts, pickupMilestone, readyForPickup, uncollected, upcomingOrders, withBalance, workForToday, type Order } from './domain';
+import { balanceByCustomer, buildAlerts, pickupMilestone, readyForPickup, uncollected, upcomingOrders, withBalance, workForToday, type Order } from './domain';
 
 const o = (id: string, status: Order['status'], delivery_date: string | null, delivery_time: string | null = null) =>
   ({ id, status, delivery_date, delivery_time }) as Order;
@@ -88,4 +88,11 @@ it('withBalance: solo las que deben, la más vieja primero, con el saldo del ant
   ]);
   expect(r.orders.map((x) => x.id)).toEqual(['vieja', 'nueva']);
   expect(r.total).toBe(130.3);
+});
+
+it('balanceByCustomer: suma lo que debe cada cliente y omite a quien no debe', () => {
+  const p = (customer_id: string | null, payment_status: Order['payment_status'], total: number, advance_paid = 0) =>
+    ({ id: `${customer_id}${total}`, status: 'listo', customer_id, payment_status, total, advance_paid, created_at: '2026-12-05' }) as Order;
+  const r = balanceByCustomer([p('ana', 'pendiente', 100.1), p('ana', 'anticipo', 50.2, 20), p('luis', 'pagado', 80, 80), p(null, 'pendiente', 40)]);
+  expect([...r]).toEqual([['ana', 130.3]]);
 });

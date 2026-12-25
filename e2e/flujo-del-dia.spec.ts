@@ -141,6 +141,26 @@ test('el empleado hace un descuento y sale en la orden', async ({ page }) => {
   await expect(pagos.getByText('Orden pagada por completo')).toBeVisible();
 });
 
+test('el empleado consulta a un cliente y le crea una orden, sin poder editarlo', async ({ page }) => {
+  await loginAs(page, 'employee');
+  await page.goto('/#/app/ordenes');
+  await page.getByRole('link', { name: 'Clientes' }).click();
+  await expect(page.getByRole('heading', { name: 'Clientes', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Agregar' })).toHaveCount(0);
+  await page.getByLabel('Buscar clientes').fill('5512345678');
+  await page.getByRole('button', { name: new RegExp(CLIENTE) }).click();
+
+  const ficha = page.getByRole('dialog', { name: 'Cliente', exact: true });
+  await expect(ficha.getByRole('button', { name: 'Eliminar cliente' })).toHaveCount(0);
+  await ficha.getByRole('region', { name: 'Historial de órdenes' }).getByRole('button').first().click();
+  await page.getByRole('dialog', { name: 'Detalle de la orden' }).getByRole('button', { name: 'Cerrar' }).click();
+
+  // Al cerrar la orden se vuelve a la ficha; «Nueva orden» ya lleva al cliente.
+  await ficha.getByRole('button', { name: 'Nueva orden' }).click();
+  await expect(page.getByRole('heading', { name: 'Nueva orden', level: 1 })).toBeVisible();
+  await expect(page.locator('.customer-card')).toContainText(CLIENTE);
+});
+
 test('el empleado no puede entrar a Resumen', async ({ page }) => {
   await loginAs(page, 'employee');
   await page.goto('/#/app/resumen');

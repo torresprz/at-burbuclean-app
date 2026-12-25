@@ -147,6 +147,8 @@ export interface ReceiptOrder {
 }
 
 export interface Order extends ReceiptOrder {
+  /** Cliente del directorio; null si la orden se creó sin teléfono o el cliente se eliminó. */
+  customer_id: string | null;
   id: string;
   customer_phone: string;
   internal_notes: string;
@@ -266,6 +268,15 @@ export function uncollected(orders: Order[], today: string): { order: Order; day
 export function withBalance(orders: Order[]): { orders: Order[]; total: number } {
   const list = orders.filter((o) => orderBalance(o) > 0).sort((a, b) => a.created_at.localeCompare(b.created_at));
   return { orders: list, total: round2(list.reduce((sum, o) => sum + orderBalance(o), 0)) };
+}
+
+/** Saldo por cobrar de cada cliente; solo aparecen los que deben. */
+export function balanceByCustomer(orders: Order[]): Map<string, number> {
+  const due = new Map<string, number>();
+  for (const o of withBalance(orders).orders) {
+    if (o.customer_id) due.set(o.customer_id, round2((due.get(o.customer_id) ?? 0) + orderBalance(o)));
+  }
+  return due;
 }
 
 export interface AlertItem {

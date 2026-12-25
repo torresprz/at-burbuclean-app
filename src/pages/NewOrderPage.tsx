@@ -14,6 +14,7 @@ import { useToast } from '../components/Toast';
 import { DEFAULT_PUBLIC_SETTINGS, useCreateOrder, useCustomers, useOrders, usePublicSettings, useServices } from '../data/api';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_SHORT, PAYMENT_STATUSES, type DiscountType, type PaymentMethod, type PaymentStatus, type ServiceType, type ServiceUnit } from '../lib/domain';
 import { closedOn, firstName, fmtDateLabel, fmtItemDetail, fmtMoney, nextDeliveryISO, onlyNumber, todayISO, unitLabel } from '../lib/format';
+import { DRAFT_KEY } from '../lib/orderDraft';
 import { calculateServiceLine, computeTotals } from '../lib/pricing';
 import { errorMessage } from '../lib/supabase';
 
@@ -71,7 +72,6 @@ const blankDraft = (): Draft => ({
   internalNotes: '',
 });
 
-const DRAFT_KEY = 'burbuclean-draft';
 const FEE_PRESETS = ['15', '20', '30'];
 const PAYMENTS = PAYMENT_STATUSES.map((value) => ({ value, label: PAYMENT_SHORT[value] }));
 const DELIVERY: { value: ServiceType; label: string }[] = [
