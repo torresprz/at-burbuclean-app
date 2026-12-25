@@ -19,6 +19,7 @@ const EnrollPage = lazy(() => import('../pages/EnrollPage').then((m) => ({ defau
 const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const SummaryPage = lazy(() => import('../pages/SummaryPage').then((m) => ({ default: m.SummaryPage })));
+const CustomersPage = lazy(() => import('../pages/CustomersPage').then((m) => ({ default: m.CustomersPage })));
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 const queryClient = new QueryClient({
@@ -54,6 +55,7 @@ export function App() {
                   <Route path="pedidos" element={<Navigate to="/app/ordenes" replace />} />
                   <Route path="resumen" element={<RequireRole roles={['admin', 'owner']}><SummaryPage /></RequireRole>} />
                   <Route path="avisos" element={<OpenAlerts />} />
+                  <Route path="clientes" element={<CustomersPage />} />
                   <Route path="cuenta" element={<AccountPage />} />
                   <Route path="ajustes" element={<RequireRole roles={['admin', 'owner']}><SettingsPage /></RequireRole>} />
                 </Route>

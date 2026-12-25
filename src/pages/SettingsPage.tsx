@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { AccessAdmin } from './settings/AccessAdmin';
-import { CustomersAdmin } from './settings/CustomersAdmin';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Icon } from '../components/icons';
 import { PageHeader } from '../components/Section';
@@ -20,28 +19,25 @@ import { CATEGORIES, type Category, type Service, type ServiceUnit, type Setting
 import { fmtMoney, unitLabel } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
 
-type Sub = 'catalog' | 'customers' | 'business' | 'access';
+type Sub = 'catalog' | 'business' | 'access';
 
-const OWNER_TABS = [['catalog', 'Servicios'], ['customers', 'Clientes'], ['business', 'Negocio'], ['access', 'Accesos']] as const;
-const ADMIN_TABS = [['catalog', 'Servicios'], ['customers', 'Clientes']] as const;
+const OWNER_TABS = [['catalog', 'Servicios'], ['business', 'Negocio'], ['access', 'Accesos']] as const;
 
 export function SettingsPage() {
   const { role } = useAuth();
   const isOwner = role === 'owner';
-  const tabs = isOwner ? OWNER_TABS : ADMIN_TABS;
   const [sub, setSub] = useState<Sub>('catalog');
-  // Negocio, banco y accesos son del Propietario; el Administrador ve catálogo y clientes.
-  const current: Sub = tabs.some(([k]) => k === sub) ? sub : 'catalog';
+  // Negocio, banco y accesos son del Propietario; el Administrador solo ve el catálogo.
+  const current: Sub = isOwner ? sub : 'catalog';
   return (
     <>
-      <PageHeader title="Ajustes" hint={isOwner ? 'Servicios, clientes, negocio y accesos' : 'Servicios y clientes'} />
-      <div className={'seg ' + (isOwner ? 'seg-4' : 'seg-2')} role="tablist">
-        {tabs.map(([k, label]) => (
+      <PageHeader title="Ajustes" hint={isOwner ? 'Servicios, negocio y accesos' : 'Servicios y precios'} />
+      {isOwner && <div className="seg seg-3" role="tablist">
+        {OWNER_TABS.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={current === k} className={'seg-btn' + (current === k ? ' active' : '')} onClick={() => setSub(k)}>{label}</button>
         ))}
-      </div>
+      </div>}
       {current === 'catalog' && <CatalogAdmin />}
-      {current === 'customers' && <CustomersAdmin />}
       {current === 'business' && <BusinessAdmin />}
       {current === 'access' && <AccessAdmin />}
     </>
