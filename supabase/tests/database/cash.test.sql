@@ -40,9 +40,9 @@ select throws_ok($$ select public.void_cash_movement((select id from public.cash
                  '42501', null, 'el empleado no anula movimientos');
 
 set local request.jwt.claims = '{"role": "authenticated", "session_id": "20000000-0000-0000-0000-0000000000c2"}';
-select is((select (public.cash_status() ->> 'expected')::numeric), 520.00::numeric, 'el admin ve esperado = 500 + 300 − 80 − 200');
+select is((select public.cash_status() ->> 'expected'), null::text, 'corte a ciegas: tampoco el admin ve el esperado con la caja abierta');
 select lives_ok($$ select public.void_cash_movement((select id from public.cash_movements where reason = 'Jabón')) $$, 'el admin anula el gasto');
-select is((select (public.cash_status() ->> 'expected')::numeric), 600.00::numeric, 'al anular, el gasto ya no se resta');
+select is((select (public.cash_status() ->> 'cash_out')::numeric), 200.00::numeric, 'al anular, el gasto ya no se resta');
 
 set local request.jwt.claims = '{"role": "authenticated", "session_id": "20000000-0000-0000-0000-0000000000c1"}';
 select throws_ok($$ select public.close_cash(590, ' ') $$, '22023', 'La caja no cuadra. Cuenta otra vez o escribe el motivo.', 'si no cuadra, el corte exige motivo sin decir cuánto');

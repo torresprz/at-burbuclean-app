@@ -4,7 +4,7 @@ import {
   useAddCashMovement, useCashStatus, useCloseCash, useOpenCash, useVoidCashMovement,
   type CashMovement, type CashStatus,
 } from '../data/api';
-import { CASH_REASON_FROM, isClosingTime } from '../lib/cash';
+import { isClosingTime } from '../lib/cash';
 import { isAdminRole, round2 } from '../lib/domain';
 import { fmtDayLabel, fmtMoney, fmtTimestamp, moneyInput } from '../lib/format';
 import { errorMessage } from '../lib/supabase';
@@ -17,7 +17,7 @@ const KIND_LABEL: Record<CashMovement['kind'], string> = { gasto: 'Gasto', retir
 /**
  * Caja del local: un solo botón en el encabezado de Órdenes. Todo lo demás vive en una hoja.
  * Se destaca solo cuando hay algo que hacer: abrir la caja del día o hacer el corte (al cerrar, o si quedó de otro día).
- * Corte a ciegas: con la caja abierta el empleado no recibe el esperado (expected = null).
+ * Corte a ciegas: con la caja abierta nadie recibe el esperado (expected = null); la diferencia se ve al cerrar.
  */
 /** Revisa cada minuto si ya casi es hora de cerrar. */
 function useClosingTime() {
@@ -64,7 +64,7 @@ export function CashButton() {
             : <CashPanel cash={data} onClose={close} onOut={() => setView('out')} onCut={() => setView('close')} />
         )}
         {view === 'out' && <OutPanel onClose={() => setView('main')} />}
-        {view === 'close' && data && <ClosePanel cash={data} onClose={close} />}
+        {view === 'close' && <ClosePanel onClose={close} />}
       </Sheet>
     </>
   );
@@ -130,7 +130,7 @@ function OpenCash({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Desglose. Sin esperado (empleado con caja abierta) solo muestra fondo y salidas. */
+/** Desglose. Sin esperado (caja abierta) solo muestra fondo y salidas. */
 function Breakdown({ cash }: { cash: CashStatus }) {
   const blind = cash.expected === null;
   return (
@@ -232,21 +232,16 @@ function OutPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ClosePanel({ cash, onClose }: { cash: CashStatus; onClose: () => void }) {
+function ClosePanel({ onClose }: { onClose: () => void }) {
   const toast = useToast();
   const close = useCloseCash();
   const [counted, setCounted] = useState('');
   const [notes, setNotes] = useState('');
-  const [missing, setMissing] = useState(false); // el servidor avisó que no cuadra (corte a ciegas)
-  const blind = cash.expected === null;
-  const diff = blind || counted === '' ? null : round2((Number(counted) || 0) - (cash.expected ?? 0));
-
-  const needsReason = missing || (diff !== null && Math.abs(diff) >= CASH_REASON_FROM);
+  const [needsReason, setNeedsReason] = useState(false); // el servidor avisó que no cuadra, sin decir cuánto
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (counted === '') return toast('Escribe cuánto hay en la caja', true);
-    if (!blind && needsReason && !notes.trim()) return toast('La caja no cuadra. Cuenta otra vez o escribe el motivo.', true);
     close.mutate({ counted: round2(Number(counted) || 0), notes }, {
       onSuccess: (r) => {
         toast(r.difference === 0 ? 'Corte registrado · la caja cuadra' : `Corte registrado · ${r.difference > 0 ? 'sobran' : 'faltan'} ${fmtMoney(Math.abs(r.difference))}`);
@@ -254,7 +249,7 @@ function ClosePanel({ cash, onClose }: { cash: CashStatus; onClose: () => void }
       },
       onError: (err) => {
         const message = errorMessage(err);
-        if (message.startsWith('La caja no cuadra')) setMissing(true);
+        if (message.startsWith('La caja no cuadra')) setNeedsReason(true);
         toast(message, true);
       },
     });
@@ -263,16 +258,14 @@ function ClosePanel({ cash, onClose }: { cash: CashStatus; onClose: () => void }
   return (
     <form className="stack-sm" onSubmit={submit}>
       <SheetHeader title="Corte de caja" subtitle="Cuenta el efectivo y escribe el total" onClose={onClose} />
-      {!blind && <Breakdown cash={cash} />}
       <div className="field">
         <label className="label" htmlFor="cash-counted">¿Cuánto hay en la caja?</label>
         <div className="input-affix">
           <span aria-hidden="true">$</span>
           <input id="cash-counted" type="text" inputMode="decimal" autoComplete="off" className="input mono" value={counted}
-            onChange={(e) => { setCounted(moneyInput(e.target.value)); setMissing(false); }} placeholder="0.00" />
+            onChange={(e) => { setCounted(moneyInput(e.target.value)); setNeedsReason(false); }} placeholder="0.00" />
         </div>
       </div>
-      {diff !== null && <DiffBadge diff={diff} />}
       <div className="field">
         <label className="label" htmlFor="cash-notes">{needsReason ? '¿Por qué no cuadra?' : 'Nota (opcional)'}</label>
         <input id="cash-notes" type="text" className="input" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)}
