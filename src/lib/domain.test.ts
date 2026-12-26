@@ -23,7 +23,7 @@ describe('workForToday', () => {
 });
 
 describe('readyForPickup', () => {
-  it('solo las listas de hoy o antes, la más vieja primero y sin fecha al final', () => {
+  it('todas las listas, también las de otro día, por fecha de entrega y sin fecha al final', () => {
     const r = readyForPickup([
       o('sin-fecha', 'listo', null),
       o('hoy', 'listo', '2026-12-06'),
@@ -31,8 +31,8 @@ describe('readyForPickup', () => {
       o('futura', 'listo', '2026-12-09'),
       o('en-proceso', 'en_proceso', '2026-12-01'),
       o('entregada', 'entregado', '2026-12-01'),
-    ], '2026-12-06');
-    expect(r.map((x) => x.id)).toEqual(['vieja', 'hoy', 'sin-fecha']);
+    ]);
+    expect(r.map((x) => x.id)).toEqual(['vieja', 'hoy', 'futura', 'sin-fecha']);
   });
 });
 

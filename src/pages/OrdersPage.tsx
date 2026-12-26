@@ -55,7 +55,7 @@ export function OrdersPage() {
     // Al buscar se revisan todas, sin importar que esté puesto «Hoy».
     const match = (o: Order) => !q || o.customer_name.toLowerCase().includes(q) || String(o.folio).includes(q.replace('#', '')) || o.code.toLowerCase().includes(q);
     if (filter === 'hoy' && !q) {
-      const pickup = readyForPickup(orders, today);
+      const pickup = readyForPickup(orders);
       // Lo que lleva 7 días o más esperando va aparte, para que no se pierda entre lo recién terminado.
       const forgotten = uncollected(pickup, today).map((x) => x.order);
       return [
