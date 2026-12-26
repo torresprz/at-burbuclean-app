@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { loginAs } from './auth';
 
 // Un día completo en el mostrador: abrir caja, crear y cobrar una orden (entrega otro día), llevarla a
-// Listo, verla en Próximas y no en Hoy, entregarla y hacer el corte a ciegas. Luego el administrador revisa el corte en Resumen.
+// Listo, verla en Hoy y en Próximas, entregarla y hacer el corte a ciegas. Luego el administrador revisa el corte en Resumen.
 test.describe.configure({ mode: 'serial' });
 
 const CLIENTE = 'Cliente Prueba E2E';
@@ -51,8 +51,12 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
   await toast(page, /Orden #\d+ creada/);
   await page.keyboard.press('Escape');
 
-  // Avanzar etapas en Órdenes
+  // Sin terminar y para otro día: no sale en Hoy.
   await page.goto('/#/app/ordenes');
+  await expect(page.getByText('¡Todo al día!')).toBeVisible();
+  await expect(page.getByText(CLIENTE)).toHaveCount(0);
+
+  // Avanzar etapas en Órdenes
   await filtrar(page, 'Todas');
   const card = page.locator('article').filter({ hasText: CLIENTE });
   for (const [boton, etapa] of [['Iniciar proceso', 'En proceso'], ['Marcar como lista', 'Listo']]) {
@@ -60,10 +64,10 @@ test('el empleado abre caja, cobra, entrega y corta', async ({ page }) => {
     await toast(page, new RegExp(`· ${etapa}`));
   }
 
-  // La entrega es otro día: no sale en Hoy, sí en Próximas.
+  // Ya lista, sale en Hoy para avisarle al cliente aunque la entrega sea otro día, y sigue en Próximas.
   await filtrar(page, 'Hoy');
-  await expect(page.getByText('¡Todo al día!')).toBeVisible();
-  await expect(page.getByText(CLIENTE)).toHaveCount(0);
+  await expect(page.locator('.section-title').filter({ hasText: 'Listas para entregar' })).toBeVisible();
+  await expect(page.locator('article').filter({ hasText: CLIENTE })).toBeVisible();
   await filtrar(page, 'Próximas');
   const proxima = page.locator('article').filter({ hasText: CLIENTE });
   await expect(proxima).toBeVisible();
